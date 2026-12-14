@@ -1,0 +1,79 @@
+import { z } from "zod";
+import { PILLARS } from "./pillars";
+
+export const CADENCES = ["daily", "weekly", "monthly", "quarterly", "annual", "life"] as const;
+export const PROOF_TYPES = ["reflection", "photo", "document", "screenshot", "book_summary", "quiz", "link"] as const;
+// Peer verification needs a squad (Phase 3), so plans use self or proof for now.
+export const PLAN_VERIFICATION_LEVELS = ["self", "proof"] as const;
+
+export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number], string> = {
+  reflection: "Written reflection",
+  photo: "Photo",
+  document: "Document",
+  screenshot: "Screenshot",
+  book_summary: "Book summary",
+  quiz: "AI quiz",
+  link: "Deliverable link",
+};
+
+export const DIFFICULTY_LABELS = ["", "Gentle", "Steady", "Demanding", "Hard", "Extreme"] as const;
+export const BASE_XP: Record<number, number> = { 1: 50, 2: 100, 3: 200, 4: 400, 5: 800 };
+
+/** A starter challenge as the user sees and edits it before accepting. */
+export const planChallengeSchema = z
+  .object({
+    title: z.string().trim().min(3, "Give the challenge a title.").max(120),
+    description: z.string().trim().max(2000),
+    pillars: z.array(z.enum(PILLARS)).min(1, "Pick at least one pillar.").max(3),
+    difficulty: z.number().int().min(1).max(5),
+    cadence: z.enum(CADENCES),
+    target_value: z.number().positive("The target must be greater than zero.").max(1_000_000_000),
+    unit: z.string().trim().min(1, "Add a unit, e.g. workouts.").max(40),
+    duration_days: z.number().int().min(1).max(3650),
+    proof_type: z.enum(PROOF_TYPES),
+    verification_level: z.enum(PLAN_VERIFICATION_LEVELS),
+    goal_link: z.string().trim().max(300),
+  })
+  .transform((c) => ({
+    ...c,
+    pillars: [...new Set(c.pillars)],
+    // Self-verification is only available on low-difficulty challenges.
+    verification_level: c.difficulty > 2 ? ("proof" as const) : c.verification_level,
+  }));
+export type PlanChallenge = z.infer<typeof planChallengeSchema>;
+
+const score = z.number().min(0).max(9).transform((n) => Math.round(n));
+
+export const planSchema = z.object({
+  mission_statement: z.string().trim().min(10).max(600),
+  starting_scores: z.object({
+    wealth: score,
+    body: score,
+    mind: score,
+    spirit: score,
+    heart: score,
+    freedom: score,
+  }),
+  challenges: z.array(planChallengeSchema).min(1).max(5),
+});
+export type Plan = z.infer<typeof planSchema>;
+
+export const answersSchema = z.object({
+  who_am_i: z.string().trim().min(1).max(2000),
+  who_i_become: z.string().trim().min(1).max(2000),
+  financial_freedom: z.string().trim().min(1).max(2000),
+  biggest_dreams: z.string().trim().min(1).max(2000),
+  skills_to_develop: z.string().trim().min(1).max(2000),
+  habits_to_build: z.string().trim().min(1).max(2000),
+  rating_body: z.number().int().min(1).max(10),
+  rating_spirit: z.number().int().min(1).max(10),
+  rating_heart: z.number().int().min(1).max(10),
+  rating_finances: z.number().int().min(1).max(10),
+  hours_per_week: z.number().int().min(1).max(80),
+  past_obstacles: z.string().trim().min(1).max(2000),
+});
+export type Answers = z.infer<typeof answersSchema>;
+
+export function distinctPillars(challenges: Pick<PlanChallenge, "pillars">[]): number {
+  return new Set(challenges.flatMap((c) => c.pillars)).size;
+}

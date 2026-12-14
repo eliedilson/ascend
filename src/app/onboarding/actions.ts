@@ -1,0 +1,116 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { addDays, todayIso } from "@/lib/dates";
+import { answersSchema, planChallengeSchema, planSchema } from "@/lib/plan";
+import { createClient } from "@/lib/supabase/server";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+const partialAnswers = answersSchema.partial().extend({ current_step: z.number().int().min(0).max(9) });
+
+/** Saves answers as the user moves through the questions, so nothing is lost on reload. */
+export async function saveAnswers(input: unknown): Promise<Result> {
+  const parsed = partialAnswers.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+
+  const { error } = await supabase.from("onboarding_answers").upsert({ user_id: user.id, ...parsed.data });
+  if (error) return { ok: false, error: "Your answer could not be saved. Try again." };
+  return { ok: true };
+}
+
+const acceptInput = z.object({
+  mission_statement: planSchema.shape.mission_statement,
+  challenges: z.array(planChallengeSchema).min(1, "Keep at least one challenge to begin with.").max(5),
+});
+
+/**
+ * Accepts the reviewed plan: creates the challenges as active, then applies the
+ * mission statement and (first time only) the starting pillar baseline.
+ */
+export async function acceptPlan(input: unknown): Promise<Result> {
+  const parsed = acceptInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+
+  // Starting scores come from the stored AI plan, not from the browser.
+  const { data: answers, error: answersError } = await supabase
+    .from("onboarding_answers")
+    .select("generated_plan")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const stored = planSchema.safeParse(answers?.generated_plan);
+  if (answersError || !stored.success) {
+    return { ok: false, error: "Your plan could not be found. Generate it again." };
+  }
+
+  const start = todayIso();
+  const { data: created, error: challengeError } = await supabase
+    .from("challenges")
+    .insert(
+      parsed.data.challenges.map((c) => ({
+        creator_id: user.id,
+        title: c.title,
+        description: c.description,
+        pillars: c.pillars,
+        difficulty: c.difficulty,
+        cadence: c.cadence,
+        target_value: c.target_value,
+        unit: c.unit,
+        duration_days: c.duration_days,
+        proof_type: c.proof_type,
+        verification_level: c.verification_level,
+        source: "ai",
+      })),
+    )
+    .select("id");
+  if (challengeError || !created || created.length !== parsed.data.challenges.length) {
+    return { ok: false, error: "Your challenges could not be created. Try again." };
+  }
+
+  const undo = async () => {
+    await supabase.from("challenges").delete().in("id", created.map((c) => c.id));
+  };
+
+  const { error: linkError } = await supabase.from("user_challenges").insert(
+    created.map((row, i) => ({
+      user_id: user.id,
+      challenge_id: row.id,
+      status: "active",
+      goal_link: parsed.data.challenges[i].goal_link || null,
+      start_date: start,
+      deadline: addDays(start, parsed.data.challenges[i].duration_days),
+    })),
+  );
+  if (linkError) {
+    await undo();
+    return { ok: false, error: "Your challenges could not be started. Try again." };
+  }
+
+  const { error: completeError } = await supabase.rpc("complete_onboarding", {
+    p_mission_statement: parsed.data.mission_statement,
+    p_starting_scores: stored.data.starting_scores,
+  });
+  if (completeError) {
+    await undo();
+    return { ok: false, error: "Your plan could not be saved. Try again." };
+  }
+
+  await supabase.from("onboarding_answers").update({ generated_plan: null }).eq("user_id", user.id);
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard?welcome=1");
+}

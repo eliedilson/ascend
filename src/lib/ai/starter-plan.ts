@@ -1,0 +1,168 @@
+import "server-only";
+
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { CADENCES, PLAN_VERIFICATION_LEVELS, PROOF_TYPES, planChallengeSchema, planSchema, distinctPillars } from "../plan";
+import type { Answers, Plan, PlanChallenge } from "../plan";
+import { PILLARS } from "../pillars";
+import { AI_MODEL, ASCEND_GUARDRAILS, anthropic } from "./client";
+
+export class PlanGenerationError extends Error {}
+
+// What the model returns. Ranges are stated in the descriptions and enforced by
+// planSchema afterwards, so a response outside them is rejected, never trusted.
+const aiChallenge = z.object({
+  title: z.string().describe("Short, concrete and motivating. At most 80 characters."),
+  description: z.string().describe("2-3 sentences: exactly what to do and how progress is counted."),
+  pillars: z.array(z.enum(PILLARS)).describe("1 or 2 pillars this challenge develops."),
+  difficulty: z.number().describe("Integer 1-5. Starter challenges should be 1-3."),
+  cadence: z.enum(CADENCES),
+  target_value: z.number().describe("The measurable target as a positive number, e.g. 12, 500, 20."),
+  unit: z.string().describe("Unit of the target, e.g. 'workouts', 'pages', 'USD revenue', 'days'."),
+  duration_days: z.number().describe("Integer number of days from start to deadline, 7-90 for starter challenges."),
+  proof_type: z.enum(PROOF_TYPES),
+  verification_level: z.enum(PLAN_VERIFICATION_LEVELS).describe("'self' only when difficulty is 1 or 2."),
+  goal_link: z.string().describe("One sentence linking this challenge to something the person said they want."),
+});
+
+const aiPlan = z.object({
+  mission_statement: z
+    .string()
+    .describe("First-person personal mission statement, 2-3 sentences, built from the person's own words."),
+  starting_scores: z
+    .object({
+      wealth: z.number(),
+      body: z.number(),
+      mind: z.number(),
+      spirit: z.number(),
+      heart: z.number(),
+      freedom: z.number(),
+    })
+    .describe("Starting baseline per pillar, integers from 0 to 9."),
+  challenges: z.array(aiChallenge).describe("3 to 5 starter challenges covering at least 3 different pillars."),
+});
+
+const SYSTEM = `You are ASCEND AI, the coach inside ASCEND, a platform where a group of friends turn their dreams into structured challenges across six pillars of life:
+- wealth: financial literacy, budgeting, saving, investing education, sales, entrepreneurship
+- body: exercise, mobility, nutrition education, hydration, sleep
+- mind: books, languages, programming, critical thinking, public speaking, creativity
+- spirit: prayer, meditation, gratitude, reflection, values, purpose, serving others
+- heart: communication, emotional intelligence, journaling, family, friendships, leadership
+- freedom: dreams and lifestyle goals broken into milestones and steps
+
+A new member has just answered the onboarding questions. Produce their starting plan.
+
+Mission statement: write it in the first person, in plain language, from what they actually said. No slogans, no promises of outcomes.
+
+Starting scores (0-9 per pillar): an honest baseline, not a grade. Use their self-ratings (body, spirit, heart and finances, each 1-10) and what their answers show for mind and freedom. A self-rating of 10 maps to about 9, a 5 to about 4, a 1 to 0 or 1. These are deliberately low: scores above 9 are only earned through verified challenges.
+
+Starter challenges (3 to 5, covering at least 3 different pillars):
+- Every challenge must connect to something they said they want; state that connection in goal_link.
+- Make each one measurable: a number, a unit and a deadline.
+- Size the whole set to fit the hours per week they said they can commit, with room to spare. Sustainable beats impressive. Prefer difficulty 1-3.
+- Take what stopped them before seriously: design at least one challenge so that obstacle is less likely to derail it.
+- Include their weakest area gently, with a small challenge rather than a heavy one.
+- Choose a proof type that genuinely fits (a book gets a book_summary, a workout streak a photo or reflection, revenue a screenshot with sensitive details hidden).
+
+${ASCEND_GUARDRAILS}`;
+
+function describeAnswers(answers: Answers, spiritualPath: string | null): string {
+  return JSON.stringify(
+    {
+      who_i_am_today: answers.who_am_i,
+      who_i_want_to_become: answers.who_i_become,
+      what_financial_freedom_means_to_me: answers.financial_freedom,
+      my_biggest_dreams: answers.biggest_dreams,
+      skills_i_want_to_develop: answers.skills_to_develop,
+      habits_i_want_to_build: answers.habits_to_build,
+      self_ratings_1_to_10: {
+        fitness_and_health: answers.rating_body,
+        spiritual_life: answers.rating_spirit,
+        emotional_life: answers.rating_heart,
+        finances: answers.rating_finances,
+      },
+      hours_per_week_i_can_commit: answers.hours_per_week,
+      what_has_stopped_me_before: answers.past_obstacles,
+      my_spiritual_path: spiritualPath || "not specified",
+    },
+    null,
+    2,
+  );
+}
+
+async function ask<T extends z.ZodType>(schema: T, user: string): Promise<z.infer<T>> {
+  const response = await anthropic().messages.parse({
+    model: AI_MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "medium", format: zodOutputFormat(schema) },
+    system: SYSTEM,
+    messages: [{ role: "user", content: user }],
+  });
+
+  if (response.stop_reason === "refusal") {
+    throw new PlanGenerationError(
+      "ASCEND AI could not build a plan from these answers. Try rewording them and generate again.",
+    );
+  }
+  if (response.stop_reason === "max_tokens" || !response.parsed_output) {
+    throw new PlanGenerationError("ASCEND AI returned an incomplete plan. Try again.");
+  }
+  return response.parsed_output;
+}
+
+function clampChallenge(raw: z.infer<typeof aiChallenge>) {
+  return {
+    ...raw,
+    title: raw.title.slice(0, 120),
+    pillars: raw.pillars.slice(0, 3),
+    difficulty: Math.min(5, Math.max(1, Math.round(raw.difficulty))),
+    duration_days: Math.min(3650, Math.max(1, Math.round(raw.duration_days))),
+    unit: raw.unit.slice(0, 40),
+    goal_link: raw.goal_link.slice(0, 300),
+  };
+}
+
+export async function generateStarterPlan(answers: Answers, spiritualPath: string | null): Promise<Plan> {
+  const raw = await ask(
+    aiPlan,
+    `Here are my onboarding answers:\n\n${describeAnswers(answers, spiritualPath)}\n\nBuild my starting plan.`,
+  );
+
+  const clamp = (n: number) => Math.min(9, Math.max(0, n));
+  const parsed = planSchema.safeParse({
+    mission_statement: raw.mission_statement.slice(0, 600),
+    starting_scores: Object.fromEntries(PILLARS.map((p) => [p, clamp(raw.starting_scores[p])])),
+    challenges: raw.challenges.slice(0, 5).map(clampChallenge),
+  });
+
+  if (!parsed.success || parsed.data.challenges.length < 3 || distinctPillars(parsed.data.challenges) < 3) {
+    throw new PlanGenerationError("ASCEND AI returned a plan that did not meet ASCEND's rules. Try again.");
+  }
+  return parsed.data;
+}
+
+export async function generateReplacementChallenge(
+  answers: Answers,
+  spiritualPath: string | null,
+  current: PlanChallenge[],
+  replaceIndex: number,
+): Promise<PlanChallenge> {
+  const replaced = current[replaceIndex];
+  const raw = await ask(
+    z.object({ challenge: aiChallenge }),
+    `Here are my onboarding answers:\n\n${describeAnswers(answers, spiritualPath)}\n\n` +
+      `My current starter challenges are:\n${JSON.stringify(
+        current.map((c) => ({ title: c.title, pillars: c.pillars })),
+        null,
+        2,
+      )}\n\n` +
+      `I do not want the challenge titled ${JSON.stringify(replaced.title)}. Suggest one different starter challenge ` +
+      `to replace it, in the ${replaced.pillars.join(" / ")} pillar, that does not overlap with the others.`,
+  );
+
+  const parsed = planChallengeSchema.safeParse(clampChallenge(raw.challenge));
+  if (!parsed.success) {
+    throw new PlanGenerationError("ASCEND AI returned a challenge that did not meet ASCEND's rules. Try again.");
+  }
+  return parsed.data;
+}

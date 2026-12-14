@@ -1,0 +1,34 @@
+import { Brain, Coins, Dumbbell, HeartHandshake, Mountain, Sparkles, type LucideIcon } from "lucide-react";
+import { PILLAR_META, type Pillar } from "@/lib/pillars";
+import { cn } from "@/lib/cn";
+
+export const PILLAR_ICONS: Record<Pillar, LucideIcon> = {
+  wealth: Coins,
+  body: Dumbbell,
+  mind: Brain,
+  spirit: Sparkles,
+  heart: HeartHandshake,
+  freedom: Mountain,
+};
+
+export function PillarIcon({ pillar, size = 16, className }: { pillar: Pillar; size?: number; className?: string }) {
+  const Icon = PILLAR_ICONS[pillar];
+  return <Icon size={size} className={className} style={{ color: PILLAR_META[pillar].color }} aria-hidden />;
+}
+
+export function PillarChip({ pillar, className }: { pillar: Pillar; className?: string }) {
+  const meta = PILLAR_META[pillar];
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", className)}
+      style={{
+        color: meta.color,
+        borderColor: `color-mix(in srgb, ${meta.color} 35%, transparent)`,
+        background: `color-mix(in srgb, ${meta.color} 10%, transparent)`,
+      }}
+    >
+      <PillarIcon pillar={pillar} size={13} />
+      {meta.label}
+    </span>
+  );
+}

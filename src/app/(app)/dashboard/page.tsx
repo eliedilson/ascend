@@ -1,0 +1,183 @@
+import { ArrowRight, Flame } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ChallengeItem } from "@/components/challenge-item";
+import { LevelCard } from "@/components/level-card";
+import { LifeRadar } from "@/components/life-radar";
+import { PillarIcon } from "@/components/pillar";
+import { buttonClass } from "@/components/ui/button";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
+import { countdownLabel, formatDate } from "@/lib/dates";
+import { levelState, weakestPillar } from "@/lib/levels";
+import { PILLAR_META } from "@/lib/pillars";
+import { weeklyStreak } from "@/lib/streak";
+
+export const metadata: Metadata = { title: "Mission Control" };
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  const [{ profile }, scores, levels, challenges, { welcome }] = await Promise.all([
+    getSession(),
+    getPillarScores(),
+    getLevels(),
+    getUserChallenges(),
+    searchParams,
+  ]);
+
+  const state = levelState(levels, profile.level, profile.xp, scores);
+  const active = challenges.filter((c) => c.status === "active");
+  const completed = challenges.filter((c) => c.status === "completed" && c.completed_at);
+  const streak = weeklyStreak(completed.map((c) => c.completed_at as string));
+  const deadlines = active.filter((c) => c.deadline).slice(0, 4);
+
+  const focus = state.blockingPillars.length
+    ? state.blockingPillars.reduce((low, p) => (scores[p] < scores[low] ? p : low), state.blockingPillars[0])
+    : weakestPillar(scores);
+  const focusChallenge = active.find((c) => c.challenge.pillars.includes(focus));
+  const name = profile.display_name || profile.username;
+
+  const timeline = [
+    ...completed.map((c) => ({ date: c.completed_at as string, label: `Completed “${c.challenge.title}”` })),
+    ...(profile.onboarding_completed_at
+      ? [{ date: profile.onboarding_completed_at, label: "Wrote your mission and started your first challenges" }]
+      : []),
+    { date: profile.created_at, label: "Joined ASCEND" },
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  return (
+    <div className="rise-in">
+      <div className="mb-7">
+        <p className="eyebrow">Mission Control</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          {welcome ? `Welcome to ASCEND, ${name}.` : `Welcome back, ${name}.`}
+        </h1>
+        {profile.mission_statement ? (
+          <p className="mt-3 max-w-2xl border-l-2 border-primary/60 pl-4 leading-relaxed text-ink-muted">{profile.mission_statement}</p>
+        ) : null}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          <LevelCard state={state} xp={profile.xp} scores={scores} />
+
+          <Card>
+            <CardHeader
+              eyebrow="In progress"
+              title="Active challenges"
+              action={
+                <Link href="/challenges" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
+                  All challenges <ArrowRight size={14} aria-hidden />
+                </Link>
+              }
+            />
+            {active.length ? (
+              <div className="space-y-3">
+                {active.slice(0, 4).map((row) => (
+                  <ChallengeItem key={row.id} row={row} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="No active challenges"
+                body="Generate a fresh set from your onboarding answers to get moving again."
+                action={
+                  <Link href="/onboarding" className={buttonClass("secondary", "sm")}>
+                    Build new challenges
+                  </Link>
+                }
+              />
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="History" title="Journey timeline" />
+            <ol className="relative space-y-4 border-l border-line pl-5">
+              {timeline.slice(0, 6).map((event) => (
+                <li key={`${event.date}-${event.label}`} className="relative">
+                  <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-primary ring-4 ring-surface" aria-hidden />
+                  <p className="text-sm text-ink">{event.label}</p>
+                  <p className="mt-0.5 font-mono text-xs text-ink-faint">{formatDate(event.date)}</p>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <CardHeader eyebrow="Balance" title="Life Radar" />
+            <LifeRadar scores={scores} gate={state.next && state.next.min_pillar_score > 0 ? state.next.min_pillar_score : nextGate(levels, profile.level)} />
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="Focus" title="Your next best move" />
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2">
+                <PillarIcon pillar={focus} size={17} />
+              </span>
+              <p className="text-sm leading-relaxed text-ink-muted">
+                <span className="font-medium text-ink">{PILLAR_META[focus].label}</span> is your lowest pillar at{" "}
+                <span className="font-mono text-ink">{scores[focus]}</span>.{" "}
+                {focusChallenge ? (
+                  <>
+                    Put your next session into <span className="text-ink">“{focusChallenge.challenge.title}”</span> —{" "}
+                    {focusChallenge.deadline ? countdownLabel(focusChallenge.deadline).toLowerCase() : "no deadline set"}.
+                  </>
+                ) : (
+                  <>None of your active challenges build it yet. A small one here keeps your levels unblocked.</>
+                )}
+              </p>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="Consistency" title="Streak" />
+            <div className="flex items-center gap-3">
+              <Flame size={22} className={streak > 0 ? "text-warning" : "text-ink-faint"} aria-hidden />
+              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink">
+                {streak}
+                <span className="ml-2 text-sm font-normal text-ink-muted">week{streak === 1 ? "" : "s"}</span>
+              </p>
+            </div>
+            <p className="mt-2 text-sm text-ink-muted">
+              {streak > 0
+                ? `+${Math.min(50, streak * 10)}% XP bonus on your next verified challenge.`
+                : "Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%."}
+            </p>
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="Calendar" title="Upcoming deadlines" />
+            {deadlines.length ? (
+              <ul className="divide-y divide-line">
+                {deadlines.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <span className="min-w-0 truncate text-sm text-ink">{row.challenge.title}</span>
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">{formatDate(row.deadline as string)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-muted">Nothing due. Deadlines appear here when you have active challenges.</p>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="Freedom" title="Dream progress" />
+            <p className="text-sm text-ink-muted">You haven’t added a dream yet. Dream Builder arrives in Phase 4.</p>
+          </Card>
+
+          <Card>
+            <CardHeader eyebrow="Community" title="Squad activity" />
+            <p className="text-sm text-ink-muted">You’re not in a squad yet. Squads arrive in Phase 3.</p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The first balance gate above the current level, so the radar always shows what's coming. */
+function nextGate(levels: { level: number; min_pillar_score: number }[], current: number): number | null {
+  return levels.find((l) => l.level > current && l.min_pillar_score > 0)?.min_pillar_score ?? null;
+}

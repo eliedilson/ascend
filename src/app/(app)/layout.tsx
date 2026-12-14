@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { BottomTabs, SidebarNav } from "@/components/app-nav";
+import { Avatar } from "@/components/avatar";
+import { Logo } from "@/components/logo";
+import { getLevels, getSession } from "@/lib/data";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { profile } = await getSession();
+  if (!profile.onboarding_completed_at) redirect("/onboarding");
+
+  const levels = await getLevels();
+  const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
+  const name = profile.display_name || profile.username;
+
+  return (
+    <div className="min-h-dvh lg:pl-64">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-white">
+        Skip to content
+      </a>
+
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-bg px-4 py-6 lg:flex">
+        <Link href="/dashboard" className="px-2" aria-label="ASCEND — Mission Control">
+          <Logo />
+        </Link>
+        <div className="mt-8 flex-1">
+          <SidebarNav />
+        </div>
+        <Link href="/profile" className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors hover:bg-surface-2">
+          <Avatar url={profile.avatar_url} name={name} />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-ink">{name}</span>
+            <span className="block truncate text-xs text-ink-faint">
+              Level {profile.level} · {title}
+            </span>
+          </span>
+        </Link>
+      </aside>
+
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur-lg lg:hidden">
+        <Link href="/dashboard" aria-label="ASCEND — Mission Control">
+          <Logo />
+        </Link>
+        <Link href="/profile" aria-label="Profile and settings">
+          <Avatar url={profile.avatar_url} name={name} size={32} />
+        </Link>
+      </header>
+
+      <main id="main" className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
+        {children}
+      </main>
+      <BottomTabs />
+    </div>
+  );
+}

@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ASCEND — The Human Potential Platform
 
-## Getting Started
+*Become everything you are capable of becoming.*
 
-First, run the development server:
+A community platform where friends turn dreams into structured challenges across six pillars
+(Wealth, Body, Mind, Spirit, Heart, Freedom), prove them, and level up together.
+
+**Stack:** Next.js (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (server-side only) · Recharts
+
+## Build status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 — Foundation | Auth, profiles, onboarding with AI starter plan, pillar scores, design system, Mission Control with Life Radar | **Built** |
+| 2 — Challenge Engine | Create/edit, progress logging, proof, verification, XP, levels | Not started |
+| 3 — Community | Squads, feed, peer verification, partners, chat | Not started |
+| 4 — Dream Builder | Dreams, AI roadmaps, milestones | Not started |
+| 5 — ASCEND AI Coach | Chat, reports, achievements, notifications | Not started |
+
+## Setup
+
+### 1. Supabase project
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Link it and push the schema and reference data:
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref YOUR-PROJECT-REF
+   npx supabase db push --include-seed
+   ```
+
+   This applies `supabase/migrations/*` and `supabase/seed.sql` (levels, badges and challenge
+   templates only — there is no demo user data).
+3. **Auth → URL Configuration:** set the Site URL to your app URL and add
+   `https://YOUR-APP/auth/callback` (and `http://localhost:3000/auth/callback`) to Redirect URLs.
+4. **Auth → Providers → Google:** enable it with an OAuth client ID and secret from Google Cloud
+   Console. Use the callback URL Supabase shows on that screen as the authorised redirect URI.
+
+### 2. Environment
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in the Supabase URL and anon key (Project Settings → API) and `ANTHROPIC_API_KEY`
+(from the Claude Console). The Anthropic key is read only on the server and never reaches the browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Run
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+## How it is put together
 
-To learn more about Next.js, take a look at the following resources:
+- `supabase/migrations/` — schema, row-level security on every table, and the two server-side
+  functions (`handle_new_user`, `complete_onboarding`).
+- `src/proxy.ts` — refreshes the Supabase session and guards signed-in routes.
+- `src/lib/ai/` — the only place the Claude API is called. `client.ts` holds the shared safety
+  guardrails used by every prompt.
+- `src/lib/plan.ts` — validation for onboarding answers and AI plans. AI output is always
+  validated and clamped before it is stored or shown.
+- `src/app/onboarding/` — the nine-question flow, AI plan review and acceptance.
+- `src/app/(app)/` — the signed-in app: Mission Control, Challenges, My Journey, Profile.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Integrity rules enforced in the database
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- XP, level and pillar scores cannot be written from the browser.
+- A challenge can never be marked completed by a direct write (verification arrives in Phase 2).
+- The onboarding baseline is capped at 9 per pillar, so a self-assessment alone can never satisfy
+  a level's balance requirement (the first is 10 in every pillar). Redoing onboarding never
+  resets earned scores.
+- Self-verification is only allowed on challenges of difficulty 1–2.
 
-## Deploy on Vercel
+## Local database without the Supabase images
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npx supabase start` is the normal way to run Supabase locally. Where its Docker images cannot be
+pulled, `scripts/local-stack/start.sh` assembles a stand-in from a system Postgres 16, the Supabase
+Auth image and a PostgREST binary placed at `.local-stack/postgrest`. It has no Storage service, so
+avatar upload cannot be exercised there.
