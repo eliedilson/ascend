@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice } from "@/components/ui/field";
 import { createClient } from "@/lib/supabase/client";
+import { supabaseEnv } from "@/lib/supabase/env";
 import { signIn, signUp, type AuthState } from "./actions";
 
 function GoogleIcon() {
@@ -18,6 +19,19 @@ function GoogleIcon() {
   );
 }
 
+/** Whether the Supabase project has the Google provider enabled. Unknown counts as enabled. */
+async function googleEnabled(): Promise<boolean> {
+  try {
+    const { url, anonKey } = supabaseEnv();
+    const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } });
+    if (!response.ok) return true;
+    const settings = (await response.json()) as { external?: { google?: boolean } };
+    return settings.external?.google !== false;
+  } catch {
+    return true;
+  }
+}
+
 export function AuthForm({ mode, next, initialError }: { mode: "login" | "signup"; next?: string; initialError?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
   const [oauthError, setOauthError] = useState<string | null>(null);
@@ -27,6 +41,15 @@ export function AuthForm({ mode, next, initialError }: { mode: "login" | "signup
     setOauthError(null);
     setOauthPending(true);
     const destination = mode === "signup" ? "/onboarding" : (next ?? "/dashboard");
+
+    // Supabase only reports a disabled provider after the browser has left the app,
+    // on a raw error page. Ask its public settings endpoint first.
+    if (!(await googleEnabled())) {
+      setOauthPending(false);
+      setOauthError("Google sign-in isn’t switched on for this ASCEND project yet. Use email for now.");
+      return;
+    }
+
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}` },
