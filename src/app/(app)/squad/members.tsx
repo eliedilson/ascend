@@ -10,11 +10,12 @@ import { formatDate } from "@/lib/dates";
 import type { MemberProfile, Report, Squad, SquadMember } from "@/lib/squad-data";
 import { leaveSquad, removeMember, resolveReport, rotateInvite, setBlocked, setMemberRole, updateSquad } from "./actions";
 
-type Props = { squad: Squad; members: SquadMember[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; blocked: string[]; reports: Report[]; origin: string };
+type SharedDream = { id: string; user_id: string; title: string; progress: number; status: string };
+type Props = { dreams: SharedDream[]; squad: Squad; members: SquadMember[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; blocked: string[]; reports: Report[]; origin: string };
 
 const label = (p: MemberProfile | null | undefined) => (p ? p.display_name || p.username : "Former member");
 
-export function Members({ squad, members, profiles, me, isAdmin, blocked, reports, origin }: Props) {
+export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked, reports, origin }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -88,6 +89,15 @@ export function Members({ squad, members, profiles, me, isAdmin, blocked, report
                   <p className="text-xs text-ink-faint">
                     Level {m.profile?.level ?? 1} · joined {formatDate(m.joined_at.slice(0, 10))}
                   </p>
+                  {!isMe && !isBlocked
+                    ? dreams
+                        .filter((d) => d.user_id === m.user_id)
+                        .map((d) => (
+                          <p key={d.id} className="mt-0.5 truncate text-xs text-ink-muted">
+                            Dream: {d.title} · <span className="tabular-nums">{d.status === "achieved" ? "achieved" : `${d.progress}%`}</span>
+                          </p>
+                        ))
+                    : null}
                 </div>
                 {confirm === m.user_id ? (
                   <span className="flex gap-2">

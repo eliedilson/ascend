@@ -110,7 +110,7 @@ function strictSchema(node: unknown): unknown {
 }
 
 async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string): Promise<z.infer<T>> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch(`${(process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
     body: JSON.stringify({

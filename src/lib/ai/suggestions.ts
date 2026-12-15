@@ -103,7 +103,7 @@ function describeContext(ctx: CoachContext, rules: PillarRule[]): string {
 }
 
 /** Applies the firm rules to whatever the model returned. */
-function enforce(raw: z.infer<typeof aiChallenge>, rules: PillarRule[]): PlanChallenge | null {
+export function enforce(raw: z.infer<typeof aiChallenge>, rules: PillarRule[]): PlanChallenge | null {
   const clamped = clampChallenge(raw);
   const limit = Math.min(...clamped.pillars.map((p) => rules.find((r) => r.pillar === p)?.maxDifficulty ?? 5), 5);
   const parsed = planChallengeSchema.safeParse({ ...clamped, difficulty: Math.min(clamped.difficulty, limit) });

@@ -14,7 +14,7 @@ A community platform where friends turn dreams into structured challenges across
 | 1 — Foundation | Auth, profiles, onboarding with AI starter plan, pillar scores, design system, Mission Control with Life Radar | **Built** |
 | 2 — Challenge Engine | Create/edit, template library, progress logging, deadlines, proof upload, self + proof verification, XP with streak bonus, levels with the balance rule, AI suggestions and chained missions | **Built** |
 | 3 — Community | Squads with invite links, feed with comments and respect, live chat, peer verification, accountability partners with daily check-ins, squad missions, leaderboard, reports, blocks and admin controls | **Built** |
-| 4 — Dream Builder | Dreams, AI roadmaps, milestones | Not started |
+| 4 — Dream Builder | Dreams, AI roadmaps, milestones linked to challenges, vision images | **Built** |
 | 5 — ASCEND AI Coach | Chat, reports, achievements, notifications | Not started |
 
 ## Setup
@@ -98,10 +98,24 @@ npm run dev
 - Chat uses Supabase Realtime and also re-checks every few seconds, so it keeps working if the live
   connection drops.
 
+### Dream Builder rules enforced in the database
+
+- A dream's progress and its achieved state are derived from its four milestones (25/50/75/100%).
+  Neither can be written directly, and milestones can only be created through `apply_roadmap`.
+- A milestone with linked challenges cannot be ticked while one of them is still a draft or
+  running, and it completes itself when the last one is verified.
+- Cost, savings, monthly amount and the roadmap are visible to the owner only. Squad mates read
+  shared dreams through the `squad_dreams` view, which carries title, category and progress.
+- Vision images live in the private `dreams` bucket, in a folder only the owner can read or write.
+- Rebuilding a roadmap rewrites the wording of milestones but keeps the ones already reached.
+
+Roadmaps come from `src/lib/ai/dreams.ts`. The prompt forbids suggesting loans or any debt for a
+lifestyle purchase, and everything the model returns is clamped and validated before it is stored.
+
 ### The app never depends on the AI provider
 
 If the AI provider is unconfigured, unreachable or out of credit, onboarding plans, challenge
-suggestions and smaller versions are built from the person's answers, their results and the
+suggestions, smaller versions and dream roadmaps are built from the person's answers, their results and the
 challenge library (`src/lib/ai/fallback.ts`), and the screen says so. Only turning a free-text goal
 into a chained mission needs the AI.
 

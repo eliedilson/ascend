@@ -2,20 +2,64 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { DreamProgress } from "@/components/dream-card";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { getSession } from "@/lib/data";
+import { getDreams } from "@/lib/dream-data";
+import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profile & Settings" };
 
 export default async function ProfilePage() {
-  const { profile, user } = await getSession();
+  const [{ profile, user }, allDreams] = await Promise.all([getSession(), getDreams()]);
+  const dreams = allDreams.filter((d) => d.status !== "archived");
 
   return (
     <div className="rise-in max-w-3xl">
       <PageHeader eyebrow="Profile & Settings" title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
 
       <ProfileForm profile={profile} />
+
+      <Card className="mt-4">
+        <CardHeader
+          eyebrow="Dreams"
+          title="What you’re building toward"
+          action={
+            <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
+              Dream Builder
+            </Link>
+          }
+        />
+        {dreams.length ? (
+          <ul className="space-y-4">
+            {dreams.map((d) => (
+              <li key={d.id}>
+                <Link href={`/dreams/${d.id}`} className="group block">
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate text-sm font-medium text-ink group-hover:underline">{d.title}</span>
+                    <span className="shrink-0 text-sm tabular-nums text-ink-muted">{d.status === "achieved" ? "Achieved" : `${d.progress}%`}</span>
+                  </div>
+                  <DreamProgress value={d.progress} label={`Progress on ${d.title}`} />
+                  <p className="mt-1.5 text-xs text-ink-faint">
+                    {DREAM_CATEGORY_LABELS[d.category]} · {d.visibility === "private" ? "Private" : "Shared with your squad"}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title="No dreams yet"
+            body="Add a dream and its progress shows here."
+            action={
+              <Link href="/dreams/new" className={buttonClass("secondary", "sm")}>
+                Add a dream
+              </Link>
+            }
+          />
+        )}
+      </Card>
 
       <Card className="mt-4">
         <CardHeader eyebrow="Onboarding" title="Your answers" />

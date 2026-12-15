@@ -10,6 +10,7 @@ import { todayIso } from "@/lib/dates";
 import { getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
 import { Chat } from "./chat";
 import { Feed } from "./feed";
+import { getSquadDreams } from "@/lib/dream-data";
 import { Members } from "./members";
 import { Missions } from "./missions";
 import { NoSquad } from "./no-squad";
@@ -69,6 +70,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
       {tab === "partner" ? <PartnerTab ctx={ctx} me={user.id} /> : null}
       {tab === "members" ? (
         <Members
+          dreams={await getSquadDreams()}
           squad={ctx.squad}
           members={ctx.members}
           profiles={ctx.profiles}

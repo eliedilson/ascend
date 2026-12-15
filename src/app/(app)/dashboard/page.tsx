@@ -2,6 +2,7 @@ import { ArrowRight, Flame } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengeItem } from "@/components/challenge-item";
+import { DreamProgress } from "@/components/dream-card";
 import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
 import { PillarIcon } from "@/components/pillar";
@@ -9,6 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
+import { getDreams } from "@/lib/dream-data";
 import { countdownLabel, daysUntil, formatDate } from "@/lib/dates";
 import { levelState, weakestPillar } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
@@ -18,14 +20,16 @@ import { weeklyStreak } from "@/lib/streak";
 export const metadata: Metadata = { title: "Mission Control" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const [{ profile }, scores, levels, challenges, { welcome }] = await Promise.all([
+  const [{ profile }, scores, levels, challenges, allDreams, { welcome }] = await Promise.all([
     getSession(),
     getPillarScores(),
     getLevels(),
     getUserChallenges(),
+    getDreams(),
     searchParams,
   ]);
 
+  const dreams = allDreams.filter((d) => d.status === "active");
   const state = levelState(levels, profile.level, profile.xp, scores);
   const active = challenges.filter((c) => c.status === "active");
   const completed = challenges.filter((c) => c.status === "completed" && c.completed_at);
@@ -188,8 +192,40 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Freedom" title="Dream progress" />
-            <p className="text-sm text-ink-muted">You haven’t added a dream yet. Dream Builder arrives in Phase 4.</p>
+            <CardHeader
+              eyebrow="Freedom"
+              title="Dream progress"
+              action={
+                <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
+                  All dreams
+                </Link>
+              }
+            />
+            {dreams.length ? (
+              <ul className="space-y-4">
+                {dreams.slice(0, 3).map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/dreams/${d.id}`} className="group block">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-medium text-ink group-hover:underline">{d.title}</span>
+                        <span className="shrink-0 text-sm tabular-nums text-ink-muted">{d.progress}%</span>
+                      </div>
+                      <DreamProgress value={d.progress} label={`Progress on ${d.title}`} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                title="No dream added yet"
+                body="Name one big thing you want and get a roadmap for it."
+                action={
+                  <Link href="/dreams/new" className={buttonClass("secondary", "sm")}>
+                    Add a dream
+                  </Link>
+                }
+              />
+            )}
           </Card>
 
           <Card>
