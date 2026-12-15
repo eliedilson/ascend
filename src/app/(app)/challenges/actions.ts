@@ -1,0 +1,398 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import {
+  challengeFormSchema,
+  logSchema,
+  proofSchema,
+  type CompletionResult,
+} from "@/lib/challenge-schema";
+import { addDays, todayIso } from "@/lib/dates";
+import { planChallengeSchema } from "@/lib/plan";
+import { createClient } from "@/lib/supabase/server";
+
+type Ok<T = object> = { ok: true } & T;
+type Fail = { ok: false; error: string };
+export type ActionResult<T = object> = Ok<T> | Fail;
+
+const uuid = z.uuid();
+
+async function session() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+}
+
+const EXPIRED: Fail = { ok: false, error: "Your session has expired. Sign in again." };
+
+/** Database rules raise readable messages (errcode P0001); pass those through, hide the rest. */
+function dbMessage(error: { code?: string; message: string }, fallback: string): string {
+  if (error.code === "P0001") {
+    const text = error.message.trim();
+    return text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith(".") ? "" : ".");
+  }
+  return fallback;
+}
+
+function refresh(id?: string) {
+  revalidatePath("/challenges");
+  revalidatePath("/dashboard");
+  revalidatePath("/journey");
+  if (id) revalidatePath(`/challenges/${id}`);
+}
+
+// ───────────────────────────── Create / edit ─────────────────────────────
+
+export async function createChallenge(input: unknown, startNow: boolean): Promise<ActionResult<{ id: string }>> {
+  const parsed = challengeFormSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { visibility, goal_link, ...definition } = parsed.data;
+  const { data: challenge, error } = await supabase
+    .from("challenges")
+    .insert({ ...definition, creator_id: user.id, source: "user" })
+    .select("id")
+    .single();
+  if (error || !challenge) return { ok: false, error: "The challenge could not be created. Try again." };
+
+  const start = todayIso();
+  const { data: row, error: linkError } = await supabase
+    .from("user_challenges")
+    .insert({
+      user_id: user.id,
+      challenge_id: challenge.id,
+      visibility,
+      goal_link: goal_link || null,
+      status: startNow ? "active" : "draft",
+      start_date: startNow ? start : null,
+      deadline: startNow ? addDays(start, definition.duration_days) : null,
+    })
+    .select("id")
+    .single();
+  if (linkError || !row) {
+    await supabase.from("challenges").delete().eq("id", challenge.id);
+    return { ok: false, error: "The challenge could not be created. Try again." };
+  }
+
+  refresh();
+  return { ok: true, id: row.id };
+}
+
+export async function updateChallenge(userChallengeId: string, input: unknown): Promise<ActionResult> {
+  const parsed = challengeFormSchema.safeParse(input);
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { data: row } = await supabase
+    .from("user_challenges")
+    .select("id, status, challenge_id")
+    .eq("id", userChallengeId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!row) return { ok: false, error: "That challenge was not found." };
+
+  const { visibility, goal_link, ...definition } = parsed.data;
+
+  if (row.status === "draft") {
+    const { error } = await supabase.from("challenges").update(definition).eq("id", row.challenge_id);
+    if (error) return { ok: false, error: dbMessage(error, "The challenge could not be saved. Try again.") };
+  } else if (row.status !== "active") {
+    return { ok: false, error: "A finished challenge can no longer be edited." };
+  }
+
+  // Visibility and the goal link stay editable while a challenge is running.
+  const { error: linkError } = await supabase
+    .from("user_challenges")
+    .update({ visibility, goal_link: goal_link || null })
+    .eq("id", row.id);
+  if (linkError) return { ok: false, error: "The challenge could not be saved. Try again." };
+
+  refresh(row.id);
+  return { ok: true };
+}
+
+/** Copies an ASCEND template into the user's drafts. */
+export async function useTemplate(templateId: string): Promise<ActionResult<{ id: string }>> {
+  if (!uuid.safeParse(templateId).success) return { ok: false, error: "That template was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { data: t } = await supabase
+    .from("challenges")
+    .select("title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level")
+    .eq("id", templateId)
+    .eq("is_template", true)
+    .maybeSingle();
+  if (!t) return { ok: false, error: "That template was not found." };
+
+  const { data: challenge, error } = await supabase
+    .from("challenges")
+    .insert({ ...t, creator_id: user.id, source: "template" })
+    .select("id")
+    .single();
+  if (error || !challenge) return { ok: false, error: "The template could not be added. Try again." };
+
+  const { data: row, error: linkError } = await supabase
+    .from("user_challenges")
+    .insert({ user_id: user.id, challenge_id: challenge.id, status: "draft" })
+    .select("id")
+    .single();
+  if (linkError || !row) {
+    await supabase.from("challenges").delete().eq("id", challenge.id);
+    return { ok: false, error: "The template could not be added. Try again." };
+  }
+  refresh();
+  return { ok: true, id: row.id };
+}
+
+const draftsInput = z.object({
+  challenges: z.array(planChallengeSchema).min(1).max(8),
+  chained: z.boolean(),
+});
+
+/**
+ * Saves accepted AI suggestions as drafts. For a mission the challenges are chained:
+ * each one unlocks only after the one before it is verified.
+ */
+export async function saveSuggestionsAsDrafts(input: unknown): Promise<ActionResult<{ ids: string[] }>> {
+  const parsed = draftsInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const createdChallenges: string[] = [];
+  const ids: string[] = [];
+  const undo = async () => {
+    if (createdChallenges.length) await supabase.from("challenges").delete().in("id", createdChallenges);
+  };
+
+  let parent: string | null = null;
+  for (const c of parsed.data.challenges) {
+    const { goal_link, ...definition } = c;
+    const { data: challenge, error }: { data: { id: string } | null; error: unknown } = await supabase
+      .from("challenges")
+      .insert({ ...definition, creator_id: user.id, source: "ai", parent_challenge_id: parsed.data.chained ? parent : null })
+      .select("id")
+      .single();
+    if (error || !challenge) {
+      await undo();
+      return { ok: false, error: "The suggestions could not be saved. Try again." };
+    }
+    createdChallenges.push(challenge.id);
+    parent = challenge.id;
+
+    const { data: row, error: linkError } = await supabase
+      .from("user_challenges")
+      .insert({ user_id: user.id, challenge_id: challenge.id, status: "draft", goal_link: goal_link || null })
+      .select("id")
+      .single();
+    if (linkError || !row) {
+      await undo();
+      return { ok: false, error: "The suggestions could not be saved. Try again." };
+    }
+    ids.push(row.id);
+  }
+
+  refresh();
+  return { ok: true, ids };
+}
+
+// ───────────────────────────── Lifecycle ─────────────────────────────
+
+export async function startChallenge(userChallengeId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { data: row } = await supabase
+    .from("user_challenges")
+    .select("id, status, challenge:challenges!inner(duration_days)")
+    .eq("id", userChallengeId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!row || row.status !== "draft") return { ok: false, error: "Only a draft can be started." };
+
+  const duration = (row.challenge as unknown as { duration_days: number }).duration_days;
+  const start = todayIso();
+  const { error } = await supabase
+    .from("user_challenges")
+    .update({ status: "active", start_date: start, deadline: addDays(start, duration) })
+    .eq("id", row.id);
+  if (error) return { ok: false, error: dbMessage(error, "The challenge could not be started. Try again.") };
+
+  refresh(row.id);
+  return { ok: true };
+}
+
+export async function abandonChallenge(userChallengeId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { data, error } = await supabase
+    .from("user_challenges")
+    .update({ status: "abandoned" })
+    .eq("id", userChallengeId)
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .select("id");
+  if (error || !data?.length) return { ok: false, error: "Only an active challenge can be abandoned." };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+export async function deleteDraft(userChallengeId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { data: row } = await supabase
+    .from("user_challenges")
+    .select("id, status, challenge_id")
+    .eq("id", userChallengeId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!row || row.status !== "draft") return { ok: false, error: "Only a draft can be deleted." };
+
+  // Deleting the definition removes the draft with it; later links in a chain simply unlock.
+  const { error } = await supabase.from("challenges").delete().eq("id", row.challenge_id);
+  if (error) return { ok: false, error: "The draft could not be deleted. Try again." };
+  refresh();
+  return { ok: true };
+}
+
+export async function completeChallenge(userChallengeId: string): Promise<ActionResult<{ result: CompletionResult }>> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { data, error } = await supabase.rpc("complete_challenge", { p_user_challenge_id: userChallengeId });
+  if (error) return { ok: false, error: dbMessage(error, "The challenge could not be completed. Try again.") };
+
+  refresh(userChallengeId);
+  revalidatePath("/", "layout");
+  return { ok: true, result: data as CompletionResult };
+}
+
+export async function failChallenge(userChallengeId: string, note: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("fail_challenge", {
+    p_user_challenge_id: userChallengeId,
+    p_note: note.slice(0, 1000),
+  });
+  if (error) return { ok: false, error: dbMessage(error, "The challenge could not be updated. Try again.") };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+export async function extendChallenge(userChallengeId: string, newDeadline: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDeadline)) return { ok: false, error: "Pick a new deadline." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("extend_challenge", {
+    p_user_challenge_id: userChallengeId,
+    p_new_deadline: newDeadline,
+  });
+  if (error) return { ok: false, error: dbMessage(error, "The deadline could not be extended. Try again.") };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+// ───────────────────────────── Progress ─────────────────────────────
+
+export async function logProgress(userChallengeId: string, input: unknown): Promise<ActionResult> {
+  const parsed = logSchema.safeParse(input);
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  if (parsed.data.logged_on > addDays(todayIso(), 1)) return { ok: false, error: "Progress can’t be logged for a future date." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const { error } = await supabase.from("progress_logs").insert({
+    user_challenge_id: userChallengeId,
+    user_id: user.id,
+    amount: parsed.data.amount,
+    note: parsed.data.note || null,
+    logged_on: parsed.data.logged_on,
+  });
+  if (error) return { ok: false, error: "Progress can only be logged on an active challenge." };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+export async function deleteLog(userChallengeId: string, logId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(logId).success) return { ok: false, error: "That entry was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { data, error } = await supabase.from("progress_logs").delete().eq("id", logId).eq("user_id", user.id).select("id");
+  if (error || !data?.length) return { ok: false, error: "That entry could not be removed." };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+// ───────────────────────────── Proof ─────────────────────────────
+
+export async function addProof(userChallengeId: string, input: unknown): Promise<ActionResult> {
+  const parsed = proofSchema.safeParse(input);
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+
+  const p = parsed.data;
+  if ("file_path" in p && !p.file_path.startsWith(`${user.id}/${userChallengeId}/`)) {
+    return { ok: false, error: "That file could not be used." };
+  }
+
+  const { error } = await supabase.from("proofs").insert({
+    user_challenge_id: userChallengeId,
+    user_id: user.id,
+    kind: p.kind,
+    body: p.body || null,
+    lessons: "lessons" in p ? p.lessons : null,
+    link_url: "link_url" in p ? p.link_url : null,
+    file_path: "file_path" in p ? p.file_path : null,
+    file_name: "file_name" in p ? p.file_name : null,
+  });
+  if (error) return { ok: false, error: "Proof can only be added to an active challenge." };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+export async function deleteProof(userChallengeId: string, proofId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(proofId).success) return { ok: false, error: "That proof was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { data, error } = await supabase
+    .from("proofs")
+    .delete()
+    .eq("id", proofId)
+    .eq("user_id", user.id)
+    .select("file_path");
+  if (error || !data?.length) return { ok: false, error: "That proof could not be removed." };
+  const path = data[0].file_path as string | null;
+  if (path) await supabase.storage.from("proofs").remove([path]);
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+/** A short-lived link to a private proof file. */
+export async function proofFileUrl(proofId: string): Promise<ActionResult<{ url: string }>> {
+  if (!uuid.safeParse(proofId).success) return { ok: false, error: "That proof was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { data: proof } = await supabase.from("proofs").select("file_path").eq("id", proofId).eq("user_id", user.id).maybeSingle();
+  if (!proof?.file_path) return { ok: false, error: "That proof has no file." };
+  const { data, error } = await supabase.storage.from("proofs").createSignedUrl(proof.file_path, 300);
+  if (error || !data) return { ok: false, error: "The file could not be opened. Try again." };
+  return { ok: true, url: data.signedUrl };
+}

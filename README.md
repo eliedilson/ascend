@@ -12,7 +12,7 @@ A community platform where friends turn dreams into structured challenges across
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 — Foundation | Auth, profiles, onboarding with AI starter plan, pillar scores, design system, Mission Control with Life Radar | **Built** |
-| 2 — Challenge Engine | Create/edit, progress logging, proof, verification, XP, levels | Not started |
+| 2 — Challenge Engine | Create/edit, template library, progress logging, deadlines, proof upload, self + proof verification, XP with streak bonus, levels with the balance rule, AI suggestions and chained missions | **Built** |
 | 3 — Community | Squads, feed, peer verification, partners, chat | Not started |
 | 4 — Dream Builder | Dreams, AI roadmaps, milestones | Not started |
 | 5 — ASCEND AI Coach | Chat, reports, achievements, notifications | Not started |
@@ -68,11 +68,20 @@ npm run dev
 ### Integrity rules enforced in the database
 
 - XP, level and pillar scores cannot be written from the browser.
-- A challenge can never be marked completed by a direct write (verification arrives in Phase 2).
+- A challenge can never be marked completed by a direct write.
 - The onboarding baseline is capped at 9 per pillar, so a self-assessment alone can never satisfy
   a level's balance requirement (the first is 10 in every pillar). Redoing onboarding never
   resets earned scores.
 - Self-verification is only allowed on challenges of difficulty 1–2.
+- Completion happens only through `complete_challenge()`: the target must be reached and, for
+  proof-required challenges, proof must exist. It awards XP (base by difficulty, half for
+  self-verified, +10% per streak week up to +50%), adds pillar points and recomputes the level.
+- A level is granted only when XP **and** the minimum score in every pillar are met.
+- A deadline passing never completes or fails a challenge. The user completes it, extends it once
+  (`extend_challenge()`), or marks it not finished (`fail_challenge()`).
+- A challenge's definition is frozen once it has been started; a chained challenge cannot be
+  started until the one before it is verified.
+- Proof files live in a private `proofs` bucket, readable only by their owner.
 
 ## Local database without the Supabase images
 

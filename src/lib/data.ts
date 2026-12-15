@@ -34,6 +34,10 @@ export type ChallengeRow = {
   start_date: string | null;
   deadline: string | null;
   completed_at: string | null;
+  failed_at: string | null;
+  failure_note: string | null;
+  extended_at: string | null;
+  original_deadline: string | null;
   created_at: string;
   challenge: {
     id: string;
@@ -49,8 +53,34 @@ export type ChallengeRow = {
     verification_level: string;
     xp_reward: number;
     source: string;
+    parent_challenge_id: string | null;
   };
 };
+
+export type ProgressLog = { id: string; amount: number; note: string | null; logged_on: string; created_at: string };
+export type Proof = {
+  id: string;
+  kind: string;
+  body: string | null;
+  lessons: string[] | null;
+  link_url: string | null;
+  file_path: string | null;
+  file_name: string | null;
+  created_at: string;
+};
+export type Verification = {
+  level: string;
+  base_xp: number;
+  streak_weeks: number;
+  streak_bonus_pct: number;
+  xp_awarded: number;
+  pillar_points: number;
+  verified_at: string;
+};
+
+const CHALLENGE_SELECT =
+  "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, created_at, " +
+  "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source, parent_challenge_id)";
 
 /** The signed-in user and their profile; redirects to /login when signed out. */
 export const getSession = cache(async () => {
@@ -90,11 +120,81 @@ export async function getUserChallenges(): Promise<ChallengeRow[]> {
   const { data, error } = await supabase
     .from("user_challenges")
     .select(
-      "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, created_at, " +
-        "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source)",
+      CHALLENGE_SELECT,
     )
     .eq("user_id", user.id)
     .order("deadline", { ascending: true, nullsFirst: false });
   if (error) throw new Error("Your challenges could not be loaded.");
   return (data ?? []) as unknown as ChallengeRow[];
+}
+
+/** Challenge ids (definitions) whose prerequisite has not been verified yet, i.e. locked drafts. */
+export function lockedChallengeIds(rows: ChallengeRow[]): Set<string> {
+  const completed = new Set(rows.filter((r) => r.status === "completed").map((r) => r.challenge.id));
+  const known = new Set(rows.map((r) => r.challenge.id));
+  return new Set(
+    rows
+      .filter((r) => {
+        const parent = r.challenge.parent_challenge_id;
+        return r.status === "draft" && parent !== null && known.has(parent) && !completed.has(parent);
+      })
+      .map((r) => r.challenge.id),
+  );
+}
+
+export async function getChallengeDetail(id: string) {
+  const { supabase, user } = await getSession();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const { data: row, error } = await supabase
+    .from("user_challenges")
+    .select(CHALLENGE_SELECT)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw new Error("This challenge could not be loaded.");
+  if (!row) return null;
+  const challenge = row as unknown as ChallengeRow;
+
+  const [logs, proofs, verification, parent] = await Promise.all([
+    supabase.from("progress_logs").select("id, amount, note, logged_on, created_at").eq("user_challenge_id", id).order("logged_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("proofs").select("id, kind, body, lessons, link_url, file_path, file_name, created_at").eq("user_challenge_id", id).order("created_at", { ascending: false }),
+    supabase.from("verifications").select("level, base_xp, streak_weeks, streak_bonus_pct, xp_awarded, pillar_points, verified_at").eq("user_challenge_id", id).maybeSingle(),
+    challenge.challenge.parent_challenge_id
+      ? supabase
+          .from("user_challenges")
+          .select("id, status, challenge:challenges!inner(title)")
+          .eq("user_id", user.id)
+          .eq("challenge_id", challenge.challenge.parent_challenge_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (logs.error || proofs.error) throw new Error("This challenge could not be loaded.");
+
+  const parentRow = parent.data as unknown as { id: string; status: string; challenge: { title: string } } | null;
+  return {
+    row: challenge,
+    logs: (logs.data ?? []) as ProgressLog[],
+    proofs: (proofs.data ?? []) as Proof[],
+    verification: (verification.data ?? null) as Verification | null,
+    lockedBy: parentRow && parentRow.status !== "completed" ? { id: parentRow.id, title: parentRow.challenge.title } : null,
+  };
+}
+
+export async function getTemplates() {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase
+    .from("challenges")
+    .select("id, title, description, pillars, difficulty, target_value, unit, duration_days, verification_level, xp_reward")
+    .eq("is_template", true)
+    .order("title");
+  if (error) throw new Error("The challenge library could not be loaded.");
+  return (data ?? []) as unknown as (ChallengeRow["challenge"] & { id: string })[];
+}
+
+/** Current streak in weeks, as the database computes it for the XP bonus. */
+export async function getVerifiedDates(): Promise<string[]> {
+  const { supabase, user } = await getSession();
+  const { data } = await supabase.from("verifications").select("verified_at").eq("user_id", user.id);
+  return (data ?? []).map((v) => v.verified_at as string);
 }

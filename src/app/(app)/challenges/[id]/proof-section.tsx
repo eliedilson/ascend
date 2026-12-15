@@ -1,0 +1,213 @@
+"use client";
+
+import { ExternalLink, FileText, Trash2 } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
+import { FILE_PROOF_TYPES, SELECTABLE_PROOF_TYPES, proofSchema } from "@/lib/challenge-schema";
+import type { Proof } from "@/lib/data";
+import { PROOF_LABELS } from "@/lib/plan";
+import { createClient } from "@/lib/supabase/client";
+import { addProof, deleteProof, proofFileUrl } from "../actions";
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+type Kind = (typeof SELECTABLE_PROOF_TYPES)[number];
+const isFileKind = (k: string): k is (typeof FILE_PROOF_TYPES)[number] => (FILE_PROOF_TYPES as readonly string[]).includes(k);
+
+export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id: string; userId: string; defaultKind: string; proofs: Proof[]; editable: boolean }) {
+  const [kind, setKind] = useState<Kind>((SELECTABLE_PROOF_TYPES as readonly string[]).includes(defaultKind) ? (defaultKind as Kind) : "reflection");
+  const [body, setBody] = useState("");
+  const [lessons, setLessons] = useState(["", "", ""]);
+  const [link, setLink] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const reset = () => {
+    setBody("");
+    setLessons(["", "", ""]);
+    setLink("");
+    setFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+  };
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (isFileKind(kind)) {
+      if (!file) return setError("Choose a file to upload.");
+      const ext = MIME_EXT[file.type];
+      if (!ext) return setError("Upload a JPG, PNG, WebP image or a PDF.");
+      if (file.size > MAX_BYTES) return setError("That file is larger than 10 MB.");
+      start(async () => {
+        const path = `${userId}/${id}/${Date.now()}.${ext}`;
+        const supabase = createClient();
+        const { error: uploadError } = await supabase.storage.from("proofs").upload(path, file, { contentType: file.type });
+        if (uploadError) return setError("The file could not be uploaded. Check your connection and try again.");
+        const result = await addProof(id, { kind, file_path: path, file_name: file.name.slice(0, 200), body: body || undefined });
+        if (!result.ok) {
+          await supabase.storage.from("proofs").remove([path]);
+          return setError(result.error);
+        }
+        reset();
+      });
+      return;
+    }
+
+    const input = kind === "reflection" ? { kind, body } : kind === "book_summary" ? { kind, body, lessons } : { kind, link_url: link.trim(), body: body || undefined };
+    const parsed = proofSchema.safeParse(input);
+    if (!parsed.success) return setError(parsed.error.issues[0].message);
+    start(async () => {
+      const result = await addProof(id, parsed.data);
+      if (!result.ok) return setError(result.error);
+      reset();
+    });
+  }
+
+  return (
+    <div>
+      {proofs.length ? (
+        <ul className={editable ? "mb-5 space-y-3" : "space-y-3"} aria-label="Submitted proof">
+          {proofs.map((p) => (
+            <ProofItem key={p.id} id={id} proof={p} editable={editable} />
+          ))}
+        </ul>
+      ) : !editable ? (
+        <p className="text-sm text-ink-faint">No proof was submitted.</p>
+      ) : null}
+
+      {editable ? (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          <Field label="Type of proof" htmlFor="proof-kind">
+            <Select
+              id="proof-kind"
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value as Kind);
+                setError(null);
+              }}
+            >
+              {SELECTABLE_PROOF_TYPES.map((k) => (
+                <option key={k} value={k}>
+                  {PROOF_LABELS[k]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          {isFileKind(kind) ? (
+            <Field label="File" htmlFor="proof-file" hint="JPG, PNG, WebP or PDF, up to 10 MB. Only you can open it.">
+              <input
+                ref={fileInput}
+                id="proof-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="block w-full text-sm text-ink-muted file:mr-3 file:h-10 file:rounded-[10px] file:border file:border-line file:bg-surface-2 file:px-3.5 file:text-sm file:font-medium file:text-ink"
+              />
+            </Field>
+          ) : null}
+
+          {kind === "link" ? (
+            <Field label="Link to what you made" htmlFor="proof-link">
+              <Input id="proof-link" type="url" inputMode="url" placeholder="https://" maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} />
+            </Field>
+          ) : null}
+
+          <Field
+            label={kind === "reflection" ? "Reflection" : kind === "book_summary" ? "Summary in your own words" : "Note (optional)"}
+            htmlFor="proof-body"
+            hint={kind === "reflection" ? "At least 50 characters: what you did and what changed." : kind === "book_summary" ? "At least 100 characters." : undefined}
+          >
+            <Textarea id="proof-body" rows={kind === "reflection" || kind === "book_summary" ? 5 : 2} maxLength={6000} value={body} onChange={(e) => setBody(e.target.value)} />
+          </Field>
+
+          {kind === "book_summary"
+            ? lessons.map((lesson, i) => (
+                <Field key={i} label={`Lesson ${i + 1}`} htmlFor={`proof-lesson-${i}`}>
+                  <Input id={`proof-lesson-${i}`} maxLength={300} value={lesson} onChange={(e) => setLessons((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
+                </Field>
+              ))
+            : null}
+
+          {error ? <Notice>{error}</Notice> : null}
+          <Button type="submit" variant="secondary" disabled={pending}>
+            {pending ? "Submitting…" : "Submit proof"}
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable: boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const label = PROOF_LABELS[proof.kind as keyof typeof PROOF_LABELS] ?? "Proof";
+  const safeLink = proof.link_url && /^https?:\/\//i.test(proof.link_url) ? proof.link_url : null;
+
+  return (
+    <li className="rounded-[12px] border border-line bg-surface-2/60 p-4">
+      <div className="flex items-center gap-2">
+        <FileText size={14} className="text-ink-faint" aria-hidden />
+        <span className="text-sm font-medium text-ink">{label}</span>
+        <span className="text-xs text-ink-faint">{new Date(proof.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+        {editable ? (
+          <button
+            type="button"
+            disabled={pending}
+            aria-label={`Delete this ${label.toLowerCase()}`}
+            onClick={() =>
+              start(async () => {
+                const result = await deleteProof(id, proof.id);
+                if (!result.ok) setError(result.error);
+              })
+            }
+            className="ml-auto grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-3 hover:text-danger disabled:opacity-50"
+          >
+            <Trash2 size={15} aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      {proof.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{proof.body}</p> : null}
+      {proof.lessons?.length ? (
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted">
+          {proof.lessons.map((l, i) => (
+            <li key={i} className="break-words">
+              {l}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {safeLink ? (
+        <a href={safeLink} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline">
+          <span className="truncate">{safeLink}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
+        </a>
+      ) : null}
+      {proof.file_path ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const result = await proofFileUrl(proof.id);
+              if (!result.ok) return setError(result.error);
+              window.open(result.url, "_blank", "noopener,noreferrer");
+            })
+          }
+          className="mt-2 inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline disabled:opacity-50"
+        >
+          <span className="truncate">{proof.file_name ?? "Open file"}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
+        </button>
+      ) : null}
+      {error ? (
+        <p className="mt-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </li>
+  );
+}

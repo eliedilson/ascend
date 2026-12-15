@@ -2,7 +2,7 @@ import "server-only";
 
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { CADENCES, PLAN_VERIFICATION_LEVELS, PROOF_TYPES, planChallengeSchema, planSchema, distinctPillars } from "../plan";
+import { AI_PROOF_TYPES, CADENCES, PLAN_VERIFICATION_LEVELS, planChallengeSchema, planSchema, distinctPillars } from "../plan";
 import type { Answers, Plan, PlanChallenge } from "../plan";
 import { PILLARS } from "../pillars";
 import { AI_MODEL, ASCEND_GUARDRAILS, anthropic } from "./client";
@@ -11,7 +11,7 @@ export class PlanGenerationError extends Error {}
 
 // What the model returns. Ranges are stated in the descriptions and enforced by
 // planSchema afterwards, so a response outside them is rejected, never trusted.
-const aiChallenge = z.object({
+export const aiChallenge = z.object({
   title: z.string().describe("Short, concrete and motivating. At most 80 characters."),
   description: z.string().describe("2-3 sentences: exactly what to do and how progress is counted."),
   pillars: z.array(z.enum(PILLARS)).describe("1 or 2 pillars this challenge develops."),
@@ -20,7 +20,7 @@ const aiChallenge = z.object({
   target_value: z.number().describe("The measurable target as a positive number, e.g. 12, 500, 20."),
   unit: z.string().describe("Unit of the target, e.g. 'workouts', 'pages', 'USD revenue', 'days'."),
   duration_days: z.number().describe("Integer number of days from start to deadline, 7-90 for starter challenges."),
-  proof_type: z.enum(PROOF_TYPES),
+  proof_type: z.enum(AI_PROOF_TYPES),
   verification_level: z.enum(PLAN_VERIFICATION_LEVELS).describe("'self' only when difficulty is 1 or 2."),
   goal_link: z.string().describe("One sentence linking this challenge to something the person said they want."),
 });
@@ -66,7 +66,7 @@ Starter challenges (3 to 5, covering at least 3 different pillars):
 
 ${ASCEND_GUARDRAILS}`;
 
-function describeAnswers(answers: Answers, spiritualPath: string | null): string {
+export function describeAnswers(answers: Answers, spiritualPath: string | null): string {
   return JSON.stringify(
     {
       who_i_am_today: answers.who_am_i,
@@ -90,12 +90,12 @@ function describeAnswers(answers: Answers, spiritualPath: string | null): string
   );
 }
 
-async function ask<T extends z.ZodType>(schema: T, user: string): Promise<z.infer<T>> {
+export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
   const response = await anthropic().messages.parse({
     model: AI_MODEL,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(schema) },
-    system: SYSTEM,
+    system,
     messages: [{ role: "user", content: user }],
   });
 
@@ -110,7 +110,7 @@ async function ask<T extends z.ZodType>(schema: T, user: string): Promise<z.infe
   return response.parsed_output;
 }
 
-function clampChallenge(raw: z.infer<typeof aiChallenge>) {
+export function clampChallenge(raw: z.infer<typeof aiChallenge>) {
   return {
     ...raw,
     title: raw.title.slice(0, 120),

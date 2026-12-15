@@ -3,6 +3,8 @@ import { PILLARS } from "./pillars";
 
 export const CADENCES = ["daily", "weekly", "monthly", "quarterly", "annual", "life"] as const;
 export const PROOF_TYPES = ["reflection", "photo", "document", "screenshot", "book_summary", "quiz", "link"] as const;
+/** Proof types ASCEND AI may choose. The AI quiz is not offered until the coach can run quizzes. */
+export const AI_PROOF_TYPES = ["reflection", "photo", "document", "screenshot", "book_summary", "link"] as const;
 // Peer verification needs a squad (Phase 3), so plans use self or proof for now.
 export const PLAN_VERIFICATION_LEVELS = ["self", "proof"] as const;
 

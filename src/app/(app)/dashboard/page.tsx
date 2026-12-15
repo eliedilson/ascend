@@ -7,8 +7,9 @@ import { LifeRadar } from "@/components/life-radar";
 import { PillarIcon } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Notice } from "@/components/ui/field";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
-import { countdownLabel, formatDate } from "@/lib/dates";
+import { countdownLabel, daysUntil, formatDate } from "@/lib/dates";
 import { levelState, weakestPillar } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
 import { weeklyStreak } from "@/lib/streak";
@@ -29,6 +30,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const completed = challenges.filter((c) => c.status === "completed" && c.completed_at);
   const streak = weeklyStreak(completed.map((c) => c.completed_at as string));
   const deadlines = active.filter((c) => c.deadline).slice(0, 4);
+  const overdue = active.filter((c) => c.deadline && daysUntil(c.deadline) < 0);
+  const drafts = challenges.filter((c) => c.status === "draft").length;
 
   const focus = state.blockingPillars.length
     ? state.blockingPillars.reduce((low, p) => (scores[p] < scores[low] ? p : low), state.blockingPillars[0])
@@ -60,6 +63,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <LevelCard state={state} xp={profile.xp} scores={scores} />
 
+          {overdue.length ? (
+            <Notice tone="info">
+              {overdue.length === 1 ? "One challenge is" : `${overdue.length} challenges are`} past the deadline. Nothing closes on its own —{" "}
+              <Link href={`/challenges/${overdue[0].id}`} className="font-medium underline underline-offset-2">
+                decide what happens to “{overdue[0].challenge.title}”
+              </Link>
+              .
+            </Notice>
+          ) : null}
+
           <Card>
             <CardHeader
               eyebrow="In progress"
@@ -79,11 +92,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ) : (
               <EmptyState
                 title="No active challenges"
-                body="Generate a fresh set from your onboarding answers to get moving again."
+                body={drafts ? "You have drafts waiting to be started." : "Create one yourself or let ASCEND AI suggest your next step."}
                 action={
-                  <Link href="/onboarding" className={buttonClass("secondary", "sm")}>
-                    Build new challenges
-                  </Link>
+                  <span className="inline-flex flex-wrap justify-center gap-2">
+                    <Link href={drafts ? "/challenges?tab=drafts" : "/challenges/new"} className={buttonClass("primary", "sm")}>
+                      {drafts ? "See your drafts" : "Create a challenge"}
+                    </Link>
+                    <Link href="/challenges/suggest" className={buttonClass("secondary", "sm")}>
+                      AI suggestions
+                    </Link>
+                  </span>
                 }
               />
             )}
@@ -124,7 +142,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     {focusChallenge.deadline ? countdownLabel(focusChallenge.deadline).toLowerCase() : "no deadline set"}.
                   </>
                 ) : (
-                  <>None of your active challenges build it yet. A small one here keeps your levels unblocked.</>
+                  <>
+                    None of your active challenges build it yet.{" "}
+                    <Link href="/challenges/suggest" className="font-medium text-primary hover:text-primary-hover">
+                      Get a suggestion
+                    </Link>{" "}
+                    to keep your levels unblocked.
+                  </>
                 )}
               </p>
             </div>

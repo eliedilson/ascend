@@ -41,7 +41,7 @@ docker run -d --name ascend-auth --network host \
 until curl -sf http://127.0.0.1:9999/health >/dev/null; do sleep 1; done
 
 if [ "${FRESH:-}" = 1 ]; then
-  for f in "$ROOT"/supabase/migrations/*.sql; do echo "applying $(basename "$f")"; $PSQL -f "$f"; done
+  for f in "$ROOT"/supabase/migrations/*.sql; do echo "applying $(basename "$f")"; $PSQL -f "$f" 2>&1 | grep -v NOTICE || true; done
   $PSQL -f "$ROOT/supabase/seed.sql"
 fi
 
