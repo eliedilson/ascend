@@ -13,7 +13,7 @@ A community platform where friends turn dreams into structured challenges across
 | --- | --- | --- |
 | 1 — Foundation | Auth, profiles, onboarding with AI starter plan, pillar scores, design system, Mission Control with Life Radar | **Built** |
 | 2 — Challenge Engine | Create/edit, template library, progress logging, deadlines, proof upload, self + proof verification, XP with streak bonus, levels with the balance rule, AI suggestions and chained missions | **Built** |
-| 3 — Community | Squads, feed, peer verification, partners, chat | Not started |
+| 3 — Community | Squads with invite links, feed with comments and respect, live chat, peer verification, accountability partners with daily check-ins, squad missions, leaderboard, reports, blocks and admin controls | **Built** |
 | 4 — Dream Builder | Dreams, AI roadmaps, milestones | Not started |
 | 5 — ASCEND AI Coach | Chat, reports, achievements, notifications | Not started |
 
@@ -82,6 +82,21 @@ npm run dev
 - A challenge's definition is frozen once it has been started; a chained challenge cannot be
   started until the one before it is verified.
 - Proof files live in a private `proofs` bucket, readable only by their owner.
+
+### Community rules enforced in the database
+
+- A person is in at most one squad; a squad holds at most 15 people. Membership and roles change
+  only through functions (`create_squad`, `join_squad`, `leave_squad`, `remove_member`, …).
+- Posts, comments, reactions, chat, missions and the leaderboard are readable only inside the squad.
+  Squad mates see each other through the `squad_profiles` view (name, avatar, bio, level, XP) —
+  never mission statements, pillar scores or private challenges.
+- Peer verification: the owner requests it once the target is reached and proof exists; evidence is
+  frozen while it is under review; two different squad mates must approve (full XP + 10%); two
+  send-backs return it with their notes. Nobody can approve their own challenge.
+- Completed challenges are posted to the feed only when their visibility is squad or public.
+- The leaderboard ranks XP earned from verified challenges — never money.
+- Chat uses Supabase Realtime and also re-checks every few seconds, so it keeps working if the live
+  connection drops.
 
 ### The app never depends on the AI provider
 

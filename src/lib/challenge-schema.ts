@@ -27,7 +27,7 @@ export const challengeFormSchema = z
     unit: z.string().trim().min(1, "Add a unit, e.g. workouts.").max(40),
     duration_days: z.number().int().min(1, "Give it at least one day.").max(3650),
     proof_type: z.enum(PROOF_TYPES),
-    verification_level: z.enum(["self", "proof"]),
+    verification_level: z.enum(["self", "proof", "peer"]),
     visibility: z.enum(VISIBILITIES),
     goal_link: z.string().trim().max(300),
   })
@@ -69,6 +69,7 @@ export type ProofInput = z.infer<typeof proofSchema>;
 export type CompletionResult = {
   xp_awarded: number;
   base_xp: number;
+  peer_bonus_pct?: number;
   streak_weeks: number;
   streak_bonus_pct: number;
   pillar_points: number;

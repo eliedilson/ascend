@@ -12,6 +12,7 @@ import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib
 import { countdownLabel, daysUntil, formatDate } from "@/lib/dates";
 import { levelState, weakestPillar } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
+import { getFeed, getSquad, memberName } from "@/lib/squad-data";
 import { weeklyStreak } from "@/lib/streak";
 
 export const metadata: Metadata = { title: "Mission Control" };
@@ -193,7 +194,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <Card>
             <CardHeader eyebrow="Community" title="Squad activity" />
-            <p className="text-sm text-ink-muted">You’re not in a squad yet. Squads arrive in Phase 3.</p>
+            <SquadActivity />
           </Card>
         </div>
       </div>
@@ -204,4 +205,53 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 /** The first balance gate above the current level, so the radar always shows what's coming. */
 function nextGate(levels: { level: number; min_pillar_score: number }[], current: number): number | null {
   return levels.find((l) => l.level > current && l.min_pillar_score > 0)?.min_pillar_score ?? null;
+}
+
+async function SquadActivity() {
+  const ctx = await getSquad();
+  if (!ctx) {
+    return (
+      <p className="text-sm text-ink-muted">
+        You’re not in a squad yet.{" "}
+        <Link href="/squad" className="font-medium text-primary hover:text-primary-hover">
+          Start or join one
+        </Link>
+        .
+      </p>
+    );
+  }
+  const posts = (await getFeed(ctx, 4)).slice(0, 4);
+  const line = (post: (typeof posts)[number]) => {
+    switch (post.kind) {
+      case "challenge_completed":
+        return `completed “${post.meta.title}”`;
+      case "level_up":
+        return `reached Level ${post.meta.level}`;
+      case "verification_request":
+        return `asked the squad to verify “${post.meta.title}”`;
+      case "mission_completed":
+        return `The squad completed “${post.meta.title}”`;
+      default:
+        return post.body;
+    }
+  };
+  return (
+    <>
+      {posts.length ? (
+        <ul className="space-y-2.5">
+          {posts.map((post) => (
+            <li key={post.id} className="line-clamp-2 text-sm text-ink-muted">
+              {post.kind === "mission_completed" ? null : <span className="font-medium text-ink">{memberName(post.author_id ? ctx.profiles[post.author_id] : null)} </span>}
+              {line(post)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-ink-muted">Quiet so far in {ctx.squad.name}.</p>
+      )}
+      <Link href="/squad" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
+        Open {ctx.squad.name} <ArrowRight size={14} aria-hidden />
+      </Link>
+    </>
+  );
 }

@@ -49,7 +49,7 @@ export function ChallengeForm({
 
   const set = <K extends keyof ChallengeFormValues>(key: K, value: ChallengeFormValues[K]) => {
     const next = { ...v, [key]: value };
-    if (next.difficulty > 2) next.verification_level = "proof";
+    if (next.difficulty > 2 && next.verification_level === "self") next.verification_level = "proof";
     setV(next);
   };
   const togglePillar = (p: Pillar) => {
@@ -82,7 +82,7 @@ export function ChallengeForm({
     });
   }
 
-  const xp = v.verification_level === "self" ? BASE_XP[v.difficulty] / 2 : BASE_XP[v.difficulty];
+  const xp = v.verification_level === "self" ? BASE_XP[v.difficulty] / 2 : v.verification_level === "peer" ? Math.round(BASE_XP[v.difficulty] * 1.1) : BASE_XP[v.difficulty];
 
   return (
     <form
@@ -190,16 +190,16 @@ export function ChallengeForm({
               label="Verification"
               htmlFor="verification_level"
               error={errors.verification_level}
-              hint={v.difficulty > 2 ? "Challenges above difficulty 2 need proof." : "Self-verified challenges earn half XP."}
+              hint={v.verification_level === "peer" ? "Two squad mates review your proof and approve it." : v.difficulty > 2 ? "Challenges above difficulty 2 need proof." : "Self-verified challenges earn half XP."}
             >
               <Select
                 id="verification_level"
                 value={v.verification_level}
-                disabled={v.difficulty > 2}
                 onChange={(e) => set("verification_level", e.target.value as ChallengeFormValues["verification_level"])}
               >
                 <option value="proof">Proof required · full XP</option>
-                <option value="self">Self-verified · half XP</option>
+                <option value="peer">Peer-verified · full XP + 10%</option>
+                {v.difficulty <= 2 ? <option value="self">Self-verified · half XP</option> : null}
               </Select>
             </Field>
             <Field label="Proof" htmlFor="proof_type" hint={v.verification_level === "self" ? "Optional for self-verified challenges." : "What you’ll submit to complete it."}>

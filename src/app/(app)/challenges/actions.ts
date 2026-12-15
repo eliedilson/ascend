@@ -280,6 +280,17 @@ export async function completeChallenge(userChallengeId: string): Promise<Action
   return { ok: true, result: data as CompletionResult };
 }
 
+export async function requestPeerVerification(userChallengeId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("request_peer_verification", { p_user_challenge_id: userChallengeId });
+  if (error) return { ok: false, error: dbMessage(error, "The request could not be sent. Try again.") };
+  refresh(userChallengeId);
+  revalidatePath("/squad");
+  return { ok: true };
+}
+
 export async function failChallenge(userChallengeId: string, note: string): Promise<ActionResult> {
   if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
   const { supabase, user } = await session();

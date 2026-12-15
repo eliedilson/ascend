@@ -9,13 +9,15 @@ import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import type { CompletionResult } from "@/lib/challenge-schema";
 import { formatDate } from "@/lib/dates";
 import { PILLAR_META, isPillar } from "@/lib/pillars";
-import { abandonChallenge, completeChallenge, deleteDraft, extendChallenge, failChallenge, startChallenge, type ActionResult } from "../actions";
+import { abandonChallenge, completeChallenge, requestPeerVerification, deleteDraft, extendChallenge, failChallenge, startChallenge, type ActionResult } from "../actions";
 
 type Props = {
   id: string;
   status: "draft" | "active" | "completed" | "failed" | "abandoned";
   lockedBy: { id: string; title: string } | null;
   canComplete: boolean;
+  peer: boolean;
+  requested: boolean;
   completeHint: string | null;
   canExtend: boolean;
   extendMin: string;
@@ -86,6 +88,10 @@ export function ChallengeActions(props: Props) {
 
   if (status !== "active") return null;
 
+  if (props.requested) {
+    return <p className="text-sm text-ink-muted">Waiting for two squad mates to review your proof. You’ll see the result here and in the squad feed.</p>;
+  }
+
   return (
     <div className="space-y-3">
       {error ? <Notice>{error}</Notice> : null}
@@ -130,6 +136,11 @@ export function ChallengeActions(props: Props) {
       ) : (
         <>
           <div className="flex flex-wrap gap-3">
+            {props.peer ? (
+              <Button disabled={pending || !props.canComplete} onClick={() => run(() => requestPeerVerification(id))}>
+                {pending ? "Sending…" : "Ask squad to verify"}
+              </Button>
+            ) : (
             <Button
               disabled={pending || !props.canComplete}
               onClick={() => {
@@ -143,6 +154,7 @@ export function ChallengeActions(props: Props) {
             >
               {pending ? "Verifying…" : "Mark completed"}
             </Button>
+            )}
             {props.canExtend ? (
               <Button variant="secondary" disabled={pending} onClick={() => setPanel("extend")}>
                 Extend once

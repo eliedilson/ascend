@@ -23,7 +23,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [detail, levels, { user }] = await Promise.all([getChallengeDetail(id), getLevels(), getSession()]);
   if (!detail) notFound();
-  const { row, logs, proofs, verification, lockedBy } = detail;
+  const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
 
   const target = Number(c.target_value);
@@ -34,15 +34,20 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const days = active && row.deadline ? daysUntil(row.deadline) : null;
   const overdue = days !== null && days < 0;
   const self = c.verification_level === "self";
-  const xp = self ? c.xp_reward / 2 : c.xp_reward;
+  const peer = c.verification_level === "peer";
+  const requested = Boolean(row.verification_requested_at);
+  const xp = self ? c.xp_reward / 2 : peer ? Math.round(c.xp_reward * 1.1) : c.xp_reward;
   const reached = progress >= target;
   const hasProof = proofs.length > 0;
-  const canComplete = active && reached && (self || hasProof);
+  const canComplete = active && reached && (self || hasProof) && (!peer || squadSize >= 3);
   const completeHint = !active || canComplete
     ? null
     : !reached
       ? `Log ${(target - progress).toLocaleString("en-US")} more ${c.unit} to complete this challenge.`
-      : "Submit your proof below to complete this challenge.";
+      : peer && squadSize < 3
+        ? "Peer verification needs a squad with at least two other members. Join or grow your squad, or edit a new challenge to use proof instead."
+        : "Submit your proof below to complete this challenge.";
+  const editable = active && !requested;
   const extendBase = row.deadline && row.deadline > today ? row.deadline : today;
   const closed = ["completed", "failed", "abandoned"].includes(row.status);
 
@@ -82,6 +87,17 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           </Notice>
         ) : null}
 
+        {active && requested ? (
+          <Notice tone="info">
+            With your squad for verification — {approvals} of 2 approvals so far. Progress and proof are locked until they decide.
+          </Notice>
+        ) : null}
+        {active && !requested && row.verification_feedback ? (
+          <Notice tone="info">
+            <span className="font-medium">Your squad sent this back.</span> <span className="whitespace-pre-wrap">{row.verification_feedback}</span> Update your proof, then ask again.
+          </Notice>
+        ) : null}
+
         {row.status === "failed" || row.status === "abandoned" ? (
           <Card>
             <h2 className="text-base font-semibold text-ink">This one didn’t land — and that’s useful.</h2>
@@ -101,8 +117,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             <CardHeader eyebrow="Verified" title={`+${verification.xp_awarded.toLocaleString("en-US")} XP earned`} />
             <p className="text-sm text-ink-muted">
               {verification.base_xp.toLocaleString("en-US")} base XP
-              {verification.streak_bonus_pct > 0 ? ` + ${verification.streak_bonus_pct}% streak bonus (${verification.streak_weeks} weeks)` : ""} · +{verification.pillar_points}{" "}
-              pillar {verification.pillar_points === 1 ? "point" : "points"} · {verification.level === "self" ? "self-verified" : "verified with proof"} on{" "}
+              {verification.streak_bonus_pct > 0 ? ` + ${verification.streak_bonus_pct}% streak bonus (${verification.streak_weeks} weeks)` : ""}
+              {verification.peer_bonus_pct > 0 ? ` + ${verification.peer_bonus_pct}% peer bonus` : ""} · +{verification.pillar_points}{" "}
+              pillar {verification.pillar_points === 1 ? "point" : "points"} · {verification.level === "self" ? "self-verified" : verification.level === "peer" ? "verified by two squad mates" : "verified with proof"} on{" "}
               {formatDate(verification.verified_at.slice(0, 10))}
             </p>
           </Card>
@@ -147,7 +164,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
             <Fact label="Difficulty" value={`${c.difficulty} · ${DIFFICULTY_LABELS[c.difficulty]}`} />
             <Fact label="Reward" value={`${xp} XP`} />
-            <Fact label="Verification" value={self ? "Self · half XP" : "Proof required"} />
+            <Fact label="Verification" value={self ? "Self · half XP" : peer ? "Peer · +10% XP" : "Proof required"} />
             <Fact label="Type" value={CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence} />
           </dl>
 
@@ -158,6 +175,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 status={row.status}
                 lockedBy={lockedBy}
                 canComplete={canComplete}
+                peer={peer}
+                requested={requested}
                 completeHint={completeHint}
                 canExtend={active && !row.extended_at}
                 extendMin={addDays(extendBase, 1)}
@@ -172,8 +191,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         {row.status !== "draft" ? (
           <>
             <Card>
-              <CardHeader eyebrow="Progress" title={active ? "Log progress" : "Progress history"} />
-              <ProgressLogSection id={row.id} unit={c.unit} logs={logs} editable={active} today={today} minDate={row.start_date ?? today} />
+              <CardHeader eyebrow="Progress" title={editable ? "Log progress" : "Progress history"} />
+              <ProgressLogSection id={row.id} unit={c.unit} logs={logs} editable={editable} today={today} minDate={row.start_date ?? today} />
             </Card>
             <Card>
               <CardHeader
@@ -181,7 +200,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 title={self ? "Proof (optional)" : `Proof · ${PROOF_LABELS[c.proof_type as keyof typeof PROOF_LABELS] ?? "required"}`}
               />
               {active && !self ? <p className="-mt-2 mb-4 text-sm text-ink-muted">Proof is what turns effort into verified progress and full XP.</p> : null}
-              <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={active} />
+              <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} />
             </Card>
           </>
         ) : null}

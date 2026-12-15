@@ -38,6 +38,8 @@ export type ChallengeRow = {
   failure_note: string | null;
   extended_at: string | null;
   original_deadline: string | null;
+  verification_requested_at: string | null;
+  verification_feedback: string | null;
   created_at: string;
   challenge: {
     id: string;
@@ -73,13 +75,14 @@ export type Verification = {
   base_xp: number;
   streak_weeks: number;
   streak_bonus_pct: number;
+  peer_bonus_pct: number;
   xp_awarded: number;
   pillar_points: number;
   verified_at: string;
 };
 
 const CHALLENGE_SELECT =
-  "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, created_at, " +
+  "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, verification_requested_at, verification_feedback, created_at, " +
   "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source, parent_challenge_id)";
 
 /** The signed-in user and their profile; redirects to /login when signed out. */
@@ -156,10 +159,10 @@ export async function getChallengeDetail(id: string) {
   if (!row) return null;
   const challenge = row as unknown as ChallengeRow;
 
-  const [logs, proofs, verification, parent] = await Promise.all([
+  const [logs, proofs, verification, parent, approvals, squadSize] = await Promise.all([
     supabase.from("progress_logs").select("id, amount, note, logged_on, created_at").eq("user_challenge_id", id).order("logged_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("proofs").select("id, kind, body, lessons, link_url, file_path, file_name, created_at").eq("user_challenge_id", id).order("created_at", { ascending: false }),
-    supabase.from("verifications").select("level, base_xp, streak_weeks, streak_bonus_pct, xp_awarded, pillar_points, verified_at").eq("user_challenge_id", id).maybeSingle(),
+    supabase.from("verifications").select("level, base_xp, streak_weeks, streak_bonus_pct, peer_bonus_pct, xp_awarded, pillar_points, verified_at").eq("user_challenge_id", id).maybeSingle(),
     challenge.challenge.parent_challenge_id
       ? supabase
           .from("user_challenges")
@@ -168,6 +171,8 @@ export async function getChallengeDetail(id: string) {
           .eq("challenge_id", challenge.challenge.parent_challenge_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase.from("peer_approvals").select("approved").eq("user_challenge_id", id),
+    supabase.from("squad_members").select("user_id", { count: "exact", head: true }),
   ]);
   if (logs.error || proofs.error) throw new Error("This challenge could not be loaded.");
 
@@ -177,6 +182,8 @@ export async function getChallengeDetail(id: string) {
     logs: (logs.data ?? []) as ProgressLog[],
     proofs: (proofs.data ?? []) as Proof[],
     verification: (verification.data ?? null) as Verification | null,
+    approvals: (approvals.data ?? []).filter((a) => a.approved).length,
+    squadSize: squadSize.count ?? 0,
     lockedBy: parentRow && parentRow.status !== "completed" ? { id: parentRow.id, title: parentRow.challenge.title } : null,
   };
 }

@@ -25,7 +25,7 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
     unit: c.unit,
     duration_days: c.duration_days,
     proof_type: c.proof_type as ChallengeFormValues["proof_type"],
-    verification_level: c.verification_level === "self" ? "self" : "proof",
+    verification_level: c.verification_level === "self" ? "self" : c.verification_level === "peer" ? "peer" : "proof",
     visibility: row.visibility,
     goal_link: row.goal_link ?? "",
   };

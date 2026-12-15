@@ -1,0 +1,263 @@
+"use client";
+
+import { Flag, HandHeart, MessageCircle, ShieldCheck, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { Avatar } from "@/components/avatar";
+import { PillarChip } from "@/components/pillar";
+import { Button, buttonClass } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/card";
+import { Input, Notice, Textarea } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
+import { isPillar } from "@/lib/pillars";
+import type { FeedPost, MemberProfile } from "@/lib/squad-data";
+import { addComment, createPost, deleteComment, deletePost, report, toggleRespect } from "./actions";
+
+type Props = { posts: FeedPost[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean };
+
+const nameOf = (profiles: Record<string, MemberProfile>, id: string | null) => {
+  const p = id ? profiles[id] : null;
+  return p ? p.display_name || p.username : id ? "Former member" : "ASCEND";
+};
+
+export function timeAgo(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
+  if (minutes < 10_080) return `${Math.round(minutes / 1440)}d ago`;
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+export function Feed({ posts, profiles, me, isAdmin }: Props) {
+  const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="max-w-2xl space-y-4">
+      <form
+        className="rounded-[14px] border border-line bg-surface p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(null);
+          start(async () => {
+            const result = await createPost(body);
+            if (!result.ok) return setError(result.error);
+            setBody("");
+          });
+        }}
+      >
+        <label htmlFor="post-body" className="sr-only">
+          Share an update with your squad
+        </label>
+        <Textarea id="post-body" rows={2} maxLength={2000} className="min-h-16!" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Share an update with your squad…" />
+        {error ? (
+          <div className="mt-3">
+            <Notice>{error}</Notice>
+          </div>
+        ) : null}
+        <div className="mt-3 flex justify-end">
+          <Button type="submit" size="sm" disabled={pending || !body.trim()}>
+            {pending ? "Posting…" : "Post"}
+          </Button>
+        </div>
+      </form>
+
+      {posts.length ? (
+        <ul className="space-y-3">
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} profiles={profiles} me={me} isAdmin={isAdmin} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="Nothing here yet" body="Verified challenges, level-ups and updates from your squad show up here. Say hello to get it started." />
+      )}
+    </div>
+  );
+}
+
+function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Props, "posts">) {
+  const [open, setOpen] = useState(post.comments.length > 0 && post.comments.length <= 3);
+  const [comment, setComment] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const author = post.author_id ? profiles[post.author_id] : null;
+  const name = nameOf(profiles, post.author_id);
+  const canDelete = post.author_id === me || isAdmin;
+  const pillars = (post.meta.pillars ?? (post.meta.pillar ? [post.meta.pillar] : [])).filter(isPillar);
+
+  const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>, after?: () => void) =>
+    start(async () => {
+      setNote(null);
+      const result = await action();
+      if (!result.ok) return setNote({ tone: "error", text: result.error });
+      after?.();
+    });
+
+  return (
+    <li className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
+      <div className="flex items-center gap-3">
+        <Avatar url={author?.avatar_url ?? null} name={name} size={36} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-ink">{name}</p>
+          <p className="text-xs text-ink-faint">
+            {author ? `Level ${author.level} · ` : ""}
+            {timeAgo(post.created_at)}
+          </p>
+        </div>
+        {post.author_id && post.author_id !== me ? (
+          <button type="button" aria-label="Report this post" onClick={() => setReporting((v) => !v)} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink">
+            <Flag size={15} aria-hidden />
+          </button>
+        ) : null}
+        {canDelete ? (
+          <button type="button" aria-label="Delete this post" disabled={pending} onClick={() => run(() => deletePost(post.id))} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-danger disabled:opacity-50">
+            <Trash2 size={15} aria-hidden />
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-3">
+        {post.kind === "update" ? <p className="whitespace-pre-wrap break-words leading-relaxed text-ink">{post.body}</p> : null}
+        {post.kind === "challenge_completed" ? (
+          <SystemLine icon={<Trophy size={16} className="text-success" aria-hidden />}>
+            Completed <span className="font-medium text-ink">“{post.meta.title}”</span>
+            {post.meta.level === "peer" ? " — verified by the squad" : ""} <span className="font-mono text-ink">+{post.meta.xp} XP</span>
+          </SystemLine>
+        ) : null}
+        {post.kind === "level_up" ? (
+          <SystemLine icon={<TrendingUp size={16} className="text-primary" aria-hidden />}>
+            Reached <span className="font-medium text-ink">Level {post.meta.level} · {post.meta.title}</span>
+          </SystemLine>
+        ) : null}
+        {post.kind === "mission_completed" ? (
+          <SystemLine icon={<Target size={16} className="text-success" aria-hidden />}>
+            The squad completed the mission <span className="font-medium text-ink">“{post.meta.title}”</span>
+          </SystemLine>
+        ) : null}
+        {post.kind === "verification_request" ? (
+          <div>
+            <SystemLine icon={<ShieldCheck size={16} className="text-primary" aria-hidden />}>
+              Asked the squad to verify <span className="font-medium text-ink">“{post.meta.title}”</span>
+            </SystemLine>
+            {post.reviewable && post.user_challenge_id ? (
+              <Link href={`/squad/review/${post.user_challenge_id}`} className={buttonClass("primary", "sm", "mt-3")}>
+                Review the proof
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+        {pillars.length ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pillars.map((p) => (
+              <PillarChip key={p} pillar={p} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={post.respected}
+          disabled={pending}
+          onClick={() => run(() => toggleRespect(post.id, !post.respected))}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors disabled:opacity-60",
+            post.respected ? "border-primary/50 bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink",
+          )}
+        >
+          <HandHeart size={15} aria-hidden /> Respect{post.respects ? <span className="font-mono text-xs">{post.respects}</span> : null}
+        </button>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-muted hover:text-ink">
+          <MessageCircle size={15} aria-hidden /> {post.comments.length ? `${post.comments.length} comment${post.comments.length === 1 ? "" : "s"}` : "Comment"}
+        </button>
+      </div>
+
+      {reporting ? (
+        <form
+          className="mt-3 flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(
+              () => report({ target_type: "post", target_id: post.id, reason }),
+              () => {
+                setReporting(false);
+                setReason("");
+                setNote({ tone: "success", text: "Reported to your squad admins." });
+              },
+            );
+          }}
+        >
+          <label htmlFor={`report-${post.id}`} className="sr-only">
+            What is wrong with this post?
+          </label>
+          <Input id={`report-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this post?" />
+          <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+            Send report
+          </Button>
+        </form>
+      ) : null}
+      {note ? (
+        <div className="mt-3">
+          <Notice tone={note.tone}>{note.text}</Notice>
+        </div>
+      ) : null}
+
+      {open ? (
+        <div className="mt-4 border-t border-line pt-3">
+          {post.comments.length ? (
+            <ul className="mb-3 space-y-3">
+              {post.comments.map((c) => (
+                <li key={c.id} className="flex items-start gap-2.5">
+                  <Avatar url={(c.author_id && profiles[c.author_id]?.avatar_url) || null} name={nameOf(profiles, c.author_id)} size={26} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm">
+                      <span className="font-medium text-ink">{nameOf(profiles, c.author_id)}</span> <span className="text-xs text-ink-faint">{timeAgo(c.created_at)}</span>
+                    </p>
+                    <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{c.body}</p>
+                  </div>
+                  {c.author_id === me || isAdmin ? (
+                    <button type="button" aria-label="Delete this comment" disabled={pending} onClick={() => run(() => deleteComment(c.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-danger disabled:opacity-50">
+                      <Trash2 size={13} aria-hidden />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(
+                () => addComment(post.id, comment),
+                () => setComment(""),
+              );
+            }}
+          >
+            <label htmlFor={`comment-${post.id}`} className="sr-only">
+              Write a comment
+            </label>
+            <Input id={`comment-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" />
+            <Button type="submit" size="sm" variant="secondary" disabled={pending || !comment.trim()}>
+              Send
+            </Button>
+          </form>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function SystemLine({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-2.5 leading-relaxed text-ink-muted">
+      <span className="mt-1 shrink-0">{icon}</span>
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  );
+}
