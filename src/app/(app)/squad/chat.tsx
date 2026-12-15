@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Flag, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input, Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import type { ChatMessage, MemberProfile } from "@/lib/squad-data";
 import { createClient } from "@/lib/supabase/client";
-import { deleteMessage, sendMessage } from "./actions";
+import { deleteMessage, report, sendMessage } from "./actions";
 
 type Props = { squadId: string; initial: ChatMessage[]; profiles: Record<string, MemberProfile>; blocked: string[]; me: string; isAdmin: boolean };
 
@@ -19,6 +19,9 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -86,7 +89,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
             const mine = m.author_id === me;
             return (
               <div key={m.id} className={cn("group flex items-end gap-2", mine && "flex-row-reverse")}>
-                {mine ? null : <Avatar url={author?.avatar_url ?? null} name={name} size={28} />}
+                {mine ? null : <Avatar url={author?.avatar_url ?? null} name={name} size={28} frame={author?.frame} />}
                 <div className={cn("min-w-0 max-w-[80%] rounded-[14px] px-3.5 py-2", mine ? "bg-primary text-white" : "bg-surface-2 text-ink")}>
                   {mine ? null : <p className="text-xs font-medium text-ink-muted">{name}</p>}
                   <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.body}</p>
@@ -94,6 +97,21 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
                     {new Date(m.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                   </p>
                 </div>
+                {!mine && m.author_id ? (
+                  <button
+                    type="button"
+                    aria-label="Report this message"
+                    aria-expanded={reporting === m.id}
+                    onClick={() => {
+                      setReason("");
+                      setNotice(null);
+                      setReporting((v) => (v === m.id ? null : m.id));
+                    }}
+                    className={cn("grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-ink focus-visible:opacity-100 group-hover:opacity-100", reporting === m.id ? "opacity-100" : "opacity-0 max-lg:opacity-60")}
+                  >
+                    <Flag size={13} aria-hidden />
+                  </button>
+                ) : null}
                 {mine || isAdmin ? (
                   <button
                     type="button"
@@ -118,6 +136,38 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
         )}
       </div>
 
+      {reporting ? (
+        <form
+          className="flex flex-wrap gap-2 border-t border-line px-3 py-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            start(async () => {
+              const result = await report({ target_type: "message", target_id: reporting, reason });
+              if (!result.ok) return setError(result.error);
+              setReporting(null);
+              setReason("");
+              setNotice("Reported to your squad admins.");
+            });
+          }}
+        >
+          <label htmlFor="report-message" className="sr-only">
+            What is wrong with this message?
+          </label>
+          <Input id="report-message" className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this message?" autoFocus />
+          <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+            Send report
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setReporting(null)}>
+            Cancel
+          </Button>
+        </form>
+      ) : null}
+      {notice ? (
+        <div className="px-4 pb-2">
+          <Notice tone="success">{notice}</Notice>
+        </div>
+      ) : null}
       {error ? (
         <div className="px-4 pb-2">
           <Notice>{error}</Notice>

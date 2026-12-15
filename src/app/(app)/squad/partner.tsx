@@ -145,7 +145,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
       {myCheckIn}
       <Card>
         <div className="flex items-center gap-3">
-          <Avatar url={partner?.avatar_url ?? null} name={label(partner)} size={44} />
+          <Avatar url={partner?.avatar_url ?? null} name={label(partner)} size={44} frame={partner?.frame} />
           <div className="min-w-0 flex-1">
             <p className="eyebrow">Your partner</p>
             <h2 className="truncate text-base font-semibold text-ink">{label(partner)}</h2>

@@ -6,14 +6,15 @@ import { PillarChip } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
-import { CADENCE_LABELS } from "@/lib/challenge-schema";
+import { CADENCE_LABELS, TAG_LABELS, isChallengeTag } from "@/lib/challenge-schema";
 import { cn } from "@/lib/cn";
-import { getChallengeDetail, getLevels, getSession } from "@/lib/data";
+import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
 import { addDays, countdownLabel, daysUntil, formatDate, todayIso } from "@/lib/dates";
 import { DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
 import { ChallengeActions } from "./challenge-actions";
 import { ProgressLogSection } from "./progress-log";
 import { ProofSection } from "./proof-section";
+import { PublishControl } from "./publish-control";
 
 export const metadata: Metadata = { title: "Challenge" };
 
@@ -25,6 +26,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   if (!detail) notFound();
   const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
+  const duel = c.mode === "duel";
+  const canPublish = c.source !== "template" && !duel;
+  const published = canPublish ? await getPublishedTemplate(c.id) : null;
 
   const target = Number(c.target_value);
   const progress = Number(row.progress);
@@ -80,6 +84,14 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
       ) : null}
 
       <div className="mt-6 space-y-4">
+        {duel ? (
+          <Notice tone="info">
+            This is your side of a duel with a squad mate. First to complete it with proof wins; abandoning it hands them the duel.{" "}
+            <Link href="/squad?tab=duels" className="underline underline-offset-2">
+              See how it stands
+            </Link>
+          </Notice>
+        ) : null}
         {overdue ? (
           <Notice tone="info">
             The deadline passed on {formatDate(row.deadline!)}. Nothing happens automatically — you decide: complete it with what you’ve done
@@ -165,7 +177,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             <Fact label="Difficulty" value={`${c.difficulty} · ${DIFFICULTY_LABELS[c.difficulty]}`} />
             <Fact label="Reward" value={`${xp} XP`} />
             <Fact label="Verification" value={self ? "Self · half XP" : peer ? "Peer · +10% XP" : "Proof required"} />
-            <Fact label="Type" value={CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence} />
+            <Fact label="Type" value={duel ? "Duel" : (CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence)} />
+            {isChallengeTag(c.tag) ? <Fact label="Counts toward" value={TAG_LABELS[c.tag]} /> : null}
           </dl>
 
           {closed ? null : (
@@ -203,6 +216,15 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} />
             </Card>
           </>
+        ) : null}
+
+        {canPublish ? (
+          <Card>
+            <CardHeader eyebrow="Library" title={published ? "Shared as a template" : "Share as a template"} />
+            <div className="-mt-2">
+              <PublishControl id={row.id} published={published} />
+            </div>
+          </Card>
         ) : null}
       </div>
     </div>

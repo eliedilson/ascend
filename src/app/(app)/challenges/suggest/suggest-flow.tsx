@@ -72,7 +72,13 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       <div className="space-y-4">
         {result.fallback ? (
           <Notice tone="info">
-            ASCEND AI is unavailable right now, so {result.mode === "smaller" ? "this smaller version was worked out from the original challenge" : "these come from the challenge library, chosen from your pillar scores and recent results"}. Edit anything you like.
+            ASCEND AI is unavailable right now, so{" "}
+            {result.mode === "smaller"
+              ? "this smaller version was worked out from the original challenge"
+              : result.mode === "mission"
+                ? "this mission follows ASCEND’s standard path for this kind of goal"
+                : "these come from the challenge library, chosen from your pillar scores and recent results"}
+            . Edit anything you like.
           </Notice>
         ) : null}
         {result.summary ? <Notice tone="info">{result.summary}</Notice> : null}

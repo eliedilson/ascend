@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Flag, HandHeart, MessageCircle, ShieldCheck, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
+import { Award, Flag, HandHeart, MessageCircle, ShieldCheck, Swords, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
@@ -81,6 +81,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
   const [open, setOpen] = useState(post.comments.length > 0 && post.comments.length <= 3);
   const [comment, setComment] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [reportingComment, setReportingComment] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -100,7 +101,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
   return (
     <li className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-3">
-        <Avatar url={author?.avatar_url ?? null} name={name} size={36} />
+        <Avatar url={author?.avatar_url ?? null} name={name} size={36} frame={author?.frame} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">{name}</p>
           <p className="text-xs text-ink-faint">
@@ -109,7 +110,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           </p>
         </div>
         {post.author_id && post.author_id !== me ? (
-          <button type="button" aria-label="Report this post" onClick={() => setReporting((v) => !v)} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink">
+          <button type="button" aria-label="Report this post" aria-expanded={reporting} onClick={() => { setReason(""); setReportingComment(null); setReporting((v) => !v); }} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink">
             <Flag size={15} aria-hidden />
           </button>
         ) : null}
@@ -137,6 +138,12 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           <SystemLine icon={<Award size={16} className="text-primary" aria-hidden />}>
             Earned the badge <span className="font-medium text-ink">{post.meta.name}</span>
             {post.meta.description ? <span className="text-ink-muted"> — {post.meta.description}</span> : null}
+          </SystemLine>
+        ) : null}
+        {post.kind === "duel" ? (
+          <SystemLine icon={<Swords size={16} className="text-primary" aria-hidden />}>
+            {post.meta.outcome === "draw" ? "Drew the duel " : "Won the duel "}
+            <span className="font-medium text-ink">“{post.meta.title}”</span> {post.meta.outcome === "draw" ? "with" : "against"} {nameOf(profiles, post.meta.other ?? null)}
           </SystemLine>
         ) : null}
         {post.kind === "mission_completed" ? (
@@ -218,7 +225,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           {post.comments.length ? (
             <ul className="mb-3 space-y-3">
               {post.comments.map((c) => (
-                <li key={c.id} className="flex items-start gap-2.5">
+                <li key={c.id} className="flex flex-wrap items-start gap-2.5">
                   <Avatar url={(c.author_id && profiles[c.author_id]?.avatar_url) || null} name={nameOf(profiles, c.author_id)} size={26} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
@@ -226,10 +233,48 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
                     </p>
                     <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{c.body}</p>
                   </div>
+                  {c.author_id && c.author_id !== me ? (
+                    <button
+                      type="button"
+                      aria-label="Report this comment"
+                      aria-expanded={reportingComment === c.id}
+                      onClick={() => {
+                        setReason("");
+                        setReportingComment((v) => (v === c.id ? null : c.id));
+                      }}
+                      className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-ink"
+                    >
+                      <Flag size={13} aria-hidden />
+                    </button>
+                  ) : null}
                   {c.author_id === me || isAdmin ? (
                     <button type="button" aria-label="Delete this comment" disabled={pending} onClick={() => run(() => deleteComment(c.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-danger disabled:opacity-50">
                       <Trash2 size={13} aria-hidden />
                     </button>
+                  ) : null}
+                  {reportingComment === c.id ? (
+                    <form
+                      className="flex basis-full flex-wrap gap-2 pl-9"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        run(
+                          () => report({ target_type: "comment", target_id: c.id, reason }),
+                          () => {
+                            setReportingComment(null);
+                            setReason("");
+                            setNote({ tone: "success", text: "Reported to your squad admins." });
+                          },
+                        );
+                      }}
+                    >
+                      <label htmlFor={`report-comment-${c.id}`} className="sr-only">
+                        What is wrong with this comment?
+                      </label>
+                      <Input id={`report-comment-${c.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this comment?" />
+                      <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+                        Send report
+                      </Button>
+                    </form>
                   ) : null}
                 </li>
               ))}

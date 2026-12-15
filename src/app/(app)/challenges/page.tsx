@@ -1,4 +1,4 @@
-import { Plus, Sparkles } from "lucide-react";
+import { Lock, Plus, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengeItem } from "@/components/challenge-item";
@@ -7,9 +7,10 @@ import { PillarChip } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { getTemplates, getUserChallenges, lockedChallengeIds } from "@/lib/data";
+import { getLevels, getSession, getTemplates, getUserChallenges, lockedChallengeIds, type Template } from "@/lib/data";
+import { getSquad, memberName } from "@/lib/squad-data";
 import { DIFFICULTY_LABELS } from "@/lib/plan";
-import { TemplateButton } from "./template-button";
+import { TemplateButton, TemplateModeration } from "./template-button";
 
 export const metadata: Metadata = { title: "Challenges" };
 
@@ -119,32 +120,96 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 }
 
 async function Library() {
-  const templates = await getTemplates();
-  if (!templates.length) {
+  const [{ standard, special, community }, { profile, user }, levels, squad] = await Promise.all([getTemplates(), getSession(), getLevels(), getSquad()]);
+  if (!standard.length && !special.length && !community.length) {
     return <EmptyState title="The library is empty" body="Challenge templates haven’t been loaded into this project yet." />;
   }
+  const levelTitle = (n: number) => levels.find((l) => l.level === n)?.title ?? "";
+  const isAdmin = squad?.role === "admin";
+
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {templates.map((t) => (
-        <li key={t.id} className="flex flex-col rounded-[12px] border border-line bg-surface-2/60 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {t.pillars.map((p) => (
-              <PillarChip key={p} pillar={p} />
-            ))}
-            <span className="ml-auto font-mono text-xs text-ink-faint">
-              {DIFFICULTY_LABELS[t.difficulty]} · {t.verification_level === "self" ? t.xp_reward / 2 : t.xp_reward} XP
-            </span>
-          </div>
-          <h3 className="mt-3 font-medium text-ink">{t.title}</h3>
-          <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{t.description}</p>
-          <p className="mt-3 font-mono text-xs text-ink-muted">
-            {Number(t.target_value).toLocaleString("en-US")} {t.unit} · {t.duration_days} days
-          </p>
-          <div className="mt-4">
-            <TemplateButton templateId={t.id} title={t.title} />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-8">
+      {community.length ? (
+        <section aria-labelledby="library-squad">
+          <h2 id="library-squad" className="eyebrow mb-3">
+            From your squad
+          </h2>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {community.map((t) => {
+              const mine = t.author_id === user.id;
+              return (
+                <TemplateCard key={t.id} t={t} byline={`${mine ? "Published by you" : `By ${memberName(squad?.profiles[t.author_id!])}`} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
+                  <div className="flex flex-wrap items-start gap-2">
+                    {mine ? null : <TemplateButton templateId={t.id} title={t.title} />}
+                    <TemplateModeration templateId={t.id} title={t.title} canRemove={mine || isAdmin} canReport={!mine} />
+                  </div>
+                </TemplateCard>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {special.length ? (
+        <section aria-labelledby="library-special">
+          <h2 id="library-special" className="eyebrow mb-1">
+            Special missions
+          </h2>
+          <p className="mb-3 text-sm text-ink-muted">One unlocks with each level you reach. You are level {profile.level}.</p>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {special.map((t) => {
+              const unlocked = t.min_level <= profile.level;
+              return (
+                <TemplateCard key={t.id} t={t} locked={!unlocked} byline={`Level ${t.min_level} · ${levelTitle(t.min_level)}`}>
+                  {unlocked ? (
+                    <TemplateButton templateId={t.id} title={t.title} />
+                  ) : (
+                    <p className="flex items-center gap-1.5 text-sm text-ink-faint">
+                      <Lock size={14} aria-hidden /> Unlocks at level {t.min_level}
+                    </p>
+                  )}
+                </TemplateCard>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="library-ascend">
+        <h2 id="library-ascend" className="eyebrow mb-3">
+          ASCEND templates
+        </h2>
+        <ul className="grid gap-3 md:grid-cols-2">
+          {standard.map((t) => (
+            <TemplateCard key={t.id} t={t}>
+              <TemplateButton templateId={t.id} title={t.title} />
+            </TemplateCard>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm text-ink-faint">Open one of your own challenges to publish it here for your squad.</p>
+      </section>
+    </div>
+  );
+}
+
+function TemplateCard({ t, byline, locked = false, children }: { t: Template; byline?: string; locked?: boolean; children: React.ReactNode }) {
+  return (
+    <li className={cn("flex flex-col rounded-[12px] border border-line bg-surface-2/60 p-4", locked && "opacity-70")}>
+      <div className="flex flex-wrap items-center gap-2">
+        {t.pillars.map((p) => (
+          <PillarChip key={p} pillar={p} />
+        ))}
+        <span className="ml-auto font-mono text-xs text-ink-faint">
+          {DIFFICULTY_LABELS[t.difficulty]} · {t.verification_level === "self" ? t.xp_reward / 2 : t.xp_reward} XP
+        </span>
+      </div>
+      <h3 className="mt-3 font-medium text-ink">{t.title}</h3>
+      {byline ? <p className="mt-0.5 text-xs text-ink-faint">{byline}</p> : null}
+      <p className="mt-1.5 flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{t.description}</p>
+      <p className="mt-3 font-mono text-xs text-ink-muted">
+        {t.target_value.toLocaleString("en-US")} {t.unit} · {t.duration_days} days
+      </p>
+      <div className="mt-4">{children}</div>
+    </li>
   );
 }

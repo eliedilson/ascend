@@ -7,7 +7,7 @@ import { PillarIcon } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
-import { CADENCE_LABELS, SELECTABLE_PROOF_TYPES, challengeFormSchema, type ChallengeFormValues } from "@/lib/challenge-schema";
+import { CADENCE_LABELS, CHALLENGE_TAGS, SELECTABLE_PROOF_TYPES, TAG_LABELS, challengeFormSchema, type ChallengeFormValues } from "@/lib/challenge-schema";
 import { cn } from "@/lib/cn";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 import { BASE_XP, CADENCES, DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
@@ -25,6 +25,7 @@ export const EMPTY_CHALLENGE: ChallengeFormValues = {
   verification_level: "proof",
   visibility: "private",
   goal_link: "",
+  tag: "auto",
 };
 
 /**
@@ -212,6 +213,17 @@ export function ChallengeForm({
               </Select>
             </Field>
           </div>
+          <Field label="Counts toward" htmlFor="tag" hint="Badges such as Twenty Sessions or First Revenue are awarded from this, once the challenge is verified.">
+            <Select id="tag" value={v.tag} onChange={(e) => set("tag", e.target.value as ChallengeFormValues["tag"])}>
+              <option value="auto">Let ASCEND choose from the title and unit</option>
+              {CHALLENGE_TAGS.map((t) => (
+                <option key={t} value={t}>
+                  {TAG_LABELS[t]}
+                </option>
+              ))}
+              <option value="none">No badge category</option>
+            </Select>
+          </Field>
           <p className="text-sm text-ink-muted">
             Completing this is worth <span className="font-mono text-ink">{xp} XP</span> before any streak bonus.
           </p>
@@ -223,7 +235,7 @@ export function ChallengeForm({
           <Field label="Why it matters" htmlFor="goal_link" error={errors.goal_link} hint="The goal or dream this challenge moves you toward.">
             <Input id="goal_link" maxLength={300} value={v.goal_link} onChange={(e) => set("goal_link", e.target.value)} />
           </Field>
-          <Field label="Who can see it" htmlFor="visibility" hint="Squad and public sharing take effect when squads arrive in Phase 3.">
+          <Field label="Who can see it" htmlFor="visibility" hint="Anything but private is posted to your squad’s feed when you complete it.">
             <Select id="visibility" value={v.visibility} onChange={(e) => set("visibility", e.target.value as ChallengeFormValues["visibility"])}>
               <option value="private">Private — only me</option>
               <option value="squad">My squad</option>

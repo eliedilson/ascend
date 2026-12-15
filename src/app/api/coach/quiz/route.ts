@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   // The answer key is written with the service role so that nobody can create a quiz with a key they know.
   const admin = createAdminClient();
   if (!admin) {
-    return NextResponse.json({ error: "The AI quiz is not set up on this server yet (SUPABASE_SERVICE_ROLE_KEY is missing). Submit a book summary instead." }, { status: 503 });
+    return NextResponse.json({ error: "The AI quiz is not set up on this server yet.", recall: true }, { status: 503 });
   }
 
   try {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof PlanGenerationError) return NextResponse.json({ error: error.message }, { status: 422 });
     if (aiIsDown(error)) {
       return NextResponse.json(
-        { error: "The AI quiz needs ASCEND AI, which is unavailable right now. Submit a book summary as your proof instead — it counts the same.", aiDown: true },
+        { error: "ASCEND AI is unavailable right now.", aiDown: true, recall: true },
         { status: 503 },
       );
     }

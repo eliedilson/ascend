@@ -35,6 +35,7 @@ export const planChallengeSchema = z
     proof_type: z.enum(PROOF_TYPES),
     verification_level: z.enum(PLAN_VERIFICATION_LEVELS),
     goal_link: z.string().trim().max(300),
+    tag: z.enum(["revenue", "budget", "workout", "sleep", "gratitude", "service", "book", "none"]).nullish(),
   })
   .transform((c) => ({
     ...c,

@@ -4,17 +4,18 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { DreamProgress } from "@/components/dream-card";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
-import { getSession } from "@/lib/data";
+import { getLevels, getSession } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 import { getNotificationPrefs } from "@/lib/coach-data";
+import { FramePicker } from "./frame-picker";
 import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profile & Settings" };
 
 export default async function ProfilePage() {
-  const [{ profile, user }, allDreams, prefs] = await Promise.all([getSession(), getDreams(), getNotificationPrefs()]);
+  const [{ profile, user }, allDreams, prefs, levels] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
 
   return (
@@ -22,6 +23,19 @@ export default async function ProfilePage() {
       <PageHeader eyebrow="Profile & Settings" title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
 
       <ProfileForm profile={profile} />
+
+      <Card className="mt-4 scroll-mt-24" id="frame">
+        <CardHeader eyebrow="Profile frame" title="How your photo appears" />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">Each level you reach unlocks a frame. Your squad sees the one you wear.</p>
+        <FramePicker
+          key={profile.frame}
+          level={profile.level}
+          current={profile.frame}
+          name={profile.display_name || profile.username}
+          avatarUrl={profile.avatar_url}
+          titles={Object.fromEntries(levels.map((l) => [l.level, l.title]))}
+        />
+      </Card>
 
       <Card className="mt-4">
         <CardHeader

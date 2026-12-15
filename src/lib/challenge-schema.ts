@@ -7,6 +7,22 @@ export const SELECTABLE_PROOF_TYPES = PROOF_TYPES.filter((p) => p !== "quiz");
 export const FILE_PROOF_TYPES = ["photo", "document", "screenshot"] as const;
 export const VISIBILITIES = ["private", "squad", "public"] as const;
 
+/** What a challenge counts toward. Badges are awarded from this, never from the wording. */
+export const CHALLENGE_TAGS = ["revenue", "budget", "workout", "sleep", "gratitude", "service", "book"] as const;
+export type ChallengeTag = (typeof CHALLENGE_TAGS)[number];
+export const TAG_LABELS: Record<ChallengeTag, string> = {
+  revenue: "Revenue earned",
+  budget: "Following a budget",
+  workout: "Workouts",
+  sleep: "Sleep routine",
+  gratitude: "Gratitude or reflection",
+  service: "Serving others",
+  book: "Books read",
+};
+/** "auto" lets ASCEND pick a starting tag from the title and unit; "none" means it counts toward no badge. */
+export const TAG_CHOICES = ["auto", ...CHALLENGE_TAGS, "none"] as const;
+export const isChallengeTag = (value: unknown): value is ChallengeTag => CHALLENGE_TAGS.includes(value as ChallengeTag);
+
 export const CADENCE_LABELS: Record<(typeof CADENCES)[number], string> = {
   daily: "Daily",
   weekly: "Weekly",
@@ -30,6 +46,7 @@ export const challengeFormSchema = z
     verification_level: z.enum(["self", "proof", "peer"]),
     visibility: z.enum(VISIBILITIES),
     goal_link: z.string().trim().max(300),
+    tag: z.enum(TAG_CHOICES),
   })
   .refine((c) => c.verification_level !== "self" || c.difficulty <= 2, {
     path: ["verification_level"],

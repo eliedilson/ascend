@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { getBadges, getJourneyAnalytics } from "@/lib/coach-data";
 import { getLevels, getPillarScores, getSession } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
+import { frameOf } from "@/lib/frames";
 import { levelState } from "@/lib/levels";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
@@ -83,6 +84,7 @@ export default async function JourneyPage() {
                 <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-faint">
                   {l.xp_required.toLocaleString("en-US")} XP{l.min_pillar_score > 0 ? ` · ${l.min_pillar_score}+ each` : ""}
                 </p>
+                {l.level > 1 ? <p className="mt-1 text-xs text-ink-faint">Unlocks the {frameOf(l.level).name} frame and a special mission</p> : null}
               </li>
             );
           })}

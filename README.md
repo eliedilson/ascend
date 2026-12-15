@@ -16,6 +16,7 @@ A community platform where friends turn dreams into structured challenges across
 | 3 — Community | Squads with invite links, feed with comments and respect, live chat, peer verification, accountability partners with daily check-ins, squad missions, leaderboard, reports, blocks and admin controls | **Built** |
 | 4 — Dream Builder | Dreams, AI roadmaps, milestones linked to challenges, vision images | **Built** |
 | 5 — ASCEND AI Coach | Coach chat, weekly and monthly reports, badges and celebrations, notifications, AI book quiz | **Built** |
+| Spec gaps | Duels, squad-published templates, profile frames and special missions by level, reporting of comments / messages / members / templates, tag-based badge rules, no-AI versions of the book quiz and goal-to-mission | **Built** |
 
 ## Setup
 
@@ -117,9 +118,10 @@ lifestyle purchase, and everything the model returns is clamped and validated be
 - **Coach chat** (`/coach`) answers from the person's real data. Reports take their numbers from
   the database (`computeReportStats`); the AI only writes the commentary.
 - **Badges** are awarded by `evaluate_badges` in the database whenever verified work, pillar
-  scores, dream progress or check-ins change. Nobody can grant one to themselves. Some badges
-  (first revenue, budget, sleep, gratitude, service, workouts) are recognised from the wording and
-  unit of the verified challenge, so they match the library templates and similarly named challenges.
+  scores, dream progress or check-ins change. Nobody can grant one to themselves. Category badges
+  (first revenue, budget, sleep, gratitude, service, workouts, books) read the challenge's **tag**
+  ("Counts toward" on the challenge form), never its wording. ASCEND proposes a tag when a challenge
+  is created; the person can change it while the challenge is a draft, and it is frozen once started.
 - **Celebrations** show once per new badge or level; sharing a badge with the squad is opt-in.
 - **Notifications** are written only by the database. Event notifications come from triggers;
   calendar ones (deadlines at 3 days / 1 day / day-of, streak at risk, partner missed a check-in
@@ -140,8 +142,30 @@ still work.
 
 If the AI provider is unconfigured, unreachable or out of credit, onboarding plans, challenge
 suggestions, smaller versions, dream roadmaps, coach replies and report commentary are built from the person's answers, their results and the
-challenge library (`src/lib/ai/fallback.ts`), and the screen says so. Only turning a free-text goal
-into a chained mission and the book quiz need the AI.
+challenge library (`src/lib/ai/fallback.ts`), and the screen says so. A free-text goal becomes a
+chained mission from ASCEND's standard paths (business, finances, fitness, learning, inner life,
+relationships, or a general one), and the book quiz becomes a five-question recall quiz whose proof
+states that answers were checked for being written, not for being correct.
+
+### Levels unlock frames and special missions
+
+- **Frames**: each level unlocks one profile frame (`src/lib/frames.ts`). `profiles.frame` can never
+  exceed `profiles.level`; squad mates see the frame a person wears.
+- **Special missions**: library templates with `min_level`. `use_template` refuses one above the
+  person's level. They are reference data in `supabase/seed.sql`.
+
+### Duels, squad templates and reports
+
+- **Duels** (`/squad?tab=duels`): one squad mate challenges another; on acceptance each gets their
+  own running copy of the challenge. First to verify it wins; abandoning or failing it forfeits;
+  past the deadline the side further along wins, and level is a draw. The squad sees each side's
+  percentage; only the two people in a duel can read the target, because it may be a money amount.
+- **Squad templates**: a person can publish their own challenge to the library for their squad
+  (definition only, never progress or proof), take it down, and see how many people used it.
+  Public templates wait for the public community.
+- **Reports**: posts, comments, chat messages, members and squad templates can be reported.
+  `report_content` checks the target, keeps a copy of what was reported and notifies the admins;
+  an admin removes the content or dismisses the report, and cannot dismiss one about themselves.
 
 ## Local database without the Supabase images
 

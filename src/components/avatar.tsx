@@ -1,14 +1,32 @@
 /* eslint-disable @next/next/no-img-element */
 import { cn } from "@/lib/cn";
+import { frameOf } from "@/lib/frames";
 
-export function Avatar({ url, name, size = 36, className }: { url: string | null; name: string; size?: number; className?: string }) {
+/** A profile photo (or initial) inside the frame its owner has chosen. Frame 1 is the plain border. */
+export function Avatar({ url, name, size = 36, frame = 1, className }: { url: string | null; name: string; size?: number; frame?: number; className?: string }) {
   const initial = name.trim().charAt(0).toUpperCase() || "A";
-  return (
+  const f = frameOf(frame);
+  const framed = f.level > 1;
+  const ring = framed ? Math.max(2, Math.round(size / (f.double ? 11 : 14))) : 0;
+  const inner = (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line-strong bg-surface-3 font-semibold text-ink", className)}
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      className={cn(
+        "inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-surface-3 font-semibold text-ink",
+        framed ? "border-2 border-bg" : "border border-line-strong",
+      )}
+      style={{ fontSize: (size - ring * 2) * 0.4 }}
     >
       {url ? <img src={url} alt="" width={size} height={size} className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : initial}
+    </span>
+  );
+  return (
+    <span
+      className={cn("inline-flex shrink-0 rounded-full", className)}
+      style={{ width: size, height: size, padding: ring, background: framed ? f.ring : undefined }}
+      data-frame={f.level}
+      title={framed ? `${f.name} frame` : undefined}
+    >
+      {inner}
     </span>
   );
 }

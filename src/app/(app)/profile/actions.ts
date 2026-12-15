@@ -85,3 +85,17 @@ export async function setAvatarUrl(url: string | null): Promise<{ ok: boolean; e
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Wears one of the frames the person has unlocked. The database refuses a frame above their level. */
+export async function setFrame(frame: number): Promise<{ ok: boolean; error?: string }> {
+  if (!Number.isInteger(frame) || frame < 1 || frame > 10) return { ok: false, error: "That frame was not found." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  const { error } = await supabase.from("profiles").update({ frame }).eq("id", user.id);
+  if (error) return { ok: false, error: error.code === "P0001" ? `That frame unlocks at level ${frame}.` : "The frame could not be saved. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

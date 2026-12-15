@@ -265,31 +265,63 @@ export async function reviewProofUrl(userChallengeId: string, proofId: string): 
 // ───────────────────────────── Safety ─────────────────────────────
 
 const reportInput = z.object({
-  target_type: z.enum(["post", "comment", "message", "member"]),
+  target_type: z.enum(["post", "comment", "message", "member", "template"]),
   target_id: z.uuid(),
   reason: z.string().trim().min(5, "Say briefly what is wrong.").max(500),
 });
 
+/** Reports a post, comment, chat message, member or squad template to the squad's admins. */
 export async function report(input: unknown): Promise<SquadResult> {
   const parsed = reportInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { supabase, user } = await session();
-  if (!user) return EXPIRED;
-  const { data: squadId } = await supabase.rpc("my_squad_id");
-  const { error } = await supabase.from("reports_moderation").insert({ ...parsed.data, squad_id: squadId, reporter_id: user.id });
-  if (error) return { ok: false, error: "Your report could not be sent. Try again." };
-  refresh();
-  return { ok: true };
+  const result = await call("report_content", { p_type: parsed.data.target_type, p_id: parsed.data.target_id, p_reason: parsed.data.reason }, "Your report could not be sent. Try again.");
+  return result.ok ? { ok: true } : result;
 }
 
-export async function resolveReport(id: string): Promise<SquadResult> {
+/** An admin closes a report; with `remove`, the reported content is deleted too. */
+export async function resolveReport(id: string, remove: boolean): Promise<SquadResult> {
   if (!uuid.safeParse(id).success) return NOT_FOUND;
-  const { supabase, user } = await session();
-  if (!user) return EXPIRED;
-  const { data, error } = await supabase.from("reports_moderation").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", id).select("id");
-  if (error || !data?.length) return { ok: false, error: "Only a squad admin can resolve reports." };
-  refresh();
-  return { ok: true };
+  const result = await call("resolve_report", { p_report: id, p_remove: remove }, "The report could not be resolved. Try again.");
+  if (result.ok) revalidatePath("/challenges");
+  return result.ok ? { ok: true } : result;
+}
+
+// ───────────────────────────── Duels ─────────────────────────────
+
+const duelInput = z.object({
+  opponent: z.uuid("Pick a squad mate."),
+  title: z.string().trim().min(3, "Give the duel a title of at least 3 characters.").max(120),
+  description: z.string().trim().max(1000),
+  pillar: z.enum(PILLARS),
+  target_value: z.number().positive("The target must be greater than zero.").max(1_000_000_000),
+  unit: z.string().trim().min(1, "Add a unit, e.g. workouts.").max(40),
+  duration_days: z.number().int().min(3, "A duel runs for at least 3 days.").max(90, "A duel runs for at most 90 days."),
+  difficulty: z.number().int().min(1).max(3),
+});
+
+export async function createDuel(input: unknown): Promise<SquadResult> {
+  const parsed = duelInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const result = await call(
+    "create_duel",
+    { p_opponent: d.opponent, p_title: d.title, p_description: d.description, p_pillar: d.pillar, p_target: d.target_value, p_unit: d.unit, p_days: d.duration_days, p_difficulty: d.difficulty },
+    "The duel could not be created. Try again.",
+  );
+  return result.ok ? { ok: true } : result;
+}
+
+export async function respondDuel(id: string, accept: boolean): Promise<SquadResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("respond_duel", { p_duel: id, p_accept: accept }, "That request could not be answered.");
+  if (result.ok) revalidatePath("/challenges");
+  return result.ok ? { ok: true } : result;
+}
+
+export async function cancelDuel(id: string): Promise<SquadResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("cancel_duel", { p_duel: id }, "The request could not be withdrawn.");
+  return result.ok ? { ok: true } : result;
 }
 
 export async function setBlocked(userId: string, blocked: boolean): Promise<SquadResult> {

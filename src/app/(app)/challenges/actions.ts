@@ -52,10 +52,10 @@ export async function createChallenge(input: unknown, startNow: boolean): Promis
   const { supabase, user } = await session();
   if (!user) return EXPIRED;
 
-  const { visibility, goal_link, ...definition } = parsed.data;
+  const { visibility, goal_link, tag, ...definition } = parsed.data;
   const { data: challenge, error } = await supabase
     .from("challenges")
-    .insert({ ...definition, creator_id: user.id, source: "user" })
+    .insert({ ...definition, tag: tag === "auto" ? null : tag, creator_id: user.id, source: "user" })
     .select("id")
     .single();
   if (error || !challenge) return { ok: false, error: "The challenge could not be created. Try again." };
@@ -98,10 +98,10 @@ export async function updateChallenge(userChallengeId: string, input: unknown): 
     .maybeSingle();
   if (!row) return { ok: false, error: "That challenge was not found." };
 
-  const { visibility, goal_link, ...definition } = parsed.data;
+  const { visibility, goal_link, tag, ...definition } = parsed.data;
 
   if (row.status === "draft") {
-    const { error } = await supabase.from("challenges").update(definition).eq("id", row.challenge_id);
+    const { error } = await supabase.from("challenges").update({ ...definition, tag: tag === "auto" ? null : tag }).eq("id", row.challenge_id);
     if (error) return { ok: false, error: dbMessage(error, "The challenge could not be saved. Try again.") };
   } else if (row.status !== "active") {
     return { ok: false, error: "A finished challenge can no longer be edited." };
@@ -118,38 +118,36 @@ export async function updateChallenge(userChallengeId: string, input: unknown): 
   return { ok: true };
 }
 
-/** Copies an ASCEND template into the user's drafts. */
+/** Copies a library template into the user's drafts. The database checks the level a special mission needs. */
 export async function useTemplate(templateId: string): Promise<ActionResult<{ id: string }>> {
   if (!uuid.safeParse(templateId).success) return { ok: false, error: "That template was not found." };
   const { supabase, user } = await session();
   if (!user) return EXPIRED;
-
-  const { data: t } = await supabase
-    .from("challenges")
-    .select("title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level")
-    .eq("id", templateId)
-    .eq("is_template", true)
-    .maybeSingle();
-  if (!t) return { ok: false, error: "That template was not found." };
-
-  const { data: challenge, error } = await supabase
-    .from("challenges")
-    .insert({ ...t, creator_id: user.id, source: "template" })
-    .select("id")
-    .single();
-  if (error || !challenge) return { ok: false, error: "The template could not be added. Try again." };
-
-  const { data: row, error: linkError } = await supabase
-    .from("user_challenges")
-    .insert({ user_id: user.id, challenge_id: challenge.id, status: "draft" })
-    .select("id")
-    .single();
-  if (linkError || !row) {
-    await supabase.from("challenges").delete().eq("id", challenge.id);
-    return { ok: false, error: "The template could not be added. Try again." };
-  }
+  const { data, error } = await supabase.rpc("use_template", { p_template: templateId });
+  if (error || !data) return { ok: false, error: error ? dbMessage(error, "The template could not be added. Try again.") : "The template could not be added. Try again." };
   refresh();
-  return { ok: true, id: row.id };
+  return { ok: true, id: data as string };
+}
+
+/** Publishes one of the person's own challenges to their squad's library. */
+export async function publishTemplate(userChallengeId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("publish_template", { p_user_challenge_id: userChallengeId });
+  if (error) return { ok: false, error: dbMessage(error, "The challenge could not be published. Try again.") };
+  refresh(userChallengeId);
+  return { ok: true };
+}
+
+export async function unpublishTemplate(templateId: string, userChallengeId?: string): Promise<ActionResult> {
+  if (!uuid.safeParse(templateId).success) return { ok: false, error: "That template was not found." };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("unpublish_template", { p_template: templateId });
+  if (error) return { ok: false, error: dbMessage(error, "The template could not be removed. Try again.") };
+  refresh(userChallengeId);
+  return { ok: true };
 }
 
 const draftsInput = z.object({
@@ -178,7 +176,7 @@ export async function saveSuggestionsAsDrafts(input: unknown): Promise<ActionRes
     const { goal_link, ...definition } = c;
     const { data: challenge, error }: { data: { id: string } | null; error: unknown } = await supabase
       .from("challenges")
-      .insert({ ...definition, creator_id: user.id, source: "ai", parent_challenge_id: parsed.data.chained ? parent : null })
+      .insert({ ...definition, tag: definition.tag ?? null, creator_id: user.id, source: "ai", parent_challenge_id: parsed.data.chained ? parent : null })
       .select("id")
       .single();
     if (error || !challenge) {
@@ -423,4 +421,22 @@ export async function submitQuiz(
   if (error || !data) return { ok: false, error: error ? dbMessage(error, "The quiz could not be graded. Try again.") : "The quiz could not be graded. Try again." };
   refresh(userChallengeId);
   return { ok: true, ...(data as { score: number; passed: boolean; answers: number[] }) };
+}
+
+const recallInput = z.object({
+  book: z.string().trim().min(2, "Enter the book’s title.").max(200),
+  answers: z.array(z.string().trim().min(60, "Write at least 60 characters for each answer.").max(800, "Keep each answer under 800 characters.")).length(5, "Answer all five questions."),
+});
+
+/** The built-in recall quiz, used when ASCEND AI cannot write a quiz. Five written answers become the proof. */
+export async function submitRecallQuiz(userChallengeId: string, input: unknown): Promise<ActionResult> {
+  const parsed = recallInput.safeParse(input);
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: "That challenge was not found." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { error } = await supabase.rpc("submit_recall_quiz", { p_user_challenge_id: userChallengeId, p_book: parsed.data.book, p_answers: parsed.data.answers });
+  if (error) return { ok: false, error: dbMessage(error, "Your answers could not be saved. Try again.") };
+  refresh(userChallengeId);
+  return { ok: true };
 }

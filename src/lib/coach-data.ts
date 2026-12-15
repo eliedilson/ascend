@@ -1,5 +1,6 @@
 import "server-only";
 
+import { frameOf } from "./frames";
 import { cache } from "react";
 import {
   NOTIFICATION_META,
@@ -252,10 +253,18 @@ export async function getCelebration(): Promise<Celebration | null> {
   const levelUp = profile.level > celebrated;
   if (!unseen?.length && !levelUp) return null;
 
-  const [levels, { data: membership }] = await Promise.all([getLevels(), supabase.from("squad_members").select("squad_id").eq("user_id", user.id).maybeSingle()]);
+  const [levels, { data: membership }, { data: mission }] = await Promise.all([
+    getLevels(),
+    supabase.from("squad_members").select("squad_id").eq("user_id", user.id).maybeSingle(),
+    levelUp
+      ? supabase.from("challenges").select("title").eq("is_template", true).is("author_id", null).eq("min_level", profile.level).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   return {
     badges: (unseen as unknown as { earned_at: string; badge: BadgeRow }[]).map((u) => ({ ...u.badge, pillar: isPillar(u.badge.pillar) ? u.badge.pillar : null, earned_at: u.earned_at })),
-    level: levelUp ? { level: profile.level, title: levels.find((l) => l.level === profile.level)?.title ?? "" } : null,
+    level: levelUp
+      ? { level: profile.level, title: levels.find((l) => l.level === profile.level)?.title ?? "", frame: profile.level > 1 ? frameOf(profile.level).name : null, mission: (mission as { title: string } | null)?.title ?? null }
+      : null,
     inSquad: !!membership,
   };
 }

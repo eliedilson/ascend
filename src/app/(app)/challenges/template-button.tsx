@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { report } from "@/app/(app)/squad/actions";
 import { Button } from "@/components/ui/button";
-import { useTemplate as addTemplate } from "./actions";
+import { Input } from "@/components/ui/field";
+import { unpublishTemplate, useTemplate as addTemplate } from "./actions";
 
 export function TemplateButton({ templateId, title }: { templateId: string; title: string }) {
   const router = useRouter();
@@ -29,6 +31,80 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
       {error ? (
         <p className="mt-1.5 text-xs text-danger" role="alert">
           {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Remove (author or squad admin) and report (everyone else) for a template published in the squad. */
+export function TemplateModeration({ templateId, title, canRemove, canReport }: { templateId: string; title: string; canRemove: boolean; canReport: boolean }) {
+  const [mode, setMode] = useState<"idle" | "confirm" | "report">("idle");
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap gap-1">
+        {canRemove ? (
+          mode === "confirm" ? (
+            <>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const result = await unpublishTemplate(templateId);
+                    if (!result.ok) setNote({ ok: false, text: result.error });
+                  })
+                }
+              >
+                Remove from the library
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" aria-label={`Remove the template “${title}”`} onClick={() => setMode("confirm")}>
+              Remove
+            </Button>
+          )
+        ) : null}
+        {canReport && mode !== "confirm" ? (
+          <Button variant="ghost" size="sm" aria-label={`Report the template “${title}”`} aria-expanded={mode === "report"} onClick={() => setMode(mode === "report" ? "idle" : "report")}>
+            Report
+          </Button>
+        ) : null}
+      </div>
+      {mode === "report" ? (
+        <form
+          className="mt-2 flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              const result = await report({ target_type: "template", target_id: templateId, reason });
+              setNote(result.ok ? { ok: true, text: "Reported to your squad admins." } : { ok: false, text: result.error });
+              if (result.ok) {
+                setMode("idle");
+                setReason("");
+              }
+            });
+          }}
+        >
+          <label htmlFor={`report-template-${templateId}`} className="sr-only">
+            What is wrong with this template?
+          </label>
+          <Input id={`report-template-${templateId}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with it?" />
+          <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+            Send report
+          </Button>
+        </form>
+      ) : null}
+      {note ? (
+        <p className={note.ok ? "mt-1.5 text-xs text-success" : "mt-1.5 text-xs text-danger"} role={note.ok ? "status" : "alert"}>
+          {note.text}
         </p>
       ) : null}
     </div>

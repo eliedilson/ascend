@@ -4,7 +4,7 @@ import { cache } from "react";
 import { getSession } from "./data";
 import { isPillar, type Pillar } from "./pillars";
 
-export type MemberProfile = { id: string; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; level: number; xp: number };
+export type MemberProfile = { id: string; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; level: number; xp: number; frame: number };
 export type SquadMember = { user_id: string; role: "admin" | "member"; joined_at: string; profile: MemberProfile | null };
 export type Squad = { id: string; name: string; description: string; invite_code: string; created_at: string };
 export type SquadContext = { squad: Squad; role: "admin" | "member"; members: SquadMember[]; profiles: Record<string, MemberProfile>; blocked: string[] };
@@ -23,7 +23,7 @@ export const getSquad = cache(async (): Promise<SquadContext | null> => {
 
   const [{ data: squad }, { data: profileRows }, { data: blockRows }] = await Promise.all([
     supabase.from("squads").select("id, name, description, invite_code, created_at").eq("id", mine.squad_id).single<Squad>(),
-    supabase.from("squad_profiles").select("id, username, display_name, avatar_url, bio, level, xp"),
+    supabase.from("squad_profiles").select("id, username, display_name, avatar_url, bio, level, xp, frame"),
     supabase.from("blocks").select("blocked_id"),
   ]);
   if (!squad) throw new Error("Your squad could not be loaded.");
@@ -43,10 +43,10 @@ export type FeedComment = { id: string; post_id: string; author_id: string | nul
 export type FeedPost = {
   id: string;
   author_id: string | null;
-  kind: "update" | "challenge_completed" | "level_up" | "verification_request" | "mission_completed" | "badge";
+  kind: "update" | "challenge_completed" | "level_up" | "verification_request" | "mission_completed" | "badge" | "duel";
   body: string;
   user_challenge_id: string | null;
-  meta: { title?: string; pillars?: string[]; pillar?: string; xp?: number; level?: number | string; name?: string; description?: string };
+  meta: { title?: string; pillars?: string[]; pillar?: string; xp?: number; level?: number | string; name?: string; description?: string; outcome?: string; other?: string };
   created_at: string;
   comments: FeedComment[];
   respects: number;
@@ -175,13 +175,13 @@ export async function getPartnerState() {
   };
 }
 
-export type Report = { id: string; reporter_id: string; target_type: string; target_id: string; reason: string; status: string; created_at: string };
+export type Report = { id: string; reporter_id: string; target_type: string; target_id: string; target_user_id: string | null; excerpt: string | null; reason: string; status: string; created_at: string };
 
 export async function getOpenReports(): Promise<Report[]> {
   const { supabase } = await getSession();
   const { data } = await supabase
     .from("reports_moderation")
-    .select("id, reporter_id, target_type, target_id, reason, status, created_at")
+    .select("id, reporter_id, target_type, target_id, target_user_id, excerpt, reason, status, created_at")
     .eq("status", "open")
     .order("created_at", { ascending: false });
   return (data ?? []) as Report[];
@@ -211,4 +211,38 @@ export async function getReviewDetail(id: string): Promise<ReviewDetail | null> 
   const { supabase } = await getSession();
   const { data } = await supabase.rpc("peer_review_detail", { p_user_challenge_id: id });
   return (data ?? null) as ReviewDetail | null;
+}
+
+export type Duel = {
+  id: string;
+  challenger_id: string;
+  opponent_id: string;
+  title: string;
+  description: string;
+  pillar: Pillar;
+  duration_days: number;
+  difficulty: number;
+  status: "pending" | "active" | "declined" | "cancelled" | "finished";
+  start_date: string | null;
+  deadline: string | null;
+  winner_id: string | null;
+  outcome: "first_to_finish" | "ahead_at_deadline" | "forfeit" | "draw" | null;
+  finished_at: string | null;
+  created_at: string;
+  challenger_pct: number;
+  opponent_pct: number;
+  /** Only for the two people in the duel. */
+  target_value: number | null;
+  unit: string | null;
+  my_challenge: string | null;
+};
+
+/** The squad's duels, newest first. Loading them also settles any that are past their deadline. */
+export async function getDuels(ctx: SquadContext): Promise<Duel[]> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase.rpc("squad_duels");
+  if (error) throw new Error("Duels could not be loaded.");
+  return ((data ?? []) as Duel[])
+    .filter((d) => isPillar(d.pillar) && !ctx.blocked.includes(d.challenger_id) && !ctx.blocked.includes(d.opponent_id))
+    .map((d) => ({ ...d, target_value: d.target_value === null ? null : Number(d.target_value) }));
 }

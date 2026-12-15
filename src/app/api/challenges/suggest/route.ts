@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { describeAiError } from "@/lib/ai/client";
-import { aiIsDown, librarySuggestions, loadLibrary, smallerVersion } from "@/lib/ai/fallback";
+import { aiIsDown, libraryMission, librarySuggestions, loadLibrary, smallerVersion } from "@/lib/ai/fallback";
 import { PlanGenerationError } from "@/lib/ai/starter-plan";
 import { buildMission, suggestNextChallenges, suggestSmallerVersion, type CoachContext, type FinishedChallenge } from "@/lib/ai/suggestions";
 import { emptyScores } from "@/lib/levels";
@@ -97,15 +97,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ challenges, adjustments: rules.filter((r) => r.mode !== "steady"), fallback });
     }
     if (parsed.data.mode === "mission") {
-      try {
-        return NextResponse.json(await buildMission(ctx, parsed.data.goal));
-      } catch (error) {
+      const goal = parsed.data.goal;
+      let fallback = false;
+      const mission = await buildMission(ctx, goal).catch((error) => {
         if (!aiIsDown(error)) throw error;
-        return NextResponse.json(
-          { error: "Breaking a goal into a mission needs ASCEND AI, which is unavailable right now. Everything else works: create the steps yourself with New challenge, or use the suggestions above.", aiDown: true },
-          { status: 503 },
-        );
-      }
+        fallback = true;
+        return libraryMission(ctx, goal);
+      });
+      return NextResponse.json({ ...mission, fallback });
     }
 
     const id = parsed.data.userChallengeId;

@@ -7,8 +7,9 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
-import { getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
+import { getDuels, getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
 import { Chat } from "./chat";
+import { Duels } from "./duels";
 import { Feed } from "./feed";
 import { getSquadDreams } from "@/lib/dream-data";
 import { Members } from "./members";
@@ -22,6 +23,7 @@ const TABS = [
   { id: "feed", label: "Feed" },
   { id: "chat", label: "Chat" },
   { id: "missions", label: "Missions" },
+  { id: "duels", label: "Duels" },
   { id: "leaderboard", label: "Leaderboard" },
   { id: "partner", label: "Partner" },
   { id: "members", label: "Members" },
@@ -66,6 +68,9 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
       {tab === "feed" ? <Feed posts={await getFeed(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "chat" ? <Chat squadId={ctx.squad.id} initial={await getMessages(ctx)} profiles={ctx.profiles} blocked={ctx.blocked} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "missions" ? <Missions missions={await getMissions(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} today={todayIso()} /> : null}
+      {tab === "duels" ? (
+        <Duels duels={await getDuels(ctx)} profiles={ctx.profiles} candidates={ctx.members.filter((m) => m.user_id !== user.id && m.profile && !ctx.blocked.includes(m.user_id)).map((m) => m.profile!)} me={user.id} />
+      ) : null}
       {tab === "leaderboard" ? <Leaderboard ctx={ctx} me={user.id} period={params.period === "month" || params.period === "all" ? params.period : "week"} /> : null}
       {tab === "partner" ? <PartnerTab ctx={ctx} me={user.id} /> : null}
       {tab === "members" ? (
@@ -140,7 +145,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
             return (
               <li key={r.user_id} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 sm:px-5", r.user_id === me && "bg-primary-soft/40")}>
                 <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-faint">{i + 1}</span>
-                <Avatar url={profile?.avatar_url ?? null} name={memberName(profile)} size={36} />
+                <Avatar url={profile?.avatar_url ?? null} name={memberName(profile)} size={36} frame={profile?.frame} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">
                     {memberName(profile)}

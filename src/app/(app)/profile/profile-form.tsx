@@ -45,7 +45,7 @@ function AvatarUploader({ profile }: { profile: Profile }) {
 
   return (
     <div className="flex items-center gap-4">
-      <Avatar url={url} name={name} size={64} />
+      <Avatar url={url} name={name} size={64} frame={profile.frame} />
       <div>
         <input
           ref={input}
@@ -136,7 +136,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               <option value="public">Public</option>
             </Select>
           </Field>
-          <Field label="Profile" htmlFor="profile_visibility" hint="Applies once squads arrive in Phase 3.">
+          <Field label="Profile" htmlFor="profile_visibility" hint="Your squad always sees your name, photo, level and frame.">
             <Select id="profile_visibility" name="profile_visibility" defaultValue={v("profile_visibility")}>
               <option value="private">Private — only me</option>
               <option value="squad">My squad</option>

@@ -3,10 +3,10 @@
 import { BookOpenCheck } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Notice } from "@/components/ui/field";
+import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import type { QuizQuestion } from "@/lib/coach";
-import { submitQuiz } from "../actions";
+import { RECALL_QUESTIONS, type QuizQuestion } from "@/lib/coach";
+import { submitQuiz, submitRecallQuiz } from "../actions";
 
 type Quiz = { attemptId: string; questions: QuizQuestion[] };
 type Graded = { score: number; passed: boolean; answers: number[] };
@@ -22,6 +22,22 @@ export function BookQuiz({ id }: { id: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // When ASCEND AI can't write a quiz, the built-in recall quiz takes over.
+  const [recall, setRecall] = useState(false);
+  const [answers, setAnswers] = useState<string[]>(["", "", "", "", ""]);
+  const [recallDone, setRecallDone] = useState(false);
+
+  function submitRecall(e: React.FormEvent) {
+    e.preventDefault();
+    const short = answers.findIndex((a) => a.trim().length < 60);
+    if (short >= 0) return setError(`Answer ${short + 1} needs at least 60 characters.`);
+    setError(null);
+    start(async () => {
+      const result = await submitRecallQuiz(id, { book: author.trim() ? `${book.trim()} — ${author.trim()}` : book.trim(), answers });
+      if (!result.ok) return setError(result.error);
+      setRecallDone(true);
+    });
+  }
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
@@ -30,7 +46,8 @@ export function BookQuiz({ id }: { id: string }) {
     setLoading(true);
     try {
       const response = await fetch("/api/coach/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userChallengeId: id, book, author }) });
-      const data = (await response.json().catch(() => null)) as (Quiz & { error?: string }) | null;
+      const data = (await response.json().catch(() => null)) as (Quiz & { error?: string; recall?: boolean }) | null;
+      if (data?.recall) return setRecall(true);
       if (!response.ok || !data?.attemptId) return setError(data?.error ?? "The quiz could not be created. Try again.");
       setQuiz({ attemptId: data.attemptId, questions: data.questions });
       setPicked([null, null, null, null, null]);
@@ -56,7 +73,7 @@ export function BookQuiz({ id }: { id: string }) {
     return (
       <div className="mt-5 border-t border-line pt-5">
         <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          <BookOpenCheck size={15} aria-hidden /> Prove a book with an AI quiz instead
+          <BookOpenCheck size={15} aria-hidden /> Prove a book with a quiz instead
         </Button>
       </div>
     );
@@ -65,11 +82,36 @@ export function BookQuiz({ id }: { id: string }) {
   return (
     <div className="mt-5 space-y-4 border-t border-line pt-5">
       <div>
-        <h3 className="text-sm font-medium text-ink">AI quiz on a book</h3>
+        <h3 className="text-sm font-medium text-ink">Quiz on a book</h3>
         <p className="mt-1 text-sm text-ink-muted">Five questions on what the book actually says. Four correct answers count as your proof. One try per quiz, three quizzes a day.</p>
       </div>
 
-      {!quiz ? (
+      {recall ? (
+        recallDone ? (
+          <Notice tone="success">Your answers have been added as proof.</Notice>
+        ) : (
+          <form onSubmit={submitRecall} noValidate className="space-y-4">
+            <Notice tone="info">
+              ASCEND AI can’t write a quiz on “{book.trim()}” right now, so here is the built-in recall quiz: five questions answered from memory. ASCEND checks that you answered each one, not whether you’re
+              right — your proof says so.
+            </Notice>
+            {RECALL_QUESTIONS.map((q, i) => (
+              <Field key={i} label={`${i + 1}. ${q}`} htmlFor={`recall-${i}`} hint={`${answers[i].trim().length} of at least 60 characters`}>
+                <Textarea id={`recall-${i}`} rows={3} maxLength={800} className="min-h-20!" value={answers[i]} onChange={(e) => setAnswers((a) => a.map((x, k) => (k === i ? e.target.value : x)))} />
+              </Field>
+            ))}
+            {error ? <Notice>{error}</Notice> : null}
+            <div className="flex gap-2">
+              <Button type="submit" variant="secondary" disabled={pending}>
+                {pending ? "Saving…" : "Submit my answers as proof"}
+              </Button>
+              <Button variant="ghost" disabled={pending} onClick={() => setRecall(false)}>
+                Back
+              </Button>
+            </div>
+          </form>
+        )
+      ) : !quiz ? (
         <form onSubmit={generate} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Book title" htmlFor="quiz-book">

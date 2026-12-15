@@ -1,6 +1,7 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { markCelebrated, shareBadge } from "@/app/(app)/notifications/actions";
 import { BadgeIcon } from "@/components/badge-icon";
@@ -52,6 +53,26 @@ export function Celebration({ data }: { data: CelebrationData }) {
                 <TrendingUp size={30} aria-hidden />
               </Medal>
               <p className="mt-3 text-sm text-ink-muted">Earned through verified work across every pillar. A new title is yours.</p>
+              {data.level.frame || data.level.mission ? (
+                <ul className="mt-3 space-y-1 text-sm text-ink">
+                  {data.level.frame ? (
+                    <li>
+                      Unlocked: the <span className="font-medium">{data.level.frame}</span> profile frame —{" "}
+                      <Link href="/profile#frame" onClick={close} className="underline underline-offset-2">
+                        wear it
+                      </Link>
+                    </li>
+                  ) : null}
+                  {data.level.mission ? (
+                    <li>
+                      Unlocked: a special mission —{" "}
+                      <Link href="/challenges?tab=library" onClick={close} className="underline underline-offset-2">
+                        {data.level.mission}
+                      </Link>
+                    </li>
+                  ) : null}
+                </ul>
+              ) : null}
             </li>
           ) : null}
           {data.badges.map((b, i) => (

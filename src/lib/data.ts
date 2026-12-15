@@ -21,6 +21,7 @@ export type Profile = {
   profile_visibility: "private" | "squad" | "public";
   xp: number;
   level: number;
+  frame: number;
   onboarding_completed_at: string | null;
   created_at: string;
 };
@@ -56,6 +57,8 @@ export type ChallengeRow = {
     xp_reward: number;
     source: string;
     parent_challenge_id: string | null;
+    tag: string | null;
+    mode: string;
   };
 };
 
@@ -83,7 +86,7 @@ export type Verification = {
 
 const CHALLENGE_SELECT =
   "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, verification_requested_at, verification_feedback, created_at, " +
-  "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source, parent_challenge_id)";
+  "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source, parent_challenge_id, tag, mode)";
 
 /** The signed-in user and their profile; redirects to /login when signed out. */
 export const getSession = cache(async () => {
@@ -188,15 +191,56 @@ export async function getChallengeDetail(id: string) {
   };
 }
 
-export async function getTemplates() {
+export type Template = {
+  id: string;
+  title: string;
+  description: string;
+  pillars: Pillar[];
+  difficulty: number;
+  target_value: number;
+  unit: string;
+  duration_days: number;
+  verification_level: string;
+  xp_reward: number;
+  min_level: number;
+  author_id: string | null;
+  /** Community templates only: how many people have used it, and the challenge it was published from. */
+  uses: number;
+  published_from: string | null;
+};
+
+/** The library: ASCEND's templates, the special missions unlocked by level, and templates published in the squad. */
+export async function getTemplates(): Promise<{ standard: Template[]; special: Template[]; community: Template[] }> {
   const { supabase } = await getSession();
-  const { data, error } = await supabase
-    .from("challenges")
-    .select("id, title, description, pillars, difficulty, target_value, unit, duration_days, verification_level, xp_reward")
-    .eq("is_template", true)
-    .order("title");
+  const [{ data, error }, { data: meta }] = await Promise.all([
+    supabase
+      .from("challenges")
+      .select("id, title, description, pillars, difficulty, target_value, unit, duration_days, verification_level, xp_reward, min_level, author_id")
+      .eq("is_template", true)
+      .order("title"),
+    supabase.rpc("community_templates"),
+  ]);
   if (error) throw new Error("The challenge library could not be loaded.");
-  return (data ?? []) as unknown as (ChallengeRow["challenge"] & { id: string })[];
+  const extra = new Map(((meta ?? []) as { id: string; uses: number; published_from: string | null }[]).map((m) => [m.id, m]));
+  const all = ((data ?? []) as unknown as Omit<Template, "uses" | "published_from">[]).map((t) => ({
+    ...t,
+    target_value: Number(t.target_value),
+    uses: extra.get(t.id)?.uses ?? 0,
+    published_from: extra.get(t.id)?.published_from ?? null,
+  }));
+  return {
+    standard: all.filter((t) => !t.author_id && t.min_level <= 1),
+    special: all.filter((t) => !t.author_id && t.min_level > 1).sort((a, b) => a.min_level - b.min_level),
+    community: all.filter((t) => t.author_id),
+  };
+}
+
+/** The template published from one of the person's own challenges, if any. */
+export async function getPublishedTemplate(challengeId: string): Promise<{ id: string; uses: number } | null> {
+  const { supabase, user } = await getSession();
+  const { data } = await supabase.rpc("community_templates");
+  const mine = ((data ?? []) as { id: string; author_id: string; published_from: string | null; uses: number }[]).find((t) => t.author_id === user.id && t.published_from === challengeId);
+  return mine ? { id: mine.id, uses: mine.uses } : null;
 }
 
 /** Current streak in weeks, as the database computes it for the XP bonus. */

@@ -44,7 +44,7 @@ export type NotificationPref = z.infer<typeof prefsSchema>[number];
 
 // ───────────────────────────── Badges ─────────────────────────────
 export type Badge = { id: string; name: string; description: string; icon: string; pillar: Pillar | null; earned_at: string | null };
-export type Celebration = { badges: Badge[]; level: { level: number; title: string } | null; inSquad: boolean };
+export type Celebration = { badges: Badge[]; level: { level: number; title: string; frame: string | null; mission: string | null } | null; inSquad: boolean };
 
 // ───────────────────────────── Reports ─────────────────────────────
 const pillarNumbers = z.object(Object.fromEntries(PILLARS.map((p) => [p, z.number()])) as Record<Pillar, z.ZodNumber>);
@@ -136,3 +136,12 @@ export const STARTER_QUESTIONS = [
 
 // ───────────────────────────── Quiz ─────────────────────────────
 export type QuizQuestion = { question: string; options: string[] };
+
+/** The built-in recall quiz, used when ASCEND AI cannot write one. The database stores the same wording on the proof. */
+export const RECALL_QUESTIONS = [
+  "What is the book’s central idea, in your own words?",
+  "Which chapter, story or example stayed with you most, and why?",
+  "Name one idea in the book you disagree with or doubt, and say why.",
+  "What is one thing you will do differently because of this book?",
+  "Who would you recommend it to, and what would you tell them first?",
+] as const;

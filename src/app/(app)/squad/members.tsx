@@ -8,7 +8,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates";
 import type { MemberProfile, Report, Squad, SquadMember } from "@/lib/squad-data";
-import { leaveSquad, removeMember, resolveReport, rotateInvite, setBlocked, setMemberRole, updateSquad } from "./actions";
+import { leaveSquad, removeMember, report, resolveReport, rotateInvite, setBlocked, setMemberRole, updateSquad } from "./actions";
 
 type SharedDream = { id: string; user_id: string; title: string; progress: number; status: string };
 type Props = { dreams: SharedDream[]; squad: Squad; members: SquadMember[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; blocked: string[]; reports: Report[]; origin: string };
@@ -22,6 +22,9 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
   const [name, setName] = useState(squad.name);
   const [description, setDescription] = useState(squad.description);
   const [saved, setSaved] = useState(false);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [reported, setReported] = useState(false);
   const [pending, start] = useTransition();
   const link = `${origin}/squad/join/${squad.invite_code}`;
   const admins = members.filter((m) => m.role === "admin").length;
@@ -79,7 +82,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
             const isBlocked = blocked.includes(m.user_id);
             return (
               <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <Avatar url={m.profile?.avatar_url ?? null} name={label(m.profile)} size={38} />
+                <Avatar url={m.profile?.avatar_url ?? null} name={label(m.profile)} size={38} frame={m.profile?.frame} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
                     {label(m.profile)}
@@ -113,6 +116,18 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
                     <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => setBlocked(m.user_id, !isBlocked))}>
                       {isBlocked ? "Unblock" : "Block"}
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={reporting === m.user_id}
+                      onClick={() => {
+                        setReason("");
+                        setReported(false);
+                        setReporting((v) => (v === m.user_id ? null : m.user_id));
+                      }}
+                    >
+                      Report
+                    </Button>
                     {isAdmin ? (
                       <>
                         <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => setMemberRole(m.user_id, m.role === "admin" ? "member" : "admin"))}>
@@ -125,10 +140,39 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
                     ) : null}
                   </span>
                 ) : null}
+                {reporting === m.user_id ? (
+                  <form
+                    className="flex basis-full flex-wrap gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      run(
+                        () => report({ target_type: "member", target_id: m.user_id, reason }),
+                        () => {
+                          setReporting(null);
+                          setReason("");
+                          setReported(true);
+                        },
+                      );
+                    }}
+                  >
+                    <label htmlFor={`report-member-${m.user_id}`} className="sr-only">
+                      Why are you reporting {label(m.profile)}?
+                    </label>
+                    <Input id={`report-member-${m.user_id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={`Why are you reporting ${label(m.profile)}?`} />
+                    <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+                      Send report
+                    </Button>
+                  </form>
+                ) : null}
               </li>
             );
           })}
         </ul>
+        {reported ? (
+          <div className="mt-4">
+            <Notice tone="success">Reported to your squad admins.</Notice>
+          </div>
+        ) : null}
         <p className="mt-4 text-xs text-ink-faint">Blocking hides someone’s posts, comments and messages from you. They aren’t told.</p>
       </Card>
 
@@ -140,19 +184,30 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
               {reports.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm text-ink">{r.reason}</p>
-                    <p className="mt-0.5 text-xs text-ink-faint">
-                      A {r.target_type} · reported by {label(profiles[r.reporter_id])} · {formatDate(r.created_at.slice(0, 10))}
+                    <p className="text-xs text-ink-faint">
+                      {r.target_type === "member" ? `Member ${r.target_user_id ? label(profiles[r.target_user_id]) : ""}` : `A ${r.target_type}${r.target_user_id ? ` by ${label(profiles[r.target_user_id])}` : ""}`} · reported by {label(profiles[r.reporter_id])} · {formatDate(r.created_at.slice(0, 10))}
+                    </p>
+                    {r.excerpt && r.target_type !== "member" ? <p className="mt-1.5 whitespace-pre-wrap break-words border-l-2 border-line pl-3 text-sm text-ink-muted">{r.excerpt}</p> : null}
+                    <p className="mt-1.5 break-words text-sm text-ink">
+                      <span className="text-ink-faint">Reason · </span>
+                      {r.reason}
                     </p>
                   </div>
-                  <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => resolveReport(r.id))}>
-                    Mark resolved
-                  </Button>
+                  <span className="flex flex-wrap gap-1">
+                    {r.target_type !== "member" ? (
+                      <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => resolveReport(r.id, true))}>
+                        Remove it
+                      </Button>
+                    ) : null}
+                    <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => resolveReport(r.id, false))}>
+                      Dismiss
+                    </Button>
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-muted">No open reports. As an admin you can delete any post, comment or message and remove members.</p>
+            <p className="text-sm text-ink-muted">No open reports. Members can report posts, comments, chat messages, templates and each other; reports land here.</p>
           )}
         </Card>
       ) : null}

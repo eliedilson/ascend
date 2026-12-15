@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChallengeForm } from "@/components/challenge-form";
 import { PageHeader } from "@/components/page-header";
-import type { ChallengeFormValues } from "@/lib/challenge-schema";
+import { isChallengeTag, type ChallengeFormValues } from "@/lib/challenge-schema";
 import { getChallengeDetail } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Edit challenge" };
@@ -28,6 +28,7 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
     verification_level: c.verification_level === "self" ? "self" : c.verification_level === "peer" ? "peer" : "proof",
     visibility: row.visibility,
     goal_link: row.goal_link ?? "",
+    tag: isChallengeTag(c.tag) ? c.tag : c.tag === "none" ? "none" : "auto",
   };
 
   return (

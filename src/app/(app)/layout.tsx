@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <NotificationBell unread={unread} wide />
         <Link href="/profile" className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors hover:bg-surface-2">
-          <Avatar url={profile.avatar_url} name={name} />
+          <Avatar url={profile.avatar_url} name={name} frame={profile.frame} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-ink">{name}</span>
             <span className="block truncate text-xs text-ink-faint">
@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-2">
           <NotificationBell unread={unread} />
           <Link href="/profile" aria-label="Profile and settings">
-            <Avatar url={profile.avatar_url} name={name} size={32} />
+            <Avatar url={profile.avatar_url} name={name} size={32} frame={profile.frame} />
           </Link>
         </div>
       </header>
