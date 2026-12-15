@@ -4,6 +4,24 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
+  // If the app's /auth/callback URL is not in Supabase's redirect allow-list, Supabase
+  // sends the browser to the Site URL instead, with the sign-in code (or an error) on
+  // the home page. Hand those to the callback route so the sign-in still completes.
+  if (request.nextUrl.pathname === "/") {
+    const params = request.nextUrl.searchParams;
+    if (params.has("code") || (params.has("token_hash") && params.has("type"))) {
+      const target = request.nextUrl.clone();
+      target.pathname = "/auth/callback";
+      return NextResponse.redirect(target);
+    }
+    if (params.has("error") && params.has("error_description")) {
+      const target = request.nextUrl.clone();
+      target.pathname = "/login";
+      target.search = "?error=link";
+      return NextResponse.redirect(target);
+    }
+  }
+
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
