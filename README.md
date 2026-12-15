@@ -43,7 +43,7 @@ A community platform where friends turn dreams into structured challenges across
 cp .env.example .env.local
 ```
 
-Fill in the Supabase URL and anon key (Project Settings → API) and `ANTHROPIC_API_KEY`
+Fill in the Supabase URL and anon key (Project Settings → API) and `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`)
 (from the Claude Console). The Anthropic key is read only on the server and never reaches the browser.
 
 ### 3. Run

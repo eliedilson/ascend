@@ -5,7 +5,36 @@ import Anthropic from "@anthropic-ai/sdk";
 /** All ASCEND AI calls go through this module, on the server only. */
 export const AI_MODEL = "claude-opus-5-5";
 
+export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5.5";
+
 export class AiUnavailableError extends Error {}
+
+/** A failed call to a provider reached over plain HTTP (OpenAI). */
+export class AiHttpError extends Error {
+  constructor(
+    public status: number,
+    public code: string | null = null,
+  ) {
+    super(`AI provider responded with ${status}`);
+  }
+}
+
+export type AiProvider = "anthropic" | "openai";
+
+/**
+ * Which provider serves ASCEND AI. AI_PROVIDER forces one; otherwise Anthropic is
+ * used when its key is present, then OpenAI.
+ */
+export function aiProvider(): AiProvider {
+  const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  const hasOpenAi = Boolean(process.env.OPENAI_API_KEY);
+  const forced = process.env.AI_PROVIDER?.toLowerCase();
+  if (forced === "openai" && hasOpenAi) return "openai";
+  if (forced === "anthropic" && hasAnthropic) return "anthropic";
+  if (hasAnthropic) return "anthropic";
+  if (hasOpenAi) return "openai";
+  throw new AiUnavailableError("ASCEND AI is not configured: add ANTHROPIC_API_KEY or OPENAI_API_KEY on the server.");
+}
 
 let client: Anthropic | null = null;
 
@@ -34,6 +63,21 @@ export const ASCEND_GUARDRAILS = `Safety rules you always follow:
 export function describeAiError(error: unknown): { status: number; message: string } {
   if (error instanceof AiUnavailableError) {
     return { status: 503, message: error.message };
+  }
+  if (error instanceof AiHttpError) {
+    if (error.status === 401 || error.status === 403) {
+      return { status: 503, message: "ASCEND AI is not configured correctly: the server's API key was rejected." };
+    }
+    if (error.code === "insufficient_quota") {
+      return { status: 503, message: "ASCEND AI is unavailable: the AI provider account has no credits left. Add credits in the provider's billing settings." };
+    }
+    if (error.status === 429) {
+      return { status: 429, message: "ASCEND AI is busy right now. Wait a moment and try again." };
+    }
+    return { status: 502, message: "ASCEND AI ran into a problem. Try again in a moment." };
+  }
+  if (error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError")) {
+    return { status: 502, message: "ASCEND AI could not be reached. Try again in a moment." };
   }
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
     return { status: 503, message: "ASCEND AI is not configured correctly: the server's API key was rejected." };

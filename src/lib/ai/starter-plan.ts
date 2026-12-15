@@ -5,7 +5,7 @@ import { z } from "zod";
 import { AI_PROOF_TYPES, CADENCES, PLAN_VERIFICATION_LEVELS, planChallengeSchema, planSchema, distinctPillars } from "../plan";
 import type { Answers, Plan, PlanChallenge } from "../plan";
 import { PILLARS } from "../pillars";
-import { AI_MODEL, ASCEND_GUARDRAILS, anthropic } from "./client";
+import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, aiProvider, anthropic } from "./client";
 
 export class PlanGenerationError extends Error {}
 
@@ -90,7 +90,59 @@ export function describeAnswers(answers: Answers, spiritualPath: string | null):
   );
 }
 
+const REFUSED = "ASCEND AI could not build a plan from these answers. Try rewording them and generate again.";
+const INCOMPLETE = "ASCEND AI returned an incomplete plan. Try again.";
+
+/** OpenAI strict structured outputs: every property required, no extras, no length keywords. */
+function strictSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(strictSchema);
+  if (!node || typeof node !== "object") return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "$schema" || key === "minLength" || key === "maxLength") continue;
+    out[key] = strictSchema(value);
+  }
+  if (out.type === "object" && out.properties && typeof out.properties === "object") {
+    out.required = Object.keys(out.properties);
+    out.additionalProperties = false;
+  }
+  return out;
+}
+
+async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string): Promise<z.infer<T>> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      max_completion_tokens: 16000,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_schema", json_schema: { name: "ascend_response", strict: true, schema: strictSchema(z.toJSONSchema(schema)) } },
+    }),
+    signal: AbortSignal.timeout(110_000),
+  });
+  if (!response.ok) {
+    const failure = (await response.json().catch(() => null)) as { error?: { type?: string } } | null;
+    throw new AiHttpError(response.status, failure?.error?.type ?? null);
+  }
+
+  const data = (await response.json()) as { choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[] };
+  const choice = data.choices?.[0];
+  if (choice?.message?.refusal || choice?.finish_reason === "content_filter") throw new PlanGenerationError(REFUSED);
+  if (choice?.finish_reason !== "stop" || !choice.message?.content) throw new PlanGenerationError(INCOMPLETE);
+  try {
+    return schema.parse(JSON.parse(choice.message.content));
+  } catch {
+    throw new PlanGenerationError(INCOMPLETE);
+  }
+}
+
 export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
+  if (aiProvider() === "openai") return askOpenAi(schema, user, system);
+
   const response = await anthropic().messages.parse({
     model: AI_MODEL,
     max_tokens: 16000,
@@ -100,12 +152,10 @@ export async function ask<T extends z.ZodType>(schema: T, user: string, system: 
   });
 
   if (response.stop_reason === "refusal") {
-    throw new PlanGenerationError(
-      "ASCEND AI could not build a plan from these answers. Try rewording them and generate again.",
-    );
+    throw new PlanGenerationError(REFUSED);
   }
   if (response.stop_reason === "max_tokens" || !response.parsed_output) {
-    throw new PlanGenerationError("ASCEND AI returned an incomplete plan. Try again.");
+    throw new PlanGenerationError(INCOMPLETE);
   }
   return response.parsed_output;
 }
