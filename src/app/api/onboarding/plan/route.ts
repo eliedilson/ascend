@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { describeAiError } from "@/lib/ai/client";
+import { aiIsDown, libraryStarterPlan, loadLibrary } from "@/lib/ai/fallback";
 import { PlanGenerationError, generateStarterPlan } from "@/lib/ai/starter-plan";
+import type { Plan } from "@/lib/plan";
 import { loadOnboardingContext } from "@/lib/onboarding-server";
 
 export const maxDuration = 120;
@@ -11,7 +13,17 @@ export async function POST() {
   if (!ctx.ok) return ctx.response;
 
   try {
-    const plan = await generateStarterPlan(ctx.answers, ctx.spiritualPath);
+    let plan: Plan;
+    let fallback = false;
+    try {
+      plan = await generateStarterPlan(ctx.answers, ctx.spiritualPath);
+    } catch (error) {
+      // The app never depends on the AI provider: build the plan from the library instead.
+      if (!aiIsDown(error)) throw error;
+      console.warn("[onboarding/plan] AI unavailable, using the challenge library:", describeAiError(error).message);
+      plan = libraryStarterPlan(ctx.answers, await loadLibrary(ctx.supabase));
+      fallback = true;
+    }
     const { error } = await ctx.supabase
       .from("onboarding_answers")
       .update({ generated_plan: plan, plan_generated_at: new Date().toISOString() })
@@ -19,7 +31,7 @@ export async function POST() {
     if (error) {
       return NextResponse.json({ error: "Your plan was generated but could not be saved. Try again." }, { status: 500 });
     }
-    return NextResponse.json({ plan });
+    return NextResponse.json({ plan, fallback });
   } catch (error) {
     if (error instanceof PlanGenerationError) {
       return NextResponse.json({ error: error.message }, { status: 422 });

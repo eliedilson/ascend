@@ -90,6 +90,7 @@ export function OnboardingFlow({
   );
   const [stage, setStage] = useState<"questions" | "generating" | "review">(initialPlan ? "review" : "questions");
   const [plan, setPlan] = useState<Plan | null>(initialPlan);
+  const [fromLibrary, setFromLibrary] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -105,7 +106,8 @@ export function OnboardingFlow({
     setError(null);
     setStage("generating");
     try {
-      const { plan: generated } = await postJson<{ plan: Plan }>("/api/onboarding/plan");
+      const { plan: generated, fallback } = await postJson<{ plan: Plan; fallback?: boolean }>("/api/onboarding/plan");
+      setFromLibrary(fallback === true);
       setPlan(generated);
       setStage("review");
     } catch (e) {
@@ -296,6 +298,7 @@ export function OnboardingFlow({
         {stage === "review" && plan ? (
           <Review
             plan={plan}
+            fromLibrary={fromLibrary}
             isRedo={isRedo}
             headingRef={headingRef}
             onRegenerate={generate}
@@ -312,12 +315,14 @@ export function OnboardingFlow({
 
 function Review({
   plan,
+  fromLibrary,
   isRedo,
   headingRef,
   onRegenerate,
   onEditAnswers,
 }: {
   plan: Plan;
+  fromLibrary: boolean;
   isRedo: boolean;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onRegenerate: () => void;
@@ -366,6 +371,14 @@ function Review({
       <p className="mt-3 text-ink-muted">
         Everything below is a draft. Edit it, replace what doesn’t fit, remove what you don’t want.
       </p>
+      {fromLibrary ? (
+        <div className="mt-5">
+          <Notice tone="info">
+            ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote — edit
+            it freely.
+          </Notice>
+        </div>
+      ) : null}
 
       <section className="mt-9" aria-labelledby="mission-heading">
         <h2 id="mission-heading" className="text-sm font-medium text-ink">

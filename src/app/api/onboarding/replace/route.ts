@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { describeAiError } from "@/lib/ai/client";
+import { aiIsDown, libraryReplacement, loadLibrary } from "@/lib/ai/fallback";
 import { PlanGenerationError, generateReplacementChallenge } from "@/lib/ai/starter-plan";
 import { loadOnboardingContext } from "@/lib/onboarding-server";
 import { planChallengeSchema } from "@/lib/plan";
@@ -23,12 +24,10 @@ export async function POST(request: NextRequest) {
   if (!ctx.ok) return ctx.response;
 
   try {
-    const challenge = await generateReplacementChallenge(
-      ctx.answers,
-      ctx.spiritualPath,
-      parsed.data.challenges,
-      parsed.data.index,
-    );
+    const challenge = await generateReplacementChallenge(ctx.answers, ctx.spiritualPath, parsed.data.challenges, parsed.data.index).catch(async (error) => {
+      if (!aiIsDown(error)) throw error;
+      return libraryReplacement(parsed.data.challenges, parsed.data.index, await loadLibrary(ctx.supabase));
+    });
     await ctx.supabase
       .from("onboarding_answers")
       .update({ plan_generated_at: new Date().toISOString() })

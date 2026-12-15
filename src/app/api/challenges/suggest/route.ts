@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { describeAiError } from "@/lib/ai/client";
+import { aiIsDown, librarySuggestions, loadLibrary, smallerVersion } from "@/lib/ai/fallback";
 import { PlanGenerationError } from "@/lib/ai/starter-plan";
 import { buildMission, suggestNextChallenges, suggestSmallerVersion, type CoachContext, type FinishedChallenge } from "@/lib/ai/suggestions";
 import { emptyScores } from "@/lib/levels";
@@ -24,7 +25,7 @@ type Row = {
   completed_at: string | null;
   failed_at: string | null;
   failure_note: string | null;
-  challenge: { title: string; description: string; pillars: string[]; difficulty: number; target_value: number; unit: string; duration_days: number };
+  challenge: { title: string; description: string; pillars: string[]; difficulty: number; cadence: string; target_value: number; unit: string; duration_days: number; proof_type: string };
 };
 
 /** AI challenge suggestions: next steps, a goal turned into a chained mission, or a smaller version of a failed challenge. */
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
     supabase.from("pillar_scores").select("pillar, score").eq("user_id", user.id),
     supabase
       .from("user_challenges")
-      .select("id, status, completed_at, failed_at, failure_note, challenge:challenges!inner(title, description, pillars, difficulty, target_value, unit, duration_days)")
+      .select("id, status, completed_at, failed_at, failure_note, challenge:challenges!inner(title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type)")
       .eq("user_id", user.id),
   ]);
   if (!profile || rowsError) return NextResponse.json({ error: "Your history could not be loaded. Try again." }, { status: 500 });
@@ -87,17 +88,30 @@ export async function POST(request: NextRequest) {
     await supabase.from("ai_requests").insert({ user_id: user.id, kind: parsed.data.mode === "next" ? "suggestions" : parsed.data.mode });
 
     if (parsed.data.mode === "next") {
-      const { challenges, rules } = await suggestNextChallenges(ctx);
-      return NextResponse.json({ challenges, adjustments: rules.filter((r) => r.mode !== "steady") });
+      let fallback = false;
+      const { challenges, rules } = await suggestNextChallenges(ctx).catch(async (error) => {
+        if (!aiIsDown(error)) throw error;
+        fallback = true;
+        return librarySuggestions(ctx, await loadLibrary(supabase));
+      });
+      return NextResponse.json({ challenges, adjustments: rules.filter((r) => r.mode !== "steady"), fallback });
     }
     if (parsed.data.mode === "mission") {
-      return NextResponse.json(await buildMission(ctx, parsed.data.goal));
+      try {
+        return NextResponse.json(await buildMission(ctx, parsed.data.goal));
+      } catch (error) {
+        if (!aiIsDown(error)) throw error;
+        return NextResponse.json(
+          { error: "Breaking a goal into a mission needs ASCEND AI, which is unavailable right now. Everything else works: create the steps yourself with New challenge, or use the suggestions above.", aiDown: true },
+          { status: 503 },
+        );
+      }
     }
 
     const id = parsed.data.userChallengeId;
     const failed = all.find((r) => r.id === id && (r.status === "failed" || r.status === "abandoned"));
     if (!failed) return NextResponse.json({ error: "That challenge was not found." }, { status: 404 });
-    const challenge = await suggestSmallerVersion(ctx, {
+    const base = {
       title: failed.challenge.title,
       description: failed.challenge.description,
       pillars: pillarsOf(failed),
@@ -105,9 +119,14 @@ export async function POST(request: NextRequest) {
       target_value: Number(failed.challenge.target_value),
       unit: failed.challenge.unit,
       duration_days: failed.challenge.duration_days,
-      note: failed.failure_note,
+    };
+    let fallback = false;
+    const challenge = await suggestSmallerVersion(ctx, { ...base, note: failed.failure_note }).catch((error) => {
+      if (!aiIsDown(error)) throw error;
+      fallback = true;
+      return smallerVersion({ ...base, cadence: failed.challenge.cadence, proof_type: failed.challenge.proof_type });
     });
-    return NextResponse.json({ challenges: [challenge] });
+    return NextResponse.json({ challenges: [challenge], fallback });
   } catch (error) {
     if (error instanceof PlanGenerationError) return NextResponse.json({ error: error.message }, { status: 422 });
     const { status, message } = describeAiError(error);

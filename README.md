@@ -83,6 +83,13 @@ npm run dev
   started until the one before it is verified.
 - Proof files live in a private `proofs` bucket, readable only by their owner.
 
+### The app never depends on the AI provider
+
+If the AI provider is unconfigured, unreachable or out of credit, onboarding plans, challenge
+suggestions and smaller versions are built from the person's answers, their results and the
+challenge library (`src/lib/ai/fallback.ts`), and the screen says so. Only turning a free-text goal
+into a chained mission needs the AI.
+
 ## Local database without the Supabase images
 
 `npx supabase start` is the normal way to run Supabase locally. Where its Docker images cannot be

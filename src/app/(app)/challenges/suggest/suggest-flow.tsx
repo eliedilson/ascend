@@ -14,7 +14,7 @@ import { saveSuggestionsAsDrafts } from "../actions";
 
 type Mode = "next" | "mission" | "smaller";
 type Adjustment = { pillar: string; mode: "easier" | "step_up" | "steady"; maxDifficulty: number };
-type Result = { mode: Mode; challenges: PlanChallenge[]; summary?: string; adjustments: Adjustment[] };
+type Result = { mode: Mode; challenges: PlanChallenge[]; summary?: string; adjustments: Adjustment[]; fallback: boolean };
 
 export function SuggestFlow({ failed }: { failed: { id: string; title: string } | null }) {
   const router = useRouter();
@@ -46,7 +46,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       });
       if (!challenges.length) return setError("ASCEND AI returned nothing usable. Try again.");
       setEditing(null);
-      setResult({ mode, challenges, summary: typeof data.summary === "string" ? data.summary : undefined, adjustments: Array.isArray(data.adjustments) ? data.adjustments : [] });
+      setResult({ mode, challenges, summary: typeof data.summary === "string" ? data.summary : undefined, adjustments: Array.isArray(data.adjustments) ? data.adjustments : [], fallback: data.fallback === true });
     } catch {
       setError("ASCEND AI could not be reached. Check your connection and try again.");
     } finally {
@@ -70,6 +70,11 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
     const chained = result.mode === "mission";
     return (
       <div className="space-y-4">
+        {result.fallback ? (
+          <Notice tone="info">
+            ASCEND AI is unavailable right now, so {result.mode === "smaller" ? "this smaller version was worked out from the original challenge" : "these come from the challenge library, chosen from your pillar scores and recent results"}. Edit anything you like.
+          </Notice>
+        ) : null}
         {result.summary ? <Notice tone="info">{result.summary}</Notice> : null}
         {result.adjustments.filter((a) => isPillar(a.pillar)).map((a) => (
           <Notice key={a.pillar} tone="info">
