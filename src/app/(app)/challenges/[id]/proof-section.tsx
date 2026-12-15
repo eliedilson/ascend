@@ -9,6 +9,7 @@ import type { Proof } from "@/lib/data";
 import { PROOF_LABELS } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
 import { addProof, deleteProof, proofFileUrl } from "../actions";
+import { BookQuiz } from "./book-quiz";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
@@ -139,6 +140,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
           </Button>
         </form>
       ) : null}
+      {editable ? <BookQuiz id={id} /> : null}
     </div>
   );
 }
@@ -174,7 +176,7 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
       </div>
       {proof.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{proof.body}</p> : null}
       {proof.lessons?.length ? (
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted">
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted" aria-label={proof.kind === "quiz" ? "Questions from the quiz" : "Lessons"}>
           {proof.lessons.map((l, i) => (
             <li key={i} className="break-words">
               {l}

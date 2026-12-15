@@ -53,7 +53,8 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/");
+  // The scheduled job has no session; it authenticates itself with CRON_SECRET.
+  const isPublic = PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/") || pathname.startsWith("/api/cron/");
 
   const redirectTo = (path: string, next?: string) => {
     const target = request.nextUrl.clone();

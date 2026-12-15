@@ -7,12 +7,14 @@ import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { getSession } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
+import { getNotificationPrefs } from "@/lib/coach-data";
+import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profile & Settings" };
 
 export default async function ProfilePage() {
-  const [{ profile, user }, allDreams] = await Promise.all([getSession(), getDreams()]);
+  const [{ profile, user }, allDreams, prefs] = await Promise.all([getSession(), getDreams(), getNotificationPrefs()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
 
   return (
@@ -59,6 +61,12 @@ export default async function ProfilePage() {
             }
           />
         )}
+      </Card>
+
+      <Card className="mt-4 scroll-mt-24" id="notifications">
+        <CardHeader eyebrow="Notifications" title="What ASCEND tells you about" />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">Choose each kind separately. Emails go to {user.email ?? "your sign-in address"}.</p>
+        <NotificationSettings initial={prefs} />
       </Card>
 
       <Card className="mt-4">

@@ -1,19 +1,25 @@
 import { Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
+import { BadgeIcon } from "@/components/badge-icon";
 import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
 import { PageHeader } from "@/components/page-header";
 import { PillarIcon } from "@/components/pillar";
 import { Card, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { getBadges, getJourneyAnalytics } from "@/lib/coach-data";
 import { getLevels, getPillarScores, getSession } from "@/lib/data";
+import { formatDate } from "@/lib/dates";
 import { levelState } from "@/lib/levels";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
 export const metadata: Metadata = { title: "My Journey" };
 
 export default async function JourneyPage() {
-  const [{ profile }, scores, levels] = await Promise.all([getSession(), getPillarScores(), getLevels()]);
+  const [{ profile }, scores, levels, badges, analytics] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics()]);
+  const earned = badges.filter((b) => b.earned_at).length;
+  const maxXp = Math.max(1, ...analytics.weeks.map((w) => w.xp));
+  const maxPillar = Math.max(1, ...PILLARS.map((p) => analytics.byPillar[p]));
   const state = levelState(levels, profile.level, profile.xp, scores);
   const gate = levels.find((l) => l.level > profile.level && l.min_pillar_score > 0)?.min_pillar_score ?? null;
 
@@ -83,10 +89,98 @@ export default async function JourneyPage() {
         </ol>
       </Card>
 
-      <p className="mt-4 rounded-[12px] border border-dashed border-line px-4 py-3 text-sm text-ink-muted">
-        <span className="eyebrow mr-2">Phase 5</span>
-        Achievements, analytics and celebrations arrive with the ASCEND AI Coach.
-      </p>
+      <Card className="mt-4 scroll-mt-24" id="achievements">
+        <CardHeader eyebrow="Achievements" title={`Badges · ${earned} of ${badges.length}`} />
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {badges.map((b) => {
+            const color = b.pillar ? PILLAR_META[b.pillar].color : "var(--primary)";
+            return (
+              <li key={b.id} className={cn("flex items-start gap-3 rounded-[10px] border px-3.5 py-3", b.earned_at ? "border-line bg-surface-2/60" : "border-dashed border-line opacity-60")}>
+                <span
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border"
+                  style={b.earned_at ? { color, borderColor: `color-mix(in srgb, ${color} 50%, transparent)`, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+                >
+                  {b.earned_at ? <BadgeIcon icon={b.icon} size={18} /> : <Lock size={15} className="text-ink-faint" aria-hidden />}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">{b.name}</p>
+                  <p className="text-sm text-ink-muted">{b.description}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? `Earned ${formatDate(b.earned_at.slice(0, 10))}` : "Not earned yet"}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader eyebrow="Analytics" title="XP earned, last 8 weeks" />
+          {analytics.weeks.some((w) => w.xp > 0) ? (
+            <ol className="flex h-40 items-end gap-2" aria-label="XP earned per week">
+              {analytics.weeks.map((w) => (
+                <li key={w.start} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">{w.xp || ""}</span>
+                  <span className="bar-fill w-full rounded-t-[6px] bg-primary" style={{ height: `${Math.max(w.xp ? 6 : 2, (w.xp / maxXp) * 100)}%`, opacity: w.xp ? 1 : 0.25 }} />
+                  <span className="text-[11px] text-ink-faint">
+                    <span className="sr-only">Week of </span>
+                    {formatDate(w.start).replace(/,? \d{4}$/, "")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-ink-muted">No XP in the last eight weeks yet. Verify a challenge and it shows here.</p>
+          )}
+          <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
+            <div>
+              <dt className="text-ink-faint">Verified</dt>
+              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.verified}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-faint">Completion rate</dt>
+              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.completionRate === null ? "—" : `${analytics.totals.completionRate}%`}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-faint">Active days (30)</dt>
+              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.activeDays30}</dd>
+            </div>
+          </dl>
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader eyebrow="Analytics" title="Verified challenges by pillar" />
+          <ul className="space-y-3">
+            {PILLARS.map((p) => (
+              <li key={p} className="flex items-center gap-3 text-sm">
+                <span className="flex w-24 shrink-0 items-center gap-2 text-ink">
+                  <PillarIcon pillar={p} />
+                  {PILLAR_META[p].label}
+                </span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
+                  <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: PILLAR_META[p].color }} />
+                </span>
+                <span className="w-6 text-right font-mono tabular-nums text-ink-muted">{analytics.byPillar[p]}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      <Card className="mt-4">
+        <CardHeader eyebrow="Timeline" title="How you got here" />
+        <ol className="space-y-3">
+          {analytics.timeline.map((t, i) => (
+            <li key={i} className="flex gap-3 text-sm">
+              <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", t.kind === "badge" || t.kind === "dream" ? "bg-success" : t.kind === "challenge" ? "bg-primary" : "bg-ink-faint")} />
+              <span className="min-w-0 flex-1 text-ink">{t.label}</span>
+              <time dateTime={t.date} className="shrink-0 text-ink-faint">
+                {formatDate(t.date.slice(0, 10))}
+              </time>
+            </li>
+          ))}
+        </ol>
+      </Card>
     </div>
   );
 }

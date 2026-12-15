@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, HandHeart, MessageCircle, ShieldCheck, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
+import { Award, Flag, HandHeart, MessageCircle, ShieldCheck, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
@@ -131,6 +131,12 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
         {post.kind === "level_up" ? (
           <SystemLine icon={<TrendingUp size={16} className="text-primary" aria-hidden />}>
             Reached <span className="font-medium text-ink">Level {post.meta.level} · {post.meta.title}</span>
+          </SystemLine>
+        ) : null}
+        {post.kind === "badge" ? (
+          <SystemLine icon={<Award size={16} className="text-primary" aria-hidden />}>
+            Earned the badge <span className="font-medium text-ink">{post.meta.name}</span>
+            {post.meta.description ? <span className="text-ink-muted"> — {post.meta.description}</span> : null}
           </SystemLine>
         ) : null}
         {post.kind === "mission_completed" ? (

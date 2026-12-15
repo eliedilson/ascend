@@ -407,3 +407,20 @@ export async function proofFileUrl(proofId: string): Promise<ActionResult<{ url:
   if (error || !data) return { ok: false, error: "The file could not be opened. Try again." };
   return { ok: true, url: data.signedUrl };
 }
+
+/** Grades a book quiz. Four of five correct creates the proof; the answer key is revealed only after grading. */
+export async function submitQuiz(
+  userChallengeId: string,
+  attemptId: string,
+  answers: number[],
+): Promise<ActionResult<{ score: number; passed: boolean; answers: number[] }>> {
+  if (!uuid.safeParse(attemptId).success || !z.array(z.number().int().min(0).max(3)).length(5).safeParse(answers).success) {
+    return { ok: false, error: "Answer all five questions." };
+  }
+  const { supabase, user } = await session();
+  if (!user) return EXPIRED;
+  const { data, error } = await supabase.rpc("submit_quiz", { p_attempt: attemptId, p_answers: answers });
+  if (error || !data) return { ok: false, error: error ? dbMessage(error, "The quiz could not be graded. Try again.") : "The quiz could not be graded. Try again." };
+  refresh(userChallengeId);
+  return { ok: true, ...(data as { score: number; passed: boolean; answers: number[] }) };
+}

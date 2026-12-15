@@ -1,0 +1,258 @@
+"use client";
+
+import { Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PillarIcon } from "@/components/pillar";
+import { Button } from "@/components/ui/button";
+import { Card, EmptyState } from "@/components/ui/card";
+import { Notice } from "@/components/ui/field";
+import type { MonthlyNarrative, Report, WeeklyNarrative } from "@/lib/coach";
+import { formatDate } from "@/lib/dates";
+import { PILLARS, PILLAR_META } from "@/lib/pillars";
+
+const OPTIONS = [
+  { kind: "weekly", period: "previous", label: "Last week" },
+  { kind: "weekly", period: "current", label: "This week so far" },
+  { kind: "monthly", period: "previous", label: "Last month" },
+  { kind: "monthly", period: "current", label: "This month so far" },
+] as const;
+
+export function Reports({ reports }: { reports: Report[] }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(reports[0]?.id ?? null);
+
+  async function build(kind: string, period: string) {
+    setBusy(`${kind}-${period}`);
+    setError(null);
+    try {
+      const response = await fetch("/api/coach/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, period }) });
+      const data = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
+      if (!response.ok || !data?.id) setError(data?.error ?? "The report could not be built. Try again.");
+      else {
+        setOpen(data.id);
+        router.refresh();
+      }
+    } catch {
+      setError("The report could not be built. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="max-w-3xl">
+      <Card>
+        <p className="eyebrow">Build a report</p>
+        <p className="mt-1.5 text-sm text-ink-muted">The numbers come straight from your records. Building one again refreshes it.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {OPTIONS.map((o) => (
+            <Button key={o.label} variant="secondary" size="sm" disabled={busy !== null} onClick={() => build(o.kind, o.period)}>
+              {busy === `${o.kind}-${o.period}` ? "Building…" : o.label}
+            </Button>
+          ))}
+        </div>
+        {error ? (
+          <div className="mt-4">
+            <Notice>{error}</Notice>
+          </div>
+        ) : null}
+      </Card>
+
+      {reports.length ? (
+        <ul className="mt-4 space-y-3">
+          {reports.map((r) => (
+            <li key={r.id}>
+              <ReportCard report={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-4">
+          <EmptyState title="No reports yet" body="Build your first one above. Weekly reports end with three priorities; monthly reports look at every pillar." />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReportCard({ report: r, open, onToggle }: { report: Report; open: boolean; onToggle: () => void }) {
+  const s = r.stats;
+  const title = r.kind === "weekly" ? `Week of ${formatDate(r.period_start)}` : new Date(`${r.period_start}T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  const gained = PILLARS.filter((p) => s.pillar_gains[p] > 0);
+  return (
+    <article className="rounded-[14px] border border-line bg-surface" data-report={r.kind}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left sm:px-6">
+        <span>
+          <span className="eyebrow block">{r.kind === "weekly" ? "Weekly report" : "Monthly report"}</span>
+          <span className="mt-1 block font-semibold tracking-tight text-ink">{title}</span>
+        </span>
+        <span className="shrink-0 text-sm tabular-nums text-ink-muted">
+          {s.completed.length} verified · {s.xp.toLocaleString("en")} XP
+        </span>
+      </button>
+      {open ? (
+        <div className="border-t border-line px-5 pb-6 pt-5 sm:px-6">
+          {r.source === "library" ? (
+            <div className="mb-4">
+              <Notice tone="info">ASCEND AI is unavailable right now, so the commentary was written from your numbers by ASCEND’s built-in rules. Rebuild it any time.</Notice>
+            </div>
+          ) : null}
+          <p className="leading-relaxed text-ink">{r.narrative.summary}</p>
+
+          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <Stat label="Verified" value={String(s.completed.length)} />
+            <Stat label="Missed" value={String(s.failed.length)} />
+            <Stat label="XP earned" value={s.xp.toLocaleString("en")} />
+            <Stat label="Streak" value={`${s.streak_weeks} wk`} />
+          </dl>
+
+          {s.completed.length || s.failed.length ? (
+            <Section title="Challenges">
+              <ul className="space-y-1.5 text-sm">
+                {s.completed.map((c, i) => (
+                  <li key={`c${i}`} className="flex justify-between gap-3">
+                    <span className="text-ink">{c.title}</span>
+                    <span className="shrink-0 font-mono tabular-nums text-success">+{c.xp} XP</span>
+                  </li>
+                ))}
+                {s.failed.map((f, i) => (
+                  <li key={`f${i}`} className="flex justify-between gap-3">
+                    <span className="text-ink-muted">{f.title}</span>
+                    <span className="shrink-0 text-ink-faint">missed</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          <Section title="Pillar changes">
+            {gained.length ? (
+              <ul className="flex flex-wrap gap-2 text-sm">
+                {gained.map((p) => (
+                  <li key={p} className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1" style={{ color: PILLAR_META[p].color }}>
+                    <PillarIcon pillar={p} size={14} />
+                    <span className="text-ink">{PILLAR_META[p].label}</span>
+                    <span className="font-mono tabular-nums">+{s.pillar_gains[p]}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-muted">No pillar score changed in this period.</p>
+            )}
+          </Section>
+
+          {r.kind === "weekly" ? <Weekly n={r.narrative as WeeklyNarrative} /> : <Monthly n={r.narrative as MonthlyNarrative} />}
+          <p className="mt-5 text-xs text-ink-faint">
+            Covers {formatDate(r.period_start)} to {formatDate(r.period_end)} · built {formatDate(r.created_at.slice(0, 10))}
+          </p>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function Weekly({ n }: { n: WeeklyNarrative }) {
+  return (
+    <>
+      {n.patterns.length ? (
+        <Section title="Patterns">
+          <List items={n.patterns} />
+        </Section>
+      ) : null}
+      <Section title="Three priorities for next week">
+        <ol className="space-y-2 text-sm text-ink">
+          {n.priorities.map((p, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-soft font-mono text-xs text-primary">{i + 1}</span>
+              <span>{p}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </>
+  );
+}
+
+function Monthly({ n }: { n: MonthlyNarrative }) {
+  return (
+    <>
+      <Section title="Pillar by pillar">
+        <ul className="space-y-2 text-sm">
+          {n.pillars.map((p) => (
+            <li key={p.pillar} className="flex gap-2.5">
+              <span className="mt-0.5 shrink-0" style={{ color: PILLAR_META[p.pillar].color }}>
+                <PillarIcon pillar={p.pillar} size={15} />
+              </span>
+              <span className="text-ink-muted">
+                <span className="font-medium text-ink">{PILLAR_META[p.pillar].label}:</span> {p.note}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {n.financial ? (
+        <Section
+          title="Financial progress"
+          tag={
+            <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-normal text-ink-faint">
+              <Lock size={11} aria-hidden /> Only you
+            </span>
+          }
+        >
+          <p className="text-sm text-ink-muted">{n.financial}</p>
+        </Section>
+      ) : null}
+      <Section title="Books and learning">
+        <p className="text-sm text-ink-muted">{n.learning}</p>
+      </Section>
+      <Section title="Consistency">
+        <p className="text-sm text-ink-muted">{n.consistency}</p>
+      </Section>
+      {n.reconsider.length ? (
+        <Section title="Challenges to reconsider">
+          <List items={n.reconsider} />
+        </Section>
+      ) : null}
+      <Section title="Next month’s roadmap">
+        <List items={n.roadmap} />
+      </Section>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[10px] border border-line bg-surface-2/50 px-3 py-2.5">
+      <dt className="text-xs text-ink-faint">{label}</dt>
+      <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{value}</dd>
+    </div>
+  );
+}
+
+function Section({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mt-5">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-medium text-ink">
+        {title}
+        {tag}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function List({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm text-ink-muted">
+      {items.map((s, i) => (
+        <li key={i} className="flex gap-2">
+          <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ink-faint" />
+          {s}
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -1,0 +1,138 @@
+import { z } from "zod";
+import { PILLARS, type Pillar } from "./pillars";
+
+// ───────────────────────────── Notifications ─────────────────────────────
+export const NOTIFICATION_TYPES = [
+  "deadline",
+  "streak_risk",
+  "verification_request",
+  "verification_result",
+  "partner",
+  "ai_suggestion",
+  "squad_activity",
+  "report_ready",
+  "achievement",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: string; emailDefault: boolean }> = {
+  deadline: { label: "Deadline reminders", hint: "Three days before, one day before and on the day.", emailDefault: true },
+  streak_risk: { label: "Streak at risk", hint: "When the week is nearly over and nothing is verified yet.", emailDefault: true },
+  verification_request: { label: "Verification requests", hint: "A squad mate asks you to verify their challenge.", emailDefault: true },
+  verification_result: { label: "Verification results", hint: "Your squad verified your challenge or sent it back.", emailDefault: false },
+  partner: { label: "Accountability partner", hint: "Partner requests, a missed check-in or a missed deadline.", emailDefault: true },
+  ai_suggestion: { label: "New AI suggestions", hint: "Next steps after you finish a challenge.", emailDefault: false },
+  squad_activity: { label: "Squad activity", hint: "New posts, comments on your posts and new missions.", emailDefault: false },
+  report_ready: { label: "Reports ready", hint: "Your weekly and monthly reports.", emailDefault: true },
+  achievement: { label: "Badges and level-ups", hint: "When you earn a badge or reach a new level.", emailDefault: false },
+};
+
+export type Notification = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export const prefsSchema = z
+  .array(z.object({ type: z.enum(NOTIFICATION_TYPES), in_app: z.boolean(), email: z.boolean() }))
+  .max(NOTIFICATION_TYPES.length);
+export type NotificationPref = z.infer<typeof prefsSchema>[number];
+
+// ───────────────────────────── Badges ─────────────────────────────
+export type Badge = { id: string; name: string; description: string; icon: string; pillar: Pillar | null; earned_at: string | null };
+export type Celebration = { badges: Badge[]; level: { level: number; title: string } | null; inSquad: boolean };
+
+// ───────────────────────────── Reports ─────────────────────────────
+const pillarNumbers = z.object(Object.fromEntries(PILLARS.map((p) => [p, z.number()])) as Record<Pillar, z.ZodNumber>);
+
+/** The facts of a report. Always computed from the database, never written by the AI. */
+export const reportStatsSchema = z.object({
+  completed: z.array(z.object({ title: z.string(), pillars: z.array(z.enum(PILLARS)), xp: z.number(), level: z.string() })),
+  failed: z.array(z.object({ title: z.string(), pillars: z.array(z.enum(PILLARS)), note: z.string().nullable() })),
+  xp: z.number(),
+  pillar_gains: pillarNumbers,
+  pillar_scores: pillarNumbers,
+  streak_weeks: z.number(),
+  active_days: z.number(),
+  days: z.number(),
+  logs: z.number(),
+  books: z.array(z.string()),
+  // Monthly only; private to the owner.
+  money: z
+    .object({ wealth_completed: z.number(), dreams: z.array(z.object({ title: z.string(), saved: z.number(), cost: z.number().nullable(), currency: z.string() })) })
+    .nullable(),
+  overdue: z.array(z.string()),
+});
+export type ReportStats = z.infer<typeof reportStatsSchema>;
+
+const text = z.string().trim().min(1).max(700);
+export const weeklyNarrativeSchema = z.object({
+  summary: z.string().trim().min(1).max(1500),
+  patterns: z.array(text).max(5),
+  priorities: z.array(text).length(3),
+});
+export const monthlyNarrativeSchema = z.object({
+  summary: z.string().trim().min(1).max(1500),
+  pillars: z.array(z.object({ pillar: z.enum(PILLARS), note: text })).max(6),
+  financial: z.string().trim().max(1000),
+  learning: z.string().trim().max(1000),
+  consistency: z.string().trim().max(1000),
+  reconsider: z.array(text).max(5),
+  roadmap: z.array(text).min(1).max(5),
+});
+export type WeeklyNarrative = z.infer<typeof weeklyNarrativeSchema>;
+export type MonthlyNarrative = z.infer<typeof monthlyNarrativeSchema>;
+
+export type Report = {
+  id: string;
+  kind: "weekly" | "monthly";
+  period_start: string;
+  period_end: string;
+  stats: ReportStats;
+  narrative: WeeklyNarrative | MonthlyNarrative;
+  source: "ai" | "library";
+  created_at: string;
+};
+
+/** Monday of the week containing the date, in UTC. */
+export function weekStart(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+export function monthStart(iso: string): string {
+  return `${iso.slice(0, 7)}-01`;
+}
+export function shiftDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+export function shiftMonths(iso: string, months: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+/** Last day of the period that starts on `start`. */
+export function periodEnd(kind: "weekly" | "monthly", start: string): string {
+  return kind === "weekly" ? shiftDays(start, 6) : shiftDays(shiftMonths(start, 1), -1);
+}
+
+// ───────────────────────────── Coach chat ─────────────────────────────
+export type CoachMessage = { id: string; role: "user" | "assistant"; content: string; source: "user" | "ai" | "library"; created_at: string };
+export type Conversation = { id: string; title: string; updated_at: string };
+
+export const STARTER_QUESTIONS = [
+  "What should I focus on this week?",
+  "Am I making progress toward my financial goals?",
+  "How can I turn my business idea into a real business?",
+  "Which books should I read next?",
+  "What keeps getting in my way?",
+];
+
+// ───────────────────────────── Quiz ─────────────────────────────
+export type QuizQuestion = { question: string; options: string[] };

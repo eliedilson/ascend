@@ -1,0 +1,77 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { NOTIFICATION_META, type NotificationPref } from "@/lib/coach";
+import { saveNotificationPrefs } from "../notifications/actions";
+
+export function NotificationSettings({ initial }: { initial: NotificationPref[] }) {
+  const [prefs, setPrefs] = useState(initial);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+
+  const toggle = (type: NotificationPref["type"], key: "in_app" | "email") => {
+    setMessage(null);
+    setPrefs((list) => list.map((p) => (p.type === type ? { ...p, [key]: !p[key] } : p)));
+  };
+
+  return (
+    <div>
+      <div role="table" aria-label="Notification settings" className="text-sm">
+        <div role="row" className="flex items-center gap-3 border-b border-line pb-2 text-xs uppercase tracking-wide text-ink-faint">
+          <span role="columnheader" className="flex-1">
+            Notify me about
+          </span>
+          <span role="columnheader" className="w-14 text-center">
+            In app
+          </span>
+          <span role="columnheader" className="w-14 text-center">
+            Email
+          </span>
+        </div>
+        {prefs.map((p) => {
+          const meta = NOTIFICATION_META[p.type];
+          return (
+            <div role="row" key={p.type} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+              <div role="cell" className="min-w-0 flex-1">
+                <p className="font-medium text-ink">{meta.label}</p>
+                <p className="text-ink-faint">{meta.hint}</p>
+              </div>
+              {(["in_app", "email"] as const).map((key) => (
+                <div role="cell" key={key} className="grid w-14 place-items-center">
+                  <input
+                    type="checkbox"
+                    checked={p[key]}
+                    onChange={() => toggle(p.type, key)}
+                    aria-label={`${meta.label}: ${key === "in_app" ? "in app" : "email"}`}
+                    className="h-5 w-5 cursor-pointer accent-[var(--primary)]"
+                  />
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const result = await saveNotificationPrefs(prefs);
+              setMessage(result.ok ? { ok: true, text: "Saved." } : { ok: false, text: result.error });
+            })
+          }
+        >
+          {pending ? "Saving…" : "Save notification settings"}
+        </Button>
+        {message ? (
+          <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>
+            {message.text}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}

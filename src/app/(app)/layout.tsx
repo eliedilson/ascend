@@ -2,14 +2,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomTabs, SidebarNav } from "@/components/app-nav";
 import { Avatar } from "@/components/avatar";
+import { Celebration } from "@/components/celebration";
 import { Logo } from "@/components/logo";
+import { NotificationBell } from "@/components/notification-bell";
+import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await getSession();
   if (!profile.onboarding_completed_at) redirect("/onboarding");
 
-  const levels = await getLevels();
+  const [levels, unread, celebration] = await Promise.all([getLevels(), refreshNotifications(), getCelebration()]);
   const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
   const name = profile.display_name || profile.username;
 
@@ -26,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-8 flex-1">
           <SidebarNav />
         </div>
+        <NotificationBell unread={unread} wide />
         <Link href="/profile" className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors hover:bg-surface-2">
           <Avatar url={profile.avatar_url} name={name} />
           <span className="min-w-0">
@@ -41,15 +45,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard" aria-label="ASCEND — Mission Control">
           <Logo />
         </Link>
-        <Link href="/profile" aria-label="Profile and settings">
-          <Avatar url={profile.avatar_url} name={name} size={32} />
-        </Link>
+        <div className="flex items-center gap-2">
+          <NotificationBell unread={unread} />
+          <Link href="/profile" aria-label="Profile and settings">
+            <Avatar url={profile.avatar_url} name={name} size={32} />
+          </Link>
+        </div>
       </header>
 
       <main id="main" className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
         {children}
       </main>
       <BottomTabs />
+      {celebration ? <Celebration key={`${celebration.level?.level ?? 0}-${celebration.badges.map((b) => b.id).join(",")}`} data={celebration} /> : null}
     </div>
   );
 }

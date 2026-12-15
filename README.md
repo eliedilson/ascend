@@ -15,7 +15,7 @@ A community platform where friends turn dreams into structured challenges across
 | 2 — Challenge Engine | Create/edit, template library, progress logging, deadlines, proof upload, self + proof verification, XP with streak bonus, levels with the balance rule, AI suggestions and chained missions | **Built** |
 | 3 — Community | Squads with invite links, feed with comments and respect, live chat, peer verification, accountability partners with daily check-ins, squad missions, leaderboard, reports, blocks and admin controls | **Built** |
 | 4 — Dream Builder | Dreams, AI roadmaps, milestones linked to challenges, vision images | **Built** |
-| 5 — ASCEND AI Coach | Chat, reports, achievements, notifications | Not started |
+| 5 — ASCEND AI Coach | Coach chat, weekly and monthly reports, badges and celebrations, notifications, AI book quiz | **Built** |
 
 ## Setup
 
@@ -112,12 +112,36 @@ npm run dev
 Roadmaps come from `src/lib/ai/dreams.ts`. The prompt forbids suggesting loans or any debt for a
 lifestyle purchase, and everything the model returns is clamped and validated before it is stored.
 
+### Coach, badges and notifications
+
+- **Coach chat** (`/coach`) answers from the person's real data. Reports take their numbers from
+  the database (`computeReportStats`); the AI only writes the commentary.
+- **Badges** are awarded by `evaluate_badges` in the database whenever verified work, pillar
+  scores, dream progress or check-ins change. Nobody can grant one to themselves. Some badges
+  (first revenue, budget, sleep, gratitude, service, workouts) are recognised from the wording and
+  unit of the verified challenge, so they match the library templates and similarly named challenges.
+- **Celebrations** show once per new badge or level; sharing a badge with the squad is opt-in.
+- **Notifications** are written only by the database. Event notifications come from triggers;
+  calendar ones (deadlines at 3 days / 1 day / day-of, streak at risk, partner missed a check-in
+  or deadline, reports ready) are generated whenever the person opens the app, and for everyone
+  by the scheduled job. Each type has its own in-app and email switch in Profile & Settings.
+- **AI book quiz**: five questions, four correct answers create the proof. The answer key is
+  written with the service role and is never readable by the browser.
+
+#### Scheduled job and email (optional)
+
+`GET /api/cron/notifications` with `Authorization: Bearer $CRON_SECRET` creates everyone's due
+reminders and sends pending emails through Resend. `vercel.json` schedules it daily on Vercel;
+elsewhere, call it from any scheduler. It needs `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`;
+emails also need `RESEND_API_KEY` and `EMAIL_FROM`. Without any of this, in-app notifications
+still work.
+
 ### The app never depends on the AI provider
 
 If the AI provider is unconfigured, unreachable or out of credit, onboarding plans, challenge
-suggestions, smaller versions and dream roadmaps are built from the person's answers, their results and the
+suggestions, smaller versions, dream roadmaps, coach replies and report commentary are built from the person's answers, their results and the
 challenge library (`src/lib/ai/fallback.ts`), and the screen says so. Only turning a free-text goal
-into a chained mission needs the AI.
+into a chained mission and the book quiz need the AI.
 
 ## Local database without the Supabase images
 
