@@ -17,6 +17,7 @@ A community platform where friends turn dreams into structured challenges across
 | 4 — Dream Builder | Dreams, AI roadmaps, milestones linked to challenges, vision images | **Built** |
 | 5 — ASCEND AI Coach | Coach chat, weekly and monthly reports, badges and celebrations, notifications, AI book quiz | **Built** |
 | Spec gaps | Duels, squad-published templates, profile frames and special missions by level, reporting of comments / messages / members / templates, tag-based badge rules, no-AI versions of the book quiz and goal-to-mission | **Built** |
+| Admin dashboard | Platform overview, user search and suspension, reports from every squad, library curation, squad activity, announcements, server checks and an audit log | **Built** |
 
 ## Setup
 
@@ -166,6 +167,32 @@ states that answers were checked for being written, not for being correct.
 - **Reports**: posts, comments, chat messages, members and squad templates can be reported.
   `report_content` checks the target, keeps a copy of what was reported and notifies the admins;
   an admin removes the content or dismisses the report, and cannot dismiss one about themselves.
+
+### Admin dashboard
+
+`/admin` is for platform admins, who are separate from squad admins. Everyone else gets "not found".
+The first admin is granted once, by hand, in the Supabase SQL editor (use the email you sign in with):
+
+```sql
+insert into public.platform_admins (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+After that, admins can give or remove admin access from a person's page under **Users**.
+
+- **Overview**: counts and 30-day trends. Admins never see money amounts, proofs, dreams, chat or
+  coach conversations; every admin screen reads through database functions that return counts,
+  account details and the short excerpt a reporter flagged.
+- **Users**: search by name, username or email; suspend with a reason or lift a suspension.
+  A suspended person stays signed in only to be shown the reason at `/suspended`. The API refuses
+  every other request from them (`check_request`, installed as PostgREST's pre-request check),
+  and restrictive row-level policies lock every table and storage as a second layer.
+- **Reports**: open reports from all squads, flagged when no squad admin is able to close them
+  or when they have waited more than three days.
+- **Library**: create, edit, retire and restore ASCEND templates; remove templates members published.
+  Copies people already made are never changed.
+- **System**: which server settings are present (never their values), a one-request AI check,
+  announcements to everyone (three a day at most) and the log of every admin action.
 
 ## Local database without the Supabase images
 

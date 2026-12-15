@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Bell, Bot, CalendarClock, FileText, Flame, Handshake, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { Award, Bell, Megaphone, Bot, CalendarClock, FileText, Flame, Handshake, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   squad_activity: Users,
   report_ready: FileText,
   achievement: Award,
+  announcement: Megaphone,
 };
 
 function when(iso: string): string {

@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   "squad_activity",
   "report_ready",
   "achievement",
+  "announcement",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -25,6 +26,7 @@ export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: 
   squad_activity: { label: "Squad activity", hint: "New posts, comments on your posts and new missions.", emailDefault: false },
   report_ready: { label: "Reports ready", hint: "Your weekly and monthly reports.", emailDefault: true },
   achievement: { label: "Badges and level-ups", hint: "When you earn a badge or reach a new level.", emailDefault: false },
+  announcement: { label: "ASCEND announcements", hint: "Occasional news from the ASCEND team.", emailDefault: false },
 };
 
 export type Notification = {

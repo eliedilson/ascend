@@ -23,6 +23,8 @@ export type Profile = {
   level: number;
   frame: number;
   onboarding_completed_at: string | null;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   created_at: string;
 };
 
@@ -100,6 +102,8 @@ export const getSession = cache(async () => {
   if (error || !profile) {
     throw new Error("Your profile could not be loaded.");
   }
+  // A suspended account keeps its session only long enough to be told why.
+  if (profile.suspended_at) redirect("/suspended");
   return { supabase, user, profile };
 });
 

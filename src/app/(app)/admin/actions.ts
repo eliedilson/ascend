@@ -1,0 +1,144 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ask } from "@/lib/ai/starter-plan";
+import { aiProvider, describeAiError } from "@/lib/ai/client";
+import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
+import { PILLARS } from "@/lib/pillars";
+import { CADENCES, PROOF_TYPES } from "@/lib/plan";
+import { createClient } from "@/lib/supabase/server";
+
+type Fail = { ok: false; error: string };
+export type AdminResult<T = object> = ({ ok: true } & T) | Fail;
+
+const uuid = z.uuid();
+const NOT_FOUND: Fail = { ok: false, error: "That was not found." };
+
+/** The database decides who is an admin; every function below refuses anyone else. */
+async function call<T = unknown>(fn: string, args: Record<string, unknown>, fallback: string): Promise<AdminResult<{ data: T }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) {
+    if (error.code === "P0001") {
+      const text = error.message.trim();
+      return { ok: false, error: text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith(".") ? "" : ".") };
+    }
+    if (error.code === "42501") return { ok: false, error: "Only ASCEND admins can do that." };
+    return { ok: false, error: fallback };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: data as T };
+}
+const done = (r: AdminResult<{ data: unknown }>): AdminResult => (r.ok ? { ok: true } : r);
+
+export async function setSuspended(userId: string, suspend: boolean, reason: string): Promise<AdminResult> {
+  if (!uuid.safeParse(userId).success) return NOT_FOUND;
+  const text = z.string().trim().max(300).safeParse(reason);
+  if (!text.success) return { ok: false, error: "Keep the reason under 300 characters." };
+  return done(await call("admin_set_suspended", { p_user: userId, p_suspend: suspend, p_reason: text.data }, "The account could not be updated. Try again."));
+}
+
+export async function setAdmin(userId: string, grant: boolean): Promise<AdminResult> {
+  if (!uuid.safeParse(userId).success) return NOT_FOUND;
+  return done(await call("admin_set_admin", { p_user: userId, p_grant: grant }, "Admin access could not be changed. Try again."));
+}
+
+export async function resolveReport(id: string, remove: boolean): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("admin_resolve_report", { p_report: id, p_remove: remove }, "The report could not be closed. Try again.");
+  if (result.ok) revalidatePath("/squad");
+  return done(result);
+}
+
+const templateInput = z
+  .object({
+    id: z.uuid().nullable(),
+    title: z.string().trim().min(3, "Give the template a title of at least 3 characters.").max(120),
+    description: z.string().trim().max(2000),
+    pillars: z.array(z.enum(PILLARS)).min(1, "Pick at least one pillar.").max(3, "Pick at most three pillars."),
+    difficulty: z.number().int().min(1).max(5),
+    cadence: z.enum(CADENCES),
+    target_value: z.number().positive("The target must be greater than zero.").max(1_000_000_000),
+    unit: z.string().trim().min(1, "Add a unit, e.g. workouts.").max(40),
+    duration_days: z.number().int().min(1, "Give it at least one day.").max(3650),
+    proof_type: z.enum(PROOF_TYPES),
+    verification_level: z.enum(["self", "proof", "peer"]),
+    min_level: z.number().int().min(1).max(10),
+    tag: z.enum(["auto", ...CHALLENGE_TAGS, "none"]),
+  })
+  .refine((t) => t.verification_level !== "self" || t.difficulty <= 2, { message: "Self-verification is only available up to difficulty 2." });
+
+export async function saveTemplate(input: unknown): Promise<AdminResult> {
+  const parsed = templateInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const t = parsed.data;
+  const result = await call(
+    "admin_save_template",
+    {
+      p_id: t.id,
+      p_title: t.title,
+      p_description: t.description,
+      p_pillars: t.pillars,
+      p_difficulty: t.difficulty,
+      p_cadence: t.cadence,
+      p_target: t.target_value,
+      p_unit: t.unit,
+      p_days: t.duration_days,
+      p_proof: t.proof_type,
+      p_verification: t.verification_level,
+      p_min_level: t.min_level,
+      p_tag: t.tag === "auto" ? null : t.tag,
+    },
+    "The template could not be saved. Try again.",
+  );
+  if (result.ok) revalidatePath("/challenges");
+  return done(result);
+}
+
+export async function retireTemplate(id: string, retire: boolean): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("admin_retire_template", { p_id: id, p_retire: retire }, "The template could not be updated. Try again.");
+  if (result.ok) revalidatePath("/challenges");
+  return done(result);
+}
+
+export async function removeTemplate(id: string): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("admin_remove_template", { p_id: id }, "The template could not be removed. Try again.");
+  if (result.ok) revalidatePath("/challenges");
+  return done(result);
+}
+
+const announcement = z.object({
+  title: z.string().trim().min(3, "Give the announcement a title of at least 3 characters.").max(120),
+  body: z.string().trim().min(10, "Write a message of at least 10 characters.").max(500),
+  link: z.string().trim().max(200),
+});
+
+export async function announce(input: unknown): Promise<AdminResult<{ sent: number }>> {
+  const parsed = announcement.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const result = await call<number>("admin_announce", { p_title: parsed.data.title, p_body: parsed.data.body, p_link: parsed.data.link || null }, "The announcement could not be sent. Try again.");
+  return result.ok ? { ok: true, sent: Number(result.data) } : result;
+}
+
+/** Sends one tiny request to the AI provider so an admin can see whether it answers. */
+export async function testAi(): Promise<AdminResult<{ provider: string; ms: number }>> {
+  const supabase = await createClient();
+  const { data: isAdmin } = await supabase.rpc("is_platform_admin");
+  if (isAdmin !== true) return { ok: false, error: "Only ASCEND admins can do that." };
+  const started = Date.now();
+  try {
+    const provider = aiProvider();
+    await ask(z.object({ ok: z.boolean() }), "Reply with ok set to true.", "You are a health check. Answer exactly as asked.");
+    return { ok: true, provider, ms: Date.now() - started };
+  } catch (error) {
+    const { status, message } = describeAiError(error);
+    return { ok: false, error: status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message };
+  }
+}

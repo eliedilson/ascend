@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Compass, LayoutDashboard, Mountain, Target, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Bot, Compass, LayoutDashboard, Mountain, Shield, Target, UserRound, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -17,11 +17,13 @@ const ITEMS: Item[] = [
   { href: "/profile", label: "Profile & Settings", short: "Profile", icon: UserRound, mobile: false },
 ];
 
-export function SidebarNav() {
+const ADMIN: Item = { href: "/admin", label: "Admin", short: "Admin", icon: Shield, mobile: false };
+
+export function SidebarNav({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {ITEMS.map(({ href, label, icon: Icon }) => {
+      {(admin ? [...ITEMS, ADMIN] : ITEMS).map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link

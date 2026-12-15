@@ -1,3 +1,4 @@
+import { Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomTabs, SidebarNav } from "@/components/app-nav";
@@ -9,10 +10,16 @@ import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile } = await getSession();
+  const { profile, supabase } = await getSession();
   if (!profile.onboarding_completed_at) redirect("/onboarding");
 
-  const [levels, unread, celebration] = await Promise.all([getLevels(), refreshNotifications(), getCelebration()]);
+  const [levels, unread, celebration, { data: isAdmin }] = await Promise.all([
+    getLevels(),
+    refreshNotifications(),
+    getCelebration(),
+    supabase.rpc("is_platform_admin"),
+  ]);
+  const admin = isAdmin === true;
   const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
   const name = profile.display_name || profile.username;
 
@@ -27,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo />
         </Link>
         <div className="mt-8 flex-1">
-          <SidebarNav />
+          <SidebarNav admin={admin} />
         </div>
         <NotificationBell unread={unread} wide />
         <Link href="/profile" className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors hover:bg-surface-2">
@@ -46,6 +53,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
+          {admin ? (
+            <Link href="/admin" aria-label="Admin" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+              <Shield size={18} aria-hidden />
+            </Link>
+          ) : null}
           <NotificationBell unread={unread} />
           <Link href="/profile" aria-label="Profile and settings">
             <Avatar url={profile.avatar_url} name={name} size={32} frame={profile.frame} />
