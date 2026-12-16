@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { setTemplateScope } from "@/app/(app)/community/actions";
 import { publishTemplate, unpublishTemplate } from "../actions";
 
 /** Lets the owner share this challenge as a template in their squad's library, and take it down again. */
-export function PublishControl({ id, published }: { id: string; published: { id: string; uses: number } | null }) {
+export function PublishControl({ id, published }: { id: string; published: { id: string; uses: number; share_scope: "squad" | "public" } | null }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
@@ -20,11 +21,16 @@ export function PublishControl({ id, published }: { id: string; published: { id:
       {published ? (
         <>
           <p className="text-sm text-ink-muted">
-            Published in your squad’s library · used by {published.uses} {published.uses === 1 ? "person" : "people"}. Taking it down doesn’t affect anyone who already started it.
+            {published.share_scope === "public" ? "Shared with every ASCEND member and your squad" : "Published in your squad’s library"} · used by {published.uses} {published.uses === 1 ? "person" : "people"}. Taking it down doesn’t affect anyone who already started it.
           </p>
-          <Button variant="ghost" size="sm" className="mt-3" disabled={pending} onClick={() => run(() => unpublishTemplate(published.id, id))}>
-            {pending ? "Removing…" : "Take it down"}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => setTemplateScope(published.id, published.share_scope === "public" ? "squad" : "public"))}>
+              {published.share_scope === "public" ? "Share with my squad only" : "Share with everyone"}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => unpublishTemplate(published.id, id))}>
+              Take it down
+            </Button>
+          </div>
         </>
       ) : (
         <>

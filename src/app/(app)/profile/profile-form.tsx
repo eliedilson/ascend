@@ -136,11 +136,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               <option value="public">Public</option>
             </Select>
           </Field>
-          <Field label="Profile" htmlFor="profile_visibility" hint="Your squad always sees your name, photo, level and frame.">
+          <Field label="Profile" htmlFor="profile_visibility" hint="Your squad always sees your name, photo, level and frame. Public puts you in the Community: other ASCEND members see your level, badges, pillar scores and mission statement — never money.">
             <Select id="profile_visibility" name="profile_visibility" defaultValue={v("profile_visibility")}>
               <option value="private">Private — only me</option>
               <option value="squad">My squad</option>
-              <option value="public">Public</option>
+              <option value="public">Public — every ASCEND member</option>
             </Select>
           </Field>
         </div>

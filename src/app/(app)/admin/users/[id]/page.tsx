@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Avatar } from "@/components/avatar";
 import { Card, CardHeader } from "@/components/ui/card";
-import { ACTION_LABELS, getUser, shortDate } from "@/lib/admin-data";
+import { ACTION_LABELS, getCommunityState, getUser, shortDate } from "@/lib/admin-data";
+import { CommunityControl } from "./community-control";
 import { UserControls } from "./user-controls";
 
 export default async function AdminUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const u = await getUser(id);
+  const [u, community] = await Promise.all([getUser(id), getCommunityState(id)]);
   if (!u) notFound();
   const name = u.display_name || u.username;
   const c = (k: string) => u.challenges[k] ?? 0;
@@ -63,6 +64,12 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         <Card>
           <CardHeader title="Actions" />
           <UserControls id={u.id} name={name} suspended={Boolean(u.suspended_at)} reason={u.suspended_reason} isAdmin={u.is_admin} isSelf={u.is_self} onboarded={u.onboarded} />
+          {community ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <p className="eyebrow mb-2">Community</p>
+              <CommunityControl id={u.id} name={name} state={community} isSelf={u.is_self} />
+            </div>
+          ) : null}
         </Card>
       </div>
 

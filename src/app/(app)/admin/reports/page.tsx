@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { getReports, shortDate } from "@/lib/admin-data";
 import { ReportActions } from "./report-actions";
 
-const TYPE_LABELS = { post: "Post", comment: "Comment", message: "Chat message", member: "Member", template: "Template" } as const;
+const TYPE_LABELS = { post: "Post", comment: "Comment", message: "Chat message", member: "Member", template: "Template", community_post: "Community post", profile: "Public profile" } as const;
 
 export default async function AdminReportsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const status = (await searchParams).status === "resolved" ? "resolved" : "open";
@@ -42,7 +42,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-full bg-surface-3 px-2 py-0.5 font-medium text-ink">{TYPE_LABELS[r.target_type]}</span>
                 {r.status === "open" && r.needs_platform ? (
-                  <span className="rounded-full bg-danger-soft px-2 py-0.5 font-medium text-danger">Needs you: no squad admin can close it</span>
+                  <span className="rounded-full bg-danger-soft px-2 py-0.5 font-medium text-danger">{r.squad === "Community" ? "Needs you: public content" : "Needs you: no squad admin can close it"}</span>
                 ) : null}
                 {r.status === "open" && r.stale ? <span className="rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning">Waiting over 3 days</span> : null}
                 {r.status === "resolved" ? (
@@ -67,7 +67,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                   </>
                 ) : null}
               </p>
-              {r.status === "open" ? <ReportActions id={r.id} canRemove={r.target_type !== "member"} /> : null}
+              {r.status === "open" ? <ReportActions id={r.id} canRemove={r.target_type !== "member" && r.target_type !== "profile"} /> : null}
             </li>
           ))}
         </ul>

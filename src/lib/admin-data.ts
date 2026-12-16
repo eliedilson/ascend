@@ -86,7 +86,7 @@ export const getUser = (id: string) => load<AdminUser | null>("admin_user", { p_
 
 export type AdminReport = {
   id: string;
-  target_type: "post" | "comment" | "message" | "member" | "template";
+  target_type: "post" | "comment" | "message" | "member" | "template" | "community_post" | "profile";
   reason: string;
   excerpt: string | null;
   status: "open" | "resolved";
@@ -149,9 +149,14 @@ export const ACTION_LABELS: Record<string, string> = {
   template_restored: "Restored a template",
   template_removed: "Removed a member's template",
   announcement: "Sent an announcement",
+  community_hide: "Removed a profile from the community",
+  community_unhide: "Restored a profile to the community",
 };
 
 export function shortDate(iso: string | null): string {
   if (!iso) return "never";
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+export type CommunityState = { visibility: "private" | "squad" | "public"; hidden_at: string | null; hidden_reason: string | null; posts: number; followers: number };
+export const getCommunityState = (userId: string) => load<CommunityState | null>("admin_community_state", { p_user: userId });

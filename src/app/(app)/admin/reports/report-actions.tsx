@@ -44,7 +44,7 @@ export function ReportActions({ id, canRemove }: { id: string; canRemove: boolea
           </Button>
         ) : null}
       </div>
-      {!canRemove ? <p className="mt-2 text-xs text-ink-faint">To act on a member, open their account and suspend it.</p> : null}
+      {!canRemove ? <p className="mt-2 text-xs text-ink-faint">To act on a person, open their account: hide them from the community, or suspend it.</p> : null}
       {error ? (
         <p className="mt-2 text-sm text-danger" role="alert">
           {error}

@@ -212,10 +212,17 @@ export type Template = {
   /** Community templates only: how many people have used it, and the challenge it was published from. */
   uses: number;
   published_from: string | null;
+  /** Community templates only: shared with the squad or with every member, and who wrote it. */
+  share_scope: "squad" | "public";
+  from_squad: boolean;
+  author_name: string | null;
+  author_username: string | null;
 };
 
-/** The library: ASCEND's templates, the special missions unlocked by level, and templates published in the squad. */
-export async function getTemplates(): Promise<{ standard: Template[]; special: Template[]; community: Template[] }> {
+type TemplateMeta = { id: string; author_id: string; uses: number; published_from: string | null; share_scope: "squad" | "public"; from_squad: boolean; author_name: string | null; author_username: string | null };
+
+/** The library: ASCEND's templates, the special missions unlocked by level, templates published in the squad, and those members shared with everyone. */
+export async function getTemplates(): Promise<{ standard: Template[]; special: Template[]; community: Template[]; shared: Template[] }> {
   const { supabase } = await getSession();
   const [{ data, error }, { data: meta }] = await Promise.all([
     supabase
@@ -226,26 +233,34 @@ export async function getTemplates(): Promise<{ standard: Template[]; special: T
     supabase.rpc("community_templates"),
   ]);
   if (error) throw new Error("The challenge library could not be loaded.");
-  const extra = new Map(((meta ?? []) as { id: string; uses: number; published_from: string | null }[]).map((m) => [m.id, m]));
-  const all = ((data ?? []) as unknown as Omit<Template, "uses" | "published_from">[]).map((t) => ({
-    ...t,
-    target_value: Number(t.target_value),
-    uses: extra.get(t.id)?.uses ?? 0,
-    published_from: extra.get(t.id)?.published_from ?? null,
-  }));
+  const extra = new Map(((meta ?? []) as TemplateMeta[]).map((m) => [m.id, m]));
+  const all = ((data ?? []) as unknown as Pick<Template, "id" | "title" | "description" | "pillars" | "difficulty" | "target_value" | "unit" | "duration_days" | "verification_level" | "xp_reward" | "min_level" | "author_id">[]).map((t): Template => {
+    const m = extra.get(t.id);
+    return {
+      ...t,
+      target_value: Number(t.target_value),
+      uses: m?.uses ?? 0,
+      published_from: m?.published_from ?? null,
+      share_scope: m?.share_scope ?? "squad",
+      from_squad: m?.from_squad ?? true,
+      author_name: m?.author_name ?? null,
+      author_username: m?.author_username ?? null,
+    };
+  });
   return {
     standard: all.filter((t) => !t.author_id && t.min_level <= 1),
     special: all.filter((t) => !t.author_id && t.min_level > 1).sort((a, b) => a.min_level - b.min_level),
-    community: all.filter((t) => t.author_id),
+    community: all.filter((t) => t.author_id && t.from_squad),
+    shared: all.filter((t) => t.author_id && !t.from_squad).sort((a, b) => b.uses - a.uses),
   };
 }
 
 /** The template published from one of the person's own challenges, if any. */
-export async function getPublishedTemplate(challengeId: string): Promise<{ id: string; uses: number } | null> {
+export async function getPublishedTemplate(challengeId: string): Promise<{ id: string; uses: number; share_scope: "squad" | "public" } | null> {
   const { supabase, user } = await getSession();
   const { data } = await supabase.rpc("community_templates");
-  const mine = ((data ?? []) as { id: string; author_id: string; published_from: string | null; uses: number }[]).find((t) => t.author_id === user.id && t.published_from === challengeId);
-  return mine ? { id: mine.id, uses: mine.uses } : null;
+  const mine = ((data ?? []) as TemplateMeta[]).find((t) => t.author_id === user.id && t.published_from === challengeId);
+  return mine ? { id: mine.id, uses: mine.uses, share_scope: mine.share_scope } : null;
 }
 
 /** Current streak in weeks, as the database computes it for the XP bonus. */

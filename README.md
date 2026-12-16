@@ -19,6 +19,7 @@ A community platform where friends turn dreams into structured challenges across
 | Spec gaps | Duels, squad-published templates, profile frames and special missions by level, reporting of comments / messages / members / templates, tag-based badge rules, no-AI versions of the book quiz and goal-to-mission | **Built** |
 | Admin dashboard | Platform overview, user search and suspension, reports from every squad, library curation, squad activity, announcements, server checks and an audit log | **Built** |
 | Integrations | Strava and Fitbit workouts, Fitbit sleep and Open Library finished books logged automatically on matching challenges; Open Library book search | **Built** |
+| Public community | Opt-in community of all members: public feed, follows, member directory, XP leaderboard, public profiles, templates shared with everyone, reports to the platform admins | **Built** |
 
 ## Setup
 
@@ -218,6 +219,30 @@ After that, admins can give or remove admin access from a person's page under **
   Copies people already made are never changed.
 - **System**: which server settings are present (never their values), a one-request AI check,
   announcements to everyone (three a day at most) and the log of every admin action.
+
+### Public community
+
+Migration `20261222000001_public_community.sql`. "Public" means every signed-in ASCEND member,
+never the open internet.
+
+- A person is in the community only while their profile visibility is **Public** (they join from
+  `/community` or in Profile & Settings, and can leave at any time). Everyone else can read the
+  community but does not appear in it and cannot post.
+- **Feed**: challenges verified with visibility Public, level-ups, badges, and short updates
+  (three a day). Respect reactions only; no comments. Filter by Everyone or Following.
+- **People** and **public profiles** (`/community/u/<username>`): name, photo, level, frame, mission
+  statement, bio, pillar scores, badges, and only the challenges and dreams marked Public.
+  Money figures, targets, proofs and emails are never included, whatever the money setting says.
+- **Leaderboard**: XP earned this week, this month or all time. Never money.
+- **Templates**: a template published to the squad can also be shared with everyone; it appears
+  under "From the community" in the library.
+- **Safety**: blocking hides two people from each other everywhere and ends any following;
+  reports about public posts, profiles and templates go to the platform admins' queue; an admin
+  can remove a profile from the community without suspending the account.
+- The new tables (`community_posts`, `community_respects`, `follows`) have no client access at
+  all; everything goes through database functions that apply the rules above.
+- Running the migration moves anyone whose profile was already set to Public back to "My squad",
+  because that setting had no effect before and nobody chose it knowing what it now does.
 
 ## Local database without the Supabase images
 

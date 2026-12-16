@@ -1,4 +1,4 @@
-import { Shield } from "lucide-react";
+import { Globe, Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomTabs, SidebarNav } from "@/components/app-nav";
@@ -61,6 +61,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Shield size={18} aria-hidden />
             </Link>
           ) : null}
+          <Link href="/community" aria-label="Community" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+            <Globe size={18} aria-hidden />
+          </Link>
           <NotificationBell unread={unread} />
           <Link href="/profile" aria-label="Profile and settings">
             <Avatar url={profile.avatar_url} name={name} size={32} frame={profile.frame} />

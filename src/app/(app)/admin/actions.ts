@@ -43,6 +43,15 @@ export async function setSuspended(userId: string, suspend: boolean, reason: str
   return done(await call("admin_set_suspended", { p_user: userId, p_suspend: suspend, p_reason: text.data }, "The account could not be updated. Try again."));
 }
 
+export async function setCommunityHidden(userId: string, hide: boolean, reason: string): Promise<AdminResult> {
+  if (!uuid.safeParse(userId).success) return NOT_FOUND;
+  const text = z.string().trim().max(300).safeParse(reason);
+  if (!text.success) return { ok: false, error: "Keep the reason under 300 characters." };
+  const result = await call("admin_set_community_hidden", { p_user: userId, p_hide: hide, p_reason: text.data }, "The account could not be updated. Try again.");
+  if (result.ok) revalidatePath("/community", "layout");
+  return done(result);
+}
+
 export async function setAdmin(userId: string, grant: boolean): Promise<AdminResult> {
   if (!uuid.safeParse(userId).success) return NOT_FOUND;
   return done(await call("admin_set_admin", { p_user: userId, p_grant: grant }, "Admin access could not be changed. Try again."));

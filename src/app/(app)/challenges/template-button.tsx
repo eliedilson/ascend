@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { reportPublic } from "@/app/(app)/community/actions";
 import { report } from "@/app/(app)/squad/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -38,7 +39,7 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
 }
 
 /** Remove (author or squad admin) and report (everyone else) for a template published in the squad. */
-export function TemplateModeration({ templateId, title, canRemove, canReport }: { templateId: string; title: string; canRemove: boolean; canReport: boolean }) {
+export function TemplateModeration({ templateId, title, canRemove, canReport, reportTo = "squad" }: { templateId: string; title: string; canRemove: boolean; canReport: boolean; reportTo?: "squad" | "admins" }) {
   const [mode, setMode] = useState<"idle" | "confirm" | "report">("idle");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -84,8 +85,8 @@ export function TemplateModeration({ templateId, title, canRemove, canReport }: 
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
-              const result = await report({ target_type: "template", target_id: templateId, reason });
-              setNote(result.ok ? { ok: true, text: "Reported to your squad admins." } : { ok: false, text: result.error });
+              const result = reportTo === "admins" ? await reportPublic({ type: "template", id: templateId, reason }) : await report({ target_type: "template", target_id: templateId, reason });
+              setNote(result.ok ? { ok: true, text: reportTo === "admins" ? "Reported to the ASCEND admins." : "Reported to your squad admins." } : { ok: false, text: result.error });
               if (result.ok) {
                 setMode("idle");
                 setReason("");

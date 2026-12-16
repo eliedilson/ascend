@@ -120,8 +120,8 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 }
 
 async function Library() {
-  const [{ standard, special, community }, { profile, user }, levels, squad] = await Promise.all([getTemplates(), getSession(), getLevels(), getSquad()]);
-  if (!standard.length && !special.length && !community.length) {
+  const [{ standard, special, community, shared }, { profile, user }, levels, squad] = await Promise.all([getTemplates(), getSession(), getLevels(), getSquad()]);
+  if (!standard.length && !special.length && !community.length && !shared.length) {
     return <EmptyState title="The library is empty" body="Challenge templates haven’t been loaded into this project yet." />;
   }
   const levelTitle = (n: number) => levels.find((l) => l.level === n)?.title ?? "";
@@ -138,7 +138,7 @@ async function Library() {
             {community.map((t) => {
               const mine = t.author_id === user.id;
               return (
-                <TemplateCard key={t.id} t={t} byline={`${mine ? "Published by you" : `By ${memberName(squad?.profiles[t.author_id!])}`} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
+                <TemplateCard key={t.id} t={t} byline={`${mine ? `Published by you${t.share_scope === "public" ? " · shared with everyone" : ""}` : `By ${memberName(squad?.profiles[t.author_id!])}`} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
                   <div className="flex flex-wrap items-start gap-2">
                     {mine ? null : <TemplateButton templateId={t.id} title={t.title} />}
                     <TemplateModeration templateId={t.id} title={t.title} canRemove={mine || isAdmin} canReport={!mine} />
@@ -146,6 +146,25 @@ async function Library() {
                 </TemplateCard>
               );
             })}
+          </ul>
+        </section>
+      ) : null}
+
+      {shared.length ? (
+        <section aria-labelledby="library-community">
+          <h2 id="library-community" className="eyebrow mb-1">
+            From the community
+          </h2>
+          <p className="mb-3 text-sm text-ink-muted">Challenges other ASCEND members shared with everyone.</p>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {shared.map((t) => (
+              <TemplateCard key={t.id} t={t} byline={`By ${t.author_name ?? "a member"} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
+                <div className="flex flex-wrap items-start gap-2">
+                  <TemplateButton templateId={t.id} title={t.title} />
+                  <TemplateModeration templateId={t.id} title={t.title} canRemove={false} canReport reportTo="admins" />
+                </div>
+              </TemplateCard>
+            ))}
           </ul>
         </section>
       ) : null}
@@ -186,7 +205,7 @@ async function Library() {
             </TemplateCard>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-ink-faint">Open one of your own challenges to publish it here for your squad.</p>
+        <p className="mt-4 text-sm text-ink-faint">Open one of your own challenges to publish it here for your squad, or for every member.</p>
       </section>
     </div>
   );

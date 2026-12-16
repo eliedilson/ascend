@@ -183,6 +183,7 @@ export async function getOpenReports(): Promise<Report[]> {
     .from("reports_moderation")
     .select("id, reporter_id, target_type, target_id, target_user_id, excerpt, reason, status, created_at")
     .eq("status", "open")
+    .not("squad_id", "is", null)
     .order("created_at", { ascending: false });
   return (data ?? []) as Report[];
 }
