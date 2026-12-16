@@ -78,7 +78,7 @@ export default function LandingPage() {
                 key={p}
                 className="rounded-[14px] border border-line bg-surface p-5"
               >
-                <PillarIcon pillar={p} size={22} />
+                <PillarIcon pillar={p} size={22} muted />
                 <p className="mt-4 font-medium text-ink">
                   {PILLAR_META[p].label}
                 </p>

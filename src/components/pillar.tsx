@@ -11,8 +11,20 @@ export const PILLAR_ICONS: Record<Pillar, LucideIcon> = {
   freedom: Mountain,
 };
 
-export function PillarIcon({ pillar, size = 16, className }: { pillar: Pillar; size?: number; className?: string }) {
+export function PillarIcon({
+  pillar,
+  size = 16,
+  className,
+  muted = false,
+}: {
+  pillar: Pillar;
+  size?: number;
+  className?: string;
+  /** Draw the icon in the muted text colour instead of the pillar's own colour. */
+  muted?: boolean;
+}) {
   const Icon = PILLAR_ICONS[pillar];
+  if (muted) return <Icon size={size} className={cn("text-ink-muted", className)} aria-hidden />;
   return <Icon size={size} className={className} style={{ color: PILLAR_META[pillar].color }} aria-hidden />;
 }
 
