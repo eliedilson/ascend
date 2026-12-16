@@ -20,6 +20,7 @@ import { ProfileForm } from "./profile-form";
 import { QuietHours } from "./quiet-hours";
 import { EndBreakButton, StartBreak } from "@/components/rhythm-controls";
 import { LanguageSwitch } from "@/components/language-switch";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { getT } from "@/lib/i18n/server";
 import { getRhythm } from "@/lib/rhythm";
 
@@ -121,6 +122,12 @@ export default async function ProfilePage() {
         <CardHeader title={t("Language")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
         <LanguageSwitch />
+      </Card>
+
+      <Card className="mt-4 scroll-mt-24" id="appearance">
+        <CardHeader title={t("Appearance")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Light, dark, or the same as your device. Remembered on this device.")}</p>
+        <ThemeSwitch />
       </Card>
 
       {rhythm.ready ? (

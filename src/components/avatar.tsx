@@ -26,7 +26,7 @@ export function Avatar({ url, name, size = 36, frame = 1, className }: { url: st
   return (
     <span
       className={cn("inline-flex shrink-0 rounded-full", className)}
-      style={{ width: size, height: size, padding: ring, background: framed ? f.ring : undefined }}
+      style={{ width: size, height: size, padding: ring, background: framed ? f.ring : undefined, boxShadow: framed ? "0 0 0 1px var(--frame-outline)" : undefined }}
       data-frame={f.level}
       title={framed ? t("{frame} frame", { frame: t(f.name) }) : undefined}
     >

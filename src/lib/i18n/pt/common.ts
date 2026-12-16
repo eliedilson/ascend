@@ -4,6 +4,11 @@ import type { Messages } from "../translate";
 const common: Messages = {
   English: "English",
   Language: "Idioma",
+  Appearance: "Aspeto",
+  Light: "Claro",
+  Dark: "Escuro",
+  System: "Sistema",
+  "Light, dark, or the same as your device. Remembered on this device.": "Claro, escuro ou igual ao do teu dispositivo. Fica guardado neste dispositivo.",
   "ASCEND — The Human Potential Platform": "ASCEND — A Plataforma do Potencial Humano",
   "Become everything you are capable of becoming.": "Torna-te tudo aquilo que és capaz de ser.",
   "Become everything you are capable of becoming. Turn your dreams into challenges, prove them, and level up with your friends.":

@@ -4,18 +4,18 @@
  */
 export type Frame = { level: number; name: string; /** CSS for the ring around the avatar. */ ring: string; double?: boolean };
 
-/** One quiet ladder: greys, then the app's blue, then white, then gold. No frame mixes hues. */
+/** One quiet ladder: greys, then the app's blue, then white, then gold. No frame mixes hues. The colours live in globals.css, once per theme. */
 export const FRAMES: Frame[] = [
   { level: 1, name: "Plain", ring: "var(--border-strong)" },
-  { level: 2, name: "Slate", ring: "#64748b" },
-  { level: 3, name: "Steel", ring: "#94a3b8" },
-  { level: 4, name: "Silver", ring: "#cbd5e1" },
+  { level: 2, name: "Slate", ring: "var(--frame-slate)" },
+  { level: 3, name: "Steel", ring: "var(--frame-steel)" },
+  { level: 4, name: "Silver", ring: "var(--frame-silver)" },
   { level: 5, name: "Azure", ring: "var(--primary)" },
   { level: 6, name: "Cobalt", ring: "var(--primary)", double: true },
-  { level: 7, name: "Ice", ring: "#f1f5f9" },
-  { level: 8, name: "Gold", ring: "#d4a94a" },
-  { level: 9, name: "Legacy", ring: "#f1f5f9", double: true },
-  { level: 10, name: "Ascended", ring: "#d4a94a", double: true },
+  { level: 7, name: "Ice", ring: "var(--frame-ice)" },
+  { level: 8, name: "Gold", ring: "var(--frame-gold)" },
+  { level: 9, name: "Legacy", ring: "var(--frame-ice)", double: true },
+  { level: 10, name: "Ascended", ring: "var(--frame-gold)", double: true },
 ];
 
 export function frameOf(level: number | null | undefined): Frame {

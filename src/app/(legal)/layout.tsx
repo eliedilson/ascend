@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { getT } from "@/lib/i18n/server";
 
 export default async function LegalLayout({
@@ -30,7 +31,7 @@ export default async function LegalLayout({
         {children}
       </main>
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-3xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-sm text-ink-muted sm:px-8">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-sm text-ink-muted sm:px-8">
           <Link href="/" className="hover:text-ink">
             {t("Home")}
           </Link>
@@ -40,7 +41,10 @@ export default async function LegalLayout({
           <Link href="/terms" className="hover:text-ink">
             {t("Terms of use")}
           </Link>
-          <LanguageSwitch className="-my-1 ml-auto" />
+          <div className="-my-1 ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+            <LanguageSwitch />
+            <ThemeSwitch />
+          </div>
         </div>
       </footer>
     </div>

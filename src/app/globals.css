@@ -35,6 +35,73 @@
   --pillar-spirit: var(--text-muted);
   --pillar-heart: var(--text-muted);
   --pillar-freedom: var(--text-muted);
+
+  /* Colours that used to be written in place. Named here so the light theme can answer them. */
+  --text-strong: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.7);
+  --grid-line: rgba(148, 161, 186, 0.05);
+  --selection: rgba(47, 123, 255, 0.35);
+  --switch-off: var(--surface-3);
+  --frame-slate: #64748b;
+  --frame-steel: #94a3b8;
+  --frame-silver: #cbd5e1;
+  --frame-ice: #f1f5f9;
+  --frame-gold: #d4a94a;
+  --frame-outline: transparent;
+}
+
+/*
+ * The light theme, written once. It is applied when the person chose it
+ * (data-theme="light") and when they chose "system" on a device set to light.
+ * Contrast on white, on --surface and on --surface-2 is at least 4.5:1 for every text colour.
+ */
+@utility theme-light {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --surface-2: #eff1f5;
+  --surface-3: #e2e6ed;
+  --border: #e1e5ec;
+  --border-strong: #c3cad6;
+  --text: #0b1426;
+  --text-muted: #4a5670;
+  --text-faint: #566278;
+
+  --primary: #1a56c9;
+  --primary-hover: #1548ab;
+  --primary-fill: #1a56c9;
+  --primary-fill-hover: #1548ab;
+  --primary-soft: rgba(26, 86, 201, 0.1);
+  --danger: #bf2626;
+  --danger-soft: rgba(191, 38, 38, 0.08);
+  --success: #0a6c42;
+  --warning: #845200;
+
+  --text-strong: #050b18;
+  --scrim: rgba(11, 20, 38, 0.45);
+  --grid-line: rgba(11, 20, 38, 0.06);
+  --selection: rgba(26, 86, 201, 0.2);
+  --switch-off: #8a94a6;
+  --frame-slate: #64748b;
+  --frame-steel: #8492a6;
+  --frame-silver: #aab4c3;
+  --frame-ice: #e9eff7;
+  --frame-gold: #b8892b;
+  /* Pale rings get a hairline so they still read as a ring on white. */
+  --frame-outline: var(--border-strong);
+}
+
+:root[data-theme="light"] {
+  @apply theme-light;
+}
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    @apply theme-light;
+  }
 }
 
 @theme inline {
@@ -47,6 +114,9 @@
   --color-ink: var(--text);
   --color-ink-muted: var(--text-muted);
   --color-ink-faint: var(--text-faint);
+  --color-ink-strong: var(--text-strong);
+  --color-scrim: var(--scrim);
+  --color-switch-off: var(--switch-off);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-fill: var(--primary-fill);
@@ -79,7 +149,7 @@ body {
 }
 
 ::selection {
-  background: rgba(47, 123, 255, 0.35);
+  background: var(--selection);
 }
 
 :focus-visible {
@@ -91,8 +161,8 @@ body {
 /* A faint grid, used once: behind the landing hero. */
 .grid-backdrop {
   background-image:
-    linear-gradient(to right, rgba(148, 161, 186, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 161, 186, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black 20%, transparent 75%);
 }
