@@ -1,5 +1,6 @@
 "use client";
 
+import { TimeAgo } from "@/components/time-ago";
 import { Award, Flag, HandHeart, MessageCircle, ShieldCheck, Swords, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -19,15 +20,6 @@ const nameOf = (profiles: Record<string, MemberProfile>, id: string | null) => {
   const p = id ? profiles[id] : null;
   return p ? p.display_name || p.username : id ? "Former member" : "ASCEND";
 };
-
-export function timeAgo(iso: string): string {
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
-  if (minutes < 10_080) return `${Math.round(minutes / 1440)}d ago`;
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
 
 export function Feed({ posts, profiles, me, isAdmin }: Props) {
   const [body, setBody] = useState("");
@@ -106,7 +98,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           <p className="truncate text-sm font-medium text-ink">{name}</p>
           <p className="text-xs text-ink-faint">
             {author ? `Level ${author.level} · ` : ""}
-            {timeAgo(post.created_at)}
+            <TimeAgo iso={post.created_at} />
           </p>
         </div>
         {post.author_id && post.author_id !== me ? (
@@ -229,7 +221,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
                   <Avatar url={(c.author_id && profiles[c.author_id]?.avatar_url) || null} name={nameOf(profiles, c.author_id)} size={26} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
-                      <span className="font-medium text-ink">{nameOf(profiles, c.author_id)}</span> <span className="text-xs text-ink-faint">{timeAgo(c.created_at)}</span>
+                      <span className="font-medium text-ink">{nameOf(profiles, c.author_id)}</span> <span className="text-xs text-ink-faint"><TimeAgo iso={c.created_at} /></span>
                     </p>
                     <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{c.body}</p>
                   </div>

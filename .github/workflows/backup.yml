@@ -1,0 +1,73 @@
+name: Database backup
+
+# A full copy of the hosted database every day. The repository is public, so the copy
+# is encrypted before it is stored; only someone with BACKUP_PASSPHRASE can open it.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'admin' }}
+    steps:
+      - name: Check the two secrets are set
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the repository secrets SUPABASE_DB_URL and BACKUP_PASSPHRASE (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Dump the database
+        id: dump
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # pg_dump must be at least as new as the server; the official image provides it.
+          docker run --rm -e SUPABASE_DB_URL -v "$PWD/out:/out" postgres:17 \
+            sh -c 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+              --schema=public --schema=auth --schema=storage --file=/out/ascend.dump'
+          sudo chown "$(id -u)" out/ascend.dump
+          echo "bytes=$(stat -c %s out/ascend.dump)" >> "$GITHUB_OUTPUT"
+
+      - name: Encrypt it
+        run: |
+          set -euo pipefail
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "ascend-$(date -u +%Y-%m-%d).dump.gpg" out/ascend.dump
+          rm -rf out
+
+      - name: Store the encrypted copy
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascend-backup-${{ github.run_id }}
+          path: ascend-*.dump.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      # The admin launch check reads this to show when the last good backup was taken.
+      - name: Record the result
+        if: always()
+        env:
+          OK: ${{ job.status == 'success' }}
+          BYTES: ${{ steps.dump.outputs.bytes }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || exit 0
+          # All three values come from this workflow itself, never from outside input.
+          SQL="select public.record_job_run('backup', '${TRIGGER}', ${OK}, jsonb_build_object('bytes', ${BYTES:-0}));"
+          docker run --rm -e SUPABASE_DB_URL -e SQL postgres:17 \
+            sh -c 'psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -c "$SQL"' \
+            || echo "::warning::The backup result could not be recorded in the database."

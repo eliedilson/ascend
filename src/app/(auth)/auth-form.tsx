@@ -108,6 +108,19 @@ export function AuthForm({ mode, next, initialError }: { mode: "login" | "signup
             {pending ? (isLogin ? "Signing in…" : "Creating your account…") : isLogin ? "Sign in" : "Create account"}
           </Button>
         </form>
+        {!isLogin ? (
+          <p className="text-center text-xs leading-relaxed text-ink-faint" data-legal="consent">
+            By creating an account you agree to the{" "}
+            <Link href="/terms" className="underline hover:text-ink">
+              Terms of use
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline hover:text-ink">
+              Privacy policy
+            </Link>
+            , and confirm you are 16 or older.
+          </p>
+        ) : null}
       </div>
 
       <p className="mt-6 text-center text-sm text-ink-muted">

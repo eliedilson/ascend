@@ -188,3 +188,8 @@ export async function sendTestEmailToMe(): Promise<AdminResult<{ detail: string 
   const result = await sendTestEmail(user.email, await siteOrigin());
   return result.ok ? { ok: true, detail: `${result.detail} Check the inbox for ${user.email}.` } : { ok: false, error: result.detail };
 }
+
+export async function resolveError(id: string, resolved: boolean): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  return done(await call("admin_resolve_error", { p_error: id, p_resolved: resolved }, "The error could not be updated. Try again."));
+}

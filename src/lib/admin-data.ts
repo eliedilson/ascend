@@ -86,7 +86,7 @@ export const getUser = (id: string) => load<AdminUser | null>("admin_user", { p_
 
 export type AdminReport = {
   id: string;
-  target_type: "post" | "comment" | "message" | "member" | "template" | "community_post" | "profile";
+  target_type: "post" | "comment" | "message" | "member" | "template" | "community_post" | "community_comment" | "profile";
   reason: string;
   excerpt: string | null;
   status: "open" | "resolved";
@@ -173,7 +173,31 @@ export type LaunchCheck = {
   job: { last: { ran_at: string; ok: boolean; trigger: "schedule" | "admin"; summary: Record<string, unknown> } | null; last_scheduled: string | null; runs_7d: number; failed_7d: number };
   email: { pending: number; sent_7d: number; failed_7d: number };
   push: { devices: number; pending: number; sent_7d: number };
+  /** These two are absent until the comments-and-monitoring migration has run. */
+  errors?: { open: number; new_24h: number };
+  backup?: { last: { ran_at: string; ok: boolean; summary: Record<string, unknown> } | null; last_ok: string | null };
 };
+
+export type ErrorEvent = {
+  id: string;
+  source: "server" | "client";
+  message: string;
+  stack: string;
+  path: string | null;
+  digest: string | null;
+  user_agent: string | null;
+  count: number;
+  first_seen: string;
+  last_seen: string;
+  resolved_at: string | null;
+  last_user: string | null;
+};
+/** `null` when the monitoring migration has not been run on this database yet. */
+export async function getAdminErrors(status: "open" | "resolved"): Promise<ErrorEvent[] | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_errors", { p_status: status });
+  return error ? null : ((data ?? []) as ErrorEvent[]);
+}
 /** `null` when the launch migration has not been run on this database yet. */
 export async function getLaunchCheck(): Promise<LaunchCheck | null> {
   const { supabase } = await requireAdmin();

@@ -12,7 +12,17 @@ export type CommunityPost = Person & {
   author_id: string;
   respects: number;
   respected: boolean;
+  comments: number;
   mine: boolean;
+};
+
+export type CommunityComment = Person & {
+  id: string;
+  body: string;
+  created_at: string;
+  author_id: string;
+  mine: boolean;
+  can_delete: boolean;
 };
 
 export type CommunityMember = Person & {

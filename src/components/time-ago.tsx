@@ -1,0 +1,42 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+export function timeAgo(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
+  if (minutes < 10_080) return `${Math.round(minutes / 1440)}d ago`;
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/**
+ * "5m ago", kept current. The server and the browser render it a moment apart, so the
+ * words can legitimately differ; the browser's first render keeps the server's text and
+ * the label is then refreshed, instead of React treating the difference as an error.
+ */
+export function TimeAgo({ iso }: { iso: string }) {
+  const [label, setLabel] = useState(() => timeAgo(iso));
+  const ref = useRef<HTMLTimeElement>(null);
+  useEffect(() => {
+    const tick = () => {
+      const next = timeAgo(iso);
+      setLabel(next);
+      // After the first render the page can still show the server's wording while React
+      // already holds the newer one, so it would never repaint it. Write it directly.
+      if (ref.current && ref.current.textContent !== next) ref.current.textContent = next;
+    };
+    const first = window.setTimeout(tick, 0);
+    const every = window.setInterval(tick, 30_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+    };
+  }, [iso]);
+  return (
+    <time ref={ref} dateTime={iso} suppressHydrationWarning>
+      {label}
+    </time>
+  );
+}

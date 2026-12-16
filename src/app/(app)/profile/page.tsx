@@ -1,3 +1,4 @@
+import { DeleteAccount } from "./delete-account";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
@@ -126,6 +127,20 @@ export default async function ProfilePage() {
             Sign out
           </button>
         </form>
+        <p className="mt-4 text-sm text-ink-muted">
+          <Link href="/privacy" className="hover:text-ink hover:underline">
+            Privacy policy
+          </Link>{" "}
+          ·{" "}
+          <Link href="/terms" className="hover:text-ink hover:underline">
+            Terms of use
+          </Link>
+        </p>
+      </Card>
+
+      <Card className="mt-4 scroll-mt-24" id="delete">
+        <CardHeader eyebrow="Account" title="Delete account" />
+        <DeleteAccount />
       </Card>
     </div>
   );

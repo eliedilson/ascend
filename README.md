@@ -22,6 +22,7 @@ A community platform where friends turn dreams into structured challenges across
 | Public community | Opt-in community of all members: public feed, follows, member directory, XP leaderboard, public profiles, templates shared with everyone, reports to the platform admins | **Built** |
 | Installable app | Add-to-home-screen app (manifest, icons, full-screen layout, offline page) and push notifications per device with a per-kind Push switch | **Built** |
 | Launch readiness | Admin “Launch check” page that verifies the live database and deployment, daily-job history with run-now, test email, setup addresses for Supabase Auth, Strava and Fitbit, security headers, health endpoint, tightened database permissions | **Built** |
+| Comments, monitoring, legal, tests | Comments on public community posts; built-in error monitoring with an admin Errors page and email alerts; daily encrypted database backups; privacy policy, terms of use and self-serve account deletion; browser tests in the repository, run on every change | **Built** |
 
 ## Setup
 
@@ -291,9 +292,82 @@ deployment and its database each time and says what is ready, what to check and 
 - **`/api/health`** answers `{ ok, app, database }` for an uptime monitor. `robots.txt` keeps search
   engines out of everything behind sign-in.
 
+### Comments on public posts
+
+Migration `20261225000001_comments_monitoring.sql`. Members of the public community can comment on
+any post they can see (1–500 characters, 30 an hour). The post's author is notified. A comment can
+be deleted by its author or the post's author, and reported to the platform admins like a post.
+`community_comments` has no direct client access; everything goes through `community_comment`,
+`delete_community_comment` and `community_comments_of`.
+
+### Error monitoring
+
+Built in, with no outside service. `src/instrumentation.ts` records every error the server catches
+(pages, actions, API routes); browsers report uncaught errors to `POST /api/errors` (same-site
+only, size-limited, capped per hour in the database). Errors are grouped so one bug is one row in
+`error_events`, kept for 90 days, and never store query strings. **Admin → Errors** lists them with
+counts, where they happened and the technical detail; "Send a test error" proves it works on the
+live site. When email is set up, admins are emailed the first time a problem appears and again if
+it returns after being resolved. Needs `SUPABASE_SERVICE_ROLE_KEY`.
+
+### Backups
+
+`.github/workflows/backup.yml` takes a full copy of the hosted database every day at 03:00 UTC
+with `pg_dump`, encrypts it (AES-256, because this repository is public) and stores it as a
+workflow artifact for 30 days. Each run is recorded in `job_runs`, and **Admin → Launch check**
+shows when the last good backup was taken.
+
+Set two repository secrets (GitHub → Settings → Secrets and variables → Actions):
+
+- `SUPABASE_DB_URL`: the "Session pooler" connection string from Supabase → Connect, with the
+  database password filled in.
+- `BACKUP_PASSPHRASE`: a long random phrase. Keep a copy somewhere safe: without it a backup
+  cannot be opened.
+
+To restore: download the artifact from the workflow run (GitHub → Actions → Database backup),
+unzip it, then
+
+```bash
+gpg --decrypt --output ascend.dump ascend-YYYY-MM-DD.dump.gpg
+```
+
+```bash
+pg_restore --clean --if-exists --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" ascend.dump
+```
+
+Restore into a new, empty Supabase project first if you only want to look at old data. Files in
+Storage (photos, proof files) are not in the database copy.
+
+### Privacy policy, terms and account deletion
+
+`/privacy` and `/terms` are public pages, linked from the landing page footer, the sign-up form
+and the profile. They describe what this code actually does. Set `LEGAL_OPERATOR_NAME`,
+`LEGAL_CONTACT_EMAIL` and `LEGAL_COUNTRY` so they name who runs the site; the Launch check fails
+until they are set. The minimum age is `MIN_AGE` in `src/lib/legal.ts` (16). **Have a lawyer read
+both pages before opening to the public.**
+
+**Profile → Delete account** removes the person's sign-in, profile, challenges, proof files,
+dreams, coach conversations, posts, comments, messages and connections. A squad they led passes to
+its longest-standing member. Needs `SUPABASE_SERVICE_ROLE_KEY`.
+
+## Tests
+
+```bash
+npm run test:e2e
+```
+
+runs the browser tests in `tests/e2e/` against a real local copy of ASCEND: a real Postgres with
+every migration applied, the real sign-in service and the app itself. Outside services (AI,
+Strava, Fitbit, Open Library, email, push) are replaced by small stand-ins in `tests/e2e/mocks/`.
+The tests run in six stages, each from an empty database: `core`, `early`, `admin`, `apps`, `launch`, `push`
+(`node tests/e2e/run.js core` runs one). Output and screenshots go to `tests/e2e/.output/`.
+
+`.github/workflows/ci.yml` runs lint, the type check, a production build and all six stages on
+every push and pull request.
+
 ## Local database without the Supabase images
 
 `npx supabase start` is the normal way to run Supabase locally. Where its Docker images cannot be
 pulled, `scripts/local-stack/start.sh` assembles a stand-in from a system Postgres 16, the Supabase
-Auth image and a PostgREST binary placed at `.local-stack/postgrest`. It has no Storage service, so
+Auth image and a PostgREST binary (downloaded to `.local-stack/postgrest` on first run). It has no Storage service, so
 avatar upload cannot be exercised there.

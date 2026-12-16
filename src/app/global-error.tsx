@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "@/lib/report-client-error";
+
 /** Shown only if the whole app shell fails to render. Kept free of app styles so it cannot fail the same way. */
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => reportClientError(error, error.digest), [error]);
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100dvh", display: "grid", placeItems: "center", background: "#060a13", color: "#f2f5fb", fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif", padding: 24, textAlign: "center" }}>

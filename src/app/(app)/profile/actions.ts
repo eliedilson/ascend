@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileState = {
@@ -97,5 +98,67 @@ export async function setFrame(frame: number): Promise<{ ok: boolean; error?: st
   const { error } = await supabase.from("profiles").update({ frame }).eq("id", user.id);
   if (error) return { ok: false, error: error.code === "P0001" ? `That frame unlocks at level ${frame}.` : "The frame could not be saved. Try again." };
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const BUCKETS = ["avatars", "proofs", "dreams"] as const;
+
+/**
+ * Deletes the signed-in person's account and everything that belongs to it. The service
+ * role is used only after their own session has been verified, and only on their own id.
+ */
+export async function deleteAccount(confirmation: string): Promise<{ ok: boolean; error?: string }> {
+  if (confirmation.trim().toUpperCase() !== "DELETE") return { ok: false, error: "Type DELETE to confirm." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  const admin = createAdminClient();
+  if (!admin)
+    return {
+      ok: false,
+      error: "Account deletion is not switched on for this site yet. Contact the people who run it and they will delete your account for you.",
+    };
+
+  // Hands the squad on and removes what they wrote in shared spaces.
+  const { error: prepError } = await supabase.rpc("prepare_account_deletion");
+  if (prepError) {
+    if (prepError.code === "P0001") {
+      const text = prepError.message.trim();
+      return {
+        ok: false,
+        error: text.charAt(0).toUpperCase() + text.slice(1) + ".",
+      };
+    }
+    return {
+      ok: false,
+      error: "Your account could not be deleted. Try again.",
+    };
+  }
+
+  // Files live under a folder named after the account, possibly one level deeper.
+  for (const bucket of BUCKETS) {
+    const walk = async (folder: string, depth: number): Promise<string[]> => {
+      const { data } = await admin.storage.from(bucket).list(folder, { limit: 1000 });
+      const paths: string[] = [];
+      for (const entry of data ?? []) {
+        const path = `${folder}/${entry.name}`;
+        if (entry.id) paths.push(path);
+        else if (depth < 3) paths.push(...(await walk(path, depth + 1)));
+      }
+      return paths;
+    };
+    const paths = await walk(user.id, 0);
+    for (let i = 0; i < paths.length; i += 100) await admin.storage.from(bucket).remove(paths.slice(i, i + 100));
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error)
+    return {
+      ok: false,
+      error: "Your account could not be deleted. Try again.",
+    };
+  await supabase.auth.signOut().catch(() => {});
   return { ok: true };
 }

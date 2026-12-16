@@ -1,18 +1,18 @@
 "use client";
 
-import { Award, Flag, HandHeart, Trash2, TrendingUp, Trophy } from "lucide-react";
+import { Award, Flag, HandHeart, MessageCircle, Trash2, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { timeAgo } from "@/app/(app)/squad/feed";
+import { useEffect, useState, useTransition } from "react";
+import { TimeAgo } from "@/components/time-ago";
 import { Avatar } from "@/components/avatar";
 import { BadgeIcon } from "@/components/badge-icon";
 import { PillarChip } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Input, Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import type { CommunityPost } from "@/lib/community-data";
+import type { CommunityComment, CommunityPost } from "@/lib/community-data";
 import { isPillar } from "@/lib/pillars";
-import { deleteUpdate, postUpdate, reportPublic, toggleRespect, type CommunityResult } from "./actions";
+import { addComment, deleteComment, deleteUpdate, loadComments, postUpdate, reportPublic, toggleRespect, type CommunityResult } from "./actions";
 
 export function Composer() {
   const [body, setBody] = useState("");
@@ -65,6 +65,7 @@ function PostCard({ post }: { post: CommunityPost }) {
   const [reason, setReason] = useState("");
   const [note, setNote] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [open, setOpen] = useState(false);
   const name = post.display_name || post.username;
   const pillars = (post.meta.pillars ?? []).filter(isPillar);
 
@@ -84,7 +85,7 @@ function PostCard({ post }: { post: CommunityPost }) {
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-ink hover:underline">{name}</span>
             <span className="block text-xs text-ink-faint">
-              Level {post.level} · {timeAgo(post.created_at)}
+              Level {post.level} · <TimeAgo iso={post.created_at} />
             </span>
           </span>
         </Link>
@@ -126,7 +127,7 @@ function PostCard({ post }: { post: CommunityPost }) {
         ) : null}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
           aria-pressed={post.respected}
@@ -139,7 +140,21 @@ function PostCard({ post }: { post: CommunityPost }) {
         >
           <HandHeart size={15} aria-hidden /> Respect{post.respects ? <span className="font-mono text-xs">{post.respects}</span> : null}
         </button>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`comments-${post.id}`}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+            open ? "border-line-strong bg-surface-2 text-ink" : "border-line text-ink-muted hover:text-ink",
+          )}
+        >
+          <MessageCircle size={15} aria-hidden /> Comments{post.comments ? <span className="font-mono text-xs">{post.comments}</span> : null}
+        </button>
       </div>
+
+      {open ? <Comments postId={post.id} /> : null}
 
       {reporting ? (
         <form
@@ -171,6 +186,140 @@ function PostCard({ post }: { post: CommunityPost }) {
         </div>
       ) : null}
     </li>
+  );
+}
+
+function Comments({ postId }: { postId: string }) {
+  const [comments, setComments] = useState<CommunityComment[] | null>(null);
+  const [body, setBody] = useState("");
+  const [note, setNote] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [pending, start] = useTransition();
+
+  const refresh = async () => {
+    const result = await loadComments(postId);
+    if (!result.ok) return setNote({ tone: "error", text: result.error });
+    setComments(result.comments);
+  };
+  useEffect(() => {
+    let live = true;
+    loadComments(postId).then((result) => {
+      if (!live) return;
+      if (result.ok) setComments(result.comments);
+      else setNote({ tone: "error", text: result.error });
+    });
+    return () => {
+      live = false;
+    };
+  }, [postId]);
+
+  const run = (action: () => Promise<CommunityResult>, after?: () => void) =>
+    start(async () => {
+      setNote(null);
+      const result = await action();
+      if (!result.ok) return setNote({ tone: "error", text: result.error });
+      after?.();
+      await refresh();
+    });
+
+  return (
+    <div id={`comments-${postId}`} className="mt-4 border-t border-line pt-4">
+      {comments === null ? (
+        note ? null : <p className="text-sm text-ink-faint">Loading comments…</p>
+      ) : comments.length === 0 ? (
+        <p className="text-sm text-ink-faint">No comments yet. Be the first to say something.</p>
+      ) : (
+        <ul className="space-y-3">
+          {comments.map((comment) => {
+            const who = comment.display_name || comment.username;
+            return (
+              <li key={comment.id} className="flex items-start gap-2.5" data-comment>
+                <Link href={`/community/u/${comment.username}`} className="mt-0.5 shrink-0">
+                  <Avatar url={comment.avatar_url} name={who} size={28} frame={comment.frame} />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-ink-faint">
+                    <Link href={`/community/u/${comment.username}`} className="font-medium text-ink hover:underline">
+                      {who}
+                    </Link>{" "}
+                    · <TimeAgo iso={comment.created_at} />
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{comment.body}</p>
+                  {reporting === comment.id ? (
+                    <form
+                      className="mt-2 flex flex-wrap gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        run(
+                          () => reportPublic({ type: "community_comment", id: comment.id, reason }),
+                          () => {
+                            setReporting(null);
+                            setReason("");
+                            setNote({ tone: "success", text: "Reported to the ASCEND admins." });
+                          },
+                        );
+                      }}
+                    >
+                      <label htmlFor={`report-${comment.id}`} className="sr-only">
+                        What is wrong with this comment?
+                      </label>
+                      <Input id={`report-${comment.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this comment?" />
+                      <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+                        Send report
+                      </Button>
+                    </form>
+                  ) : null}
+                </div>
+                {comment.can_delete ? (
+                  <button type="button" aria-label="Delete this comment" disabled={pending} onClick={() => run(() => deleteComment(comment.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-danger disabled:opacity-50">
+                    <Trash2 size={14} aria-hidden />
+                  </button>
+                ) : null}
+                {!comment.mine ? (
+                  <button
+                    type="button"
+                    aria-label="Report this comment"
+                    aria-expanded={reporting === comment.id}
+                    onClick={() => {
+                      setReason("");
+                      setReporting((v) => (v === comment.id ? null : comment.id));
+                    }}
+                    className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink"
+                  >
+                    <Flag size={14} aria-hidden />
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <form
+        className="mt-3 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(
+            () => addComment(postId, body),
+            () => setBody(""),
+          );
+        }}
+      >
+        <label htmlFor={`comment-${postId}`} className="sr-only">
+          Write a comment
+        </label>
+        <Input id={`comment-${postId}`} className="h-9 min-w-0 flex-1" maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a comment…" />
+        <Button type="submit" size="sm" disabled={pending || body.trim().length < 1}>
+          {pending ? "Sending…" : "Comment"}
+        </Button>
+      </form>
+      {note ? (
+        <div className="mt-3">
+          <Notice tone={note.tone}>{note.text}</Notice>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

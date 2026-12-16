@@ -52,3 +52,15 @@ export async function sendTestEmail(to: string, origin: string): Promise<{ ok: b
   const body = (await response.json().catch(() => null)) as { message?: string } | null;
   return { ok: false, detail: `The email provider refused it (${response.status})${body?.message ? `: ${String(body.message).slice(0, 200)}` : "."}` };
 }
+
+/** A plain-text message to the platform admins (new errors). Quietly does nothing when email is not set up. */
+export async function sendAlertEmail(to: string[], subject: string, text: string): Promise<boolean> {
+  if (!emailConfigured() || !to.length) return false;
+  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to, subject, text }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  return !!response?.ok;
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DeletedNotice } from "@/components/deleted-notice";
 import { HeroInstall } from "@/components/hero-install";
 import { HeroPreview } from "@/components/hero-preview";
 import { Logo } from "@/components/logo";
@@ -102,6 +103,7 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-dvh overflow-hidden">
       <PwaSetup />
+      <DeletedNotice />
       <div className="grid-backdrop pointer-events-none absolute inset-x-0 top-0 h-[900px]" aria-hidden />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-5 sm:px-8">
@@ -259,6 +261,12 @@ export default function LandingPage() {
             ))}
             <Link href="/login" className="transition-colors hover:text-ink">
               Sign in
+            </Link>
+            <Link href="/privacy" className="transition-colors hover:text-ink">
+              Privacy
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-ink">
+              Terms
             </Link>
           </nav>
         </div>

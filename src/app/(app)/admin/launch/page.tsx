@@ -2,6 +2,9 @@ import { AlertTriangle, Check, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { getLaunchCheck, requireAdmin } from "@/lib/admin-data";
+import { emailConfigured } from "@/lib/email";
+import { monitoringConfigured } from "@/lib/errors";
+import { MIN_AGE, legalInfo } from "@/lib/legal";
 import { siteOrigin } from "@/lib/origin";
 import { AiTest } from "../system/ai-test";
 import { CopyField, RunJobButton, TestEmailButton } from "./launch-tools";
@@ -137,7 +140,114 @@ export default async function AdminLaunchPage() {
     { state: "ok", label: "Open Library needs no keys", note: "Book search and finished-book import work as soon as the daily job’s key is set." },
   ];
 
-  const all = [...database, ...site, ...job, ...email, ...push, ...ai, ...apps];
+  // ── Errors, backups, legal (present once the comments-and-monitoring database file has run)
+  const errors: Item[] = !monitoringConfigured()
+    ? [
+        {
+          state: "fail",
+          label: "Errors are not being recorded",
+          note: "Set SUPABASE_SERVICE_ROLE_KEY in Vercel and redeploy. Until then problems only show in Vercel’s logs.",
+        },
+      ]
+    : !check.errors
+      ? [
+          {
+            state: "fail",
+            label: "Error monitoring needs its database file",
+            note: "Run supabase/migrations/20261225000001_comments_monitoring.sql in the Supabase SQL Editor.",
+          },
+        ]
+      : [
+          check.errors.open > 0
+            ? {
+                state: "warn",
+                label: `${check.errors.open} open error${check.errors.open === 1 ? "" : "s"}`,
+                note: `${check.errors.new_24h} first seen in the last 24 hours. Look at them under Errors and mark each resolved once fixed.`,
+              }
+            : {
+                state: "ok",
+                label: "No open errors",
+                note: "Server and browser errors are recorded and grouped under Errors.",
+              },
+          emailConfigured()
+            ? {
+                state: "ok",
+                label: "Admins are emailed about new errors",
+                note: "One email per distinct problem.",
+              }
+            : {
+                state: "optional",
+                label: "No email alerts for errors",
+                note: "Errors are still recorded. Set up email to be told about new ones.",
+              },
+        ];
+  const backupAge = check.backup?.last_ok ? (Date.now() - new Date(check.backup.last_ok).getTime()) / 3_600_000 : null;
+  const backup: Item[] = [
+    !check.backup
+      ? {
+          state: "fail",
+          label: "Backups need their database file",
+          note: "Run supabase/migrations/20261225000001_comments_monitoring.sql in the Supabase SQL Editor.",
+        }
+      : backupAge === null
+        ? {
+            state: "fail",
+            label: "No backup has been taken yet",
+            note: "Follow the three steps below, then start the “Database backup” workflow by hand once in GitHub → Actions.",
+          }
+        : backupAge > 60
+          ? {
+              state: "fail",
+              label: `The last good backup was ${ago(check.backup.last_ok!)}`,
+              note: "It should run every day. Open GitHub → Actions → Database backup to see why it stopped.",
+            }
+          : {
+              state: "ok",
+              label: `Last backup ${ago(check.backup.last_ok!)}`,
+              note: "Taken every day at 03:00 UTC, encrypted, and kept for 30 days.",
+            },
+    ...(check.backup?.last && !check.backup.last.ok
+      ? [
+          {
+            state: "fail" as const,
+            label: "The most recent backup failed",
+            note: "Open GitHub → Actions → Database backup for the reason.",
+          },
+        ]
+      : []),
+  ];
+  const legalSet = legalInfo();
+  const legal: Item[] = [
+    legalSet.complete
+      ? {
+          state: "ok",
+          label: "The privacy policy and terms name who runs ASCEND",
+          note: `${legalSet.operator}, ${legalSet.country}; contact ${legalSet.email}.`,
+        }
+      : {
+          state: "fail",
+          label: "The privacy policy and terms do not yet say who runs ASCEND",
+          note: `Set ${[!legalSet.operator && "LEGAL_OPERATOR_NAME (your name or company)", !legalSet.email && "LEGAL_CONTACT_EMAIL", !legalSet.country && "LEGAL_COUNTRY (whose law applies)"].filter(Boolean).join(", ")} in Vercel, then redeploy.`,
+        },
+    has("SUPABASE_SERVICE_ROLE_KEY")
+      ? {
+          state: "ok",
+          label: "People can delete their own account",
+          note: "From Profile → Delete account.",
+        }
+      : {
+          state: "fail",
+          label: "People cannot delete their own account yet",
+          note: "The privacy policy promises this. Set SUPABASE_SERVICE_ROLE_KEY in Vercel and redeploy.",
+        },
+    {
+      state: "warn",
+      label: "Have a lawyer read both pages before you open to the public",
+      note: `They were written to match what ASCEND does, but they are not legal advice. Also confirm the minimum age (${MIN_AGE}) suits the countries you launch in.`,
+    },
+  ];
+
+  const all = [...database, ...site, ...job, ...errors, ...backup, ...legal, ...email, ...push, ...ai, ...apps];
   const count = (s: State) => all.filter((i) => i.state === s).length;
   const fails = count("fail");
   const warns = count("warn");
@@ -190,6 +300,41 @@ export default async function AdminLaunchPage() {
           <div className="mt-4">
             <RunJobButton />
           </div>
+        </Card>
+
+        <Card id="errors">
+          <CardHeader eyebrow="Monitoring" title="Errors" />
+          <Checklist items={errors} />
+          <p className="mt-4 text-sm text-ink-muted">
+            <Link href="/admin/errors" className="text-primary hover:underline">
+              Open the error list
+            </Link>
+          </p>
+        </Card>
+
+        <Card id="backup">
+          <CardHeader eyebrow="GitHub Actions, every day at 03:00 UTC" title="Database backups" />
+          <Checklist items={backup} />
+          <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
+            <li>In Supabase, choose Connect and copy the “Session pooler” connection string, with your database password filled in.</li>
+            <li>In GitHub → your repository → Settings → Secrets and variables → Actions, add it as a secret named SUPABASE_DB_URL.</li>
+            <li>Add a second secret named BACKUP_PASSPHRASE: a long random phrase. Keep a copy somewhere safe; a backup cannot be opened without it.</li>
+          </ol>
+          <p className="mt-3 text-sm text-ink-muted">How to restore a backup is in the README under “Backups”.</p>
+        </Card>
+
+        <Card id="legal">
+          <CardHeader eyebrow="Before real users join" title="Privacy policy and terms" />
+          <Checklist items={legal} />
+          <p className="mt-4 text-sm text-ink-muted">
+            <Link href="/privacy" className="text-primary hover:underline">
+              Privacy policy
+            </Link>{" "}
+            ·{" "}
+            <Link href="/terms" className="text-primary hover:underline">
+              Terms of use
+            </Link>
+          </p>
         </Card>
 
         <Card id="email">

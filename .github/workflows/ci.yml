@@ -1,0 +1,70 @@
+name: Tests
+
+# Runs on every change: code checks first, then the browser tests against a real local
+# copy of ASCEND (real Postgres with every migration, real sign-in service, the real app).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build-only
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+
+  browser:
+    name: Browser tests (${{ matrix.stage }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [core, early, admin, apps, launch, push]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Make sure Postgres is installed
+        run: |
+          if ! command -v pg_ctlcluster >/dev/null; then
+            sudo apt-get update -q && sudo apt-get install -y -q postgresql postgresql-client
+          fi
+      - name: Run the tests
+        run: node tests/e2e/run.js ${{ matrix.stage }}
+      - name: Keep the output if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-${{ matrix.stage }}
+          path: |
+            tests/e2e/.output/*.txt
+            tests/e2e/.output/*.log
+            tests/e2e/.output/*.png
+          retention-days: 7

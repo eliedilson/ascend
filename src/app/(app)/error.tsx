@@ -1,8 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { reportClientError } from "@/lib/report-client-error";
 
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Server errors carry a digest and were already recorded on the server.
+  useEffect(() => {
+    if (!error.digest) reportClientError(error);
+  }, [error]);
   return (
     <div className="mx-auto max-w-md py-20 text-center" role="alert">
       <p className="eyebrow">Something went wrong</p>

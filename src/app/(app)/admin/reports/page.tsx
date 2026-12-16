@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { getReports, shortDate } from "@/lib/admin-data";
 import { ReportActions } from "./report-actions";
 
-const TYPE_LABELS = { post: "Post", comment: "Comment", message: "Chat message", member: "Member", template: "Template", community_post: "Community post", profile: "Public profile" } as const;
+const TYPE_LABELS = { post: "Post", comment: "Comment", message: "Chat message", member: "Member", template: "Template", community_post: "Community post", community_comment: "Community comment", profile: "Public profile" } as const;
 
 export default async function AdminReportsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const status = (await searchParams).status === "resolved" ? "resolved" : "open";
