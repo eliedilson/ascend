@@ -124,6 +124,7 @@ export function LibraryView({ shelves, reading, initialQuery }: { shelves: Shelf
 
   const chips: { id: LibrarySource | "all"; name: string }[] = [{ id: "all", name: t("All libraries") }, ...LIBRARY_SOURCES.map((s) => ({ id: s.id, name: s.name }))];
   const searching = search.status !== "idle";
+  const asking = searching || query.trim().length >= MIN_QUERY;
 
   return (
     <div className="space-y-10">
@@ -155,26 +156,29 @@ export function LibraryView({ shelves, reading, initialQuery }: { shelves: Shelf
               timer.current = window.setTimeout(() => run(next, source), 450);
             }}
           />
-          <div role="group" aria-label={t("Which library")} className="tabs-scroll -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-            {chips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                data-library-source={chip.id}
-                aria-pressed={source === chip.id}
-                onClick={() => {
-                  setSource(chip.id);
-                  if (query.trim().length >= MIN_QUERY) run(query, chip.id);
-                }}
-                className={cn(
-                  "h-9 shrink-0 rounded-[8px] border px-3 text-sm transition-colors",
-                  source === chip.id ? "border-line-strong bg-surface-2 font-medium text-ink" : "border-line text-ink-muted hover:border-line-strong hover:text-ink",
-                )}
-              >
-                {chip.name}
-              </button>
-            ))}
-          </div>
+          {/* Which library to ask only matters once there is something to ask. */}
+          {asking ? (
+            <div role="group" aria-label={t("Which library")} className="tabs-scroll -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+              {chips.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  data-library-source={chip.id}
+                  aria-pressed={source === chip.id}
+                  onClick={() => {
+                    setSource(chip.id);
+                    if (query.trim().length >= MIN_QUERY) run(query, chip.id);
+                  }}
+                  className={cn(
+                    "h-9 shrink-0 rounded-[8px] border px-3 text-sm transition-colors",
+                    source === chip.id ? "border-line-strong bg-surface-2 font-medium text-ink" : "border-line text-ink-muted hover:border-line-strong hover:text-ink",
+                  )}
+                >
+                  {chip.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </form>
 
         {searching ? (
@@ -275,7 +279,7 @@ export function LibraryView({ shelves, reading, initialQuery }: { shelves: Shelf
             <div className="lib-shelf">
               <ul className="lib-shelf-row tabs-scroll">
                 {shelf.books.map((book) => (
-                  <li key={book.id} className="w-[100px] sm:w-[118px]">
+                  <li key={book.id}>
                     <BookLink book={book} onOpen={open} onNear={near}>
                       <BookCover title={book.title} author={book.author} cover={book.cover} />
                     </BookLink>
