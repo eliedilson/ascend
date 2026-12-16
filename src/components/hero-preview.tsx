@@ -2,6 +2,7 @@
 
 import { Check, CircleUser, Globe, Home, Target, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { HeroInstall } from "@/components/hero-install";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 
 /**
@@ -202,6 +203,7 @@ export function HeroPreview() {
       <p className="relative mt-4 text-center text-xs text-ink-faint">
         {still ? "A look inside the app. Example data." : "A look inside the app, playing on a loop. Example data."}
       </p>
+      <HeroInstall />
     </div>
   );
 }
