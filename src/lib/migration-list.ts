@@ -8,6 +8,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20261228000001_moments.sql", label: "Milestone moments and personal records" },
   { file: "20261229000001_seasons.sql", label: "Seasons and squad achievements" },
   { file: "20261230000001_first_steps.sql", label: "First steps checklist" },
+  { file: "20261231000001_analytics.sql", label: "Admin analytics" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

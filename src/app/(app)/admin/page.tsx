@@ -114,7 +114,7 @@ export default async function AdminOverviewPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader eyebrow="Running and completed challenges" title="Where people are working" />
-          <Bars rows={PILLARS.map((p) => ({ label: PILLAR_META[p].label, value: o.pillars[p] ?? 0, color: PILLAR_META[p].color }))} />
+          <Bars rows={PILLARS.map((p) => ({ label: PILLAR_META[p].label, value: o.pillars[p] ?? 0 }))} />
         </Card>
         <Card>
           <CardHeader eyebrow="People who finished onboarding" title="Levels" />

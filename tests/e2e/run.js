@@ -73,7 +73,7 @@ const STAGES = {
   // Engagement: rhythm (pause, breaks, quiet hours) and everything built on progression.
   growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
-  admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls"] },
+  admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls", "20-analytics"] },
   apps: {
     mocks: ["ai", "apps"],
     env: {

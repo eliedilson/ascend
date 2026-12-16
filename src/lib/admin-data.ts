@@ -47,6 +47,28 @@ export type Overview = {
 };
 export const getOverview = () => load<Overview>("admin_overview");
 
+export type Analytics = {
+  week_start: string;
+  active_7d: number;
+  active_prev_7d: number;
+  active_28d: number;
+  /** Onboarded people with a running challenge and nothing done in 14 days. */
+  quiet: number;
+  weekly: { week: string; active: number; signups: number; verified: number; days_each: number }[];
+  /** Newest sign-up week first. kept[k] = people from that week who were active k weeks later. */
+  cohorts: { week: string; size: number; kept: number[] }[];
+  funnel: { signed_up: number; onboarded: number; started: number; logged: number; verified: number; squad: number };
+  hours_to_onboard: number | null;
+  hours_to_first_log: number | null;
+};
+/** Null when this part of the database has not been set up yet. */
+export async function getAnalytics(): Promise<Analytics | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_analytics");
+  if (error || !data) return null;
+  return data as Analytics;
+}
+
 export const USER_FILTERS = ["all", "reported", "suspended", "admins", "not_onboarded"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 export type AdminUserRow = {

@@ -412,6 +412,17 @@ Migration `20261230000001_first_steps.sql`.
 - Each question carries a section label. The skills, habits and obstacles questions offer ideas to tap; a tap writes the idea into the answer and a second tap removes it.
 - Mission Control shows a **First steps** list until its five steps are done or the person hides it. Every step is read from real data by `my_first_steps()`; only the choice to hide is stored (`first_steps`). The list stays hidden until the migration has been run.
 
+### Admin analytics
+
+Migration `20261231000001_analytics.sql`. Admin page at `/admin/analytics`, read through `admin_analytics()` (admins only).
+
+- **Active** means someone did something real in the period: logged progress, submitted proof, started or completed a challenge, checked in or added a dream. Opening the app does not count, and a saved draft does not count. Weeks run Monday to Sunday, UTC.
+- Key numbers: active in the last 7 and 28 days, weekly return (7-day over 28-day), and people who have a running challenge but nothing done in 14 days.
+- Twelve-week charts of active people, new accounts and verified challenges.
+- Retention by sign-up week for the last eight weeks: the share of each week's sign-ups active 0–7 weeks later.
+- The funnel from sign-up to a verified challenge, and the median time from sign-up to finished onboarding and to first logged progress.
+- Counts only. No names, money, proofs or messages. Until the migration is run the page names the file to run.
+
 ## Tests
 
 ```bash
