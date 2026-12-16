@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { CADENCE_LABELS, CHALLENGE_TAGS, SELECTABLE_PROOF_TYPES, TAG_LABELS, challengeFormSchema, type ChallengeFormValues } from "@/lib/challenge-schema";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 import { BASE_XP, CADENCES, DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
 
@@ -42,6 +43,7 @@ export function ChallengeForm({
   locked?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [v, setV] = useState<ChallengeFormValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +66,9 @@ export function ChallengeForm({
     const parsed = challengeFormSchema.safeParse(v);
     if (!parsed.success) {
       const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= t(issue.message);
       setErrors(next);
-      setError("Check the highlighted fields.");
+      setError(t("Check the highlighted fields."));
       return;
     }
     setErrors({});
@@ -95,20 +97,20 @@ export function ChallengeForm({
       }}
     >
       {locked ? (
-        <Notice tone="info">This challenge is running, so its target, difficulty and deadline are locked. You can still change who sees it and why it matters.</Notice>
+        <Notice tone="info">{t("This challenge is running, so its target, difficulty and deadline are locked. You can still change who sees it and why it matters.")}</Notice>
       ) : null}
 
       <Card>
         <fieldset disabled={locked} className="space-y-5 disabled:opacity-60">
-          <Field label="Title" htmlFor="title" error={errors.title}>
-            <Input id="title" maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Read 12 books in 12 months" />
+          <Field label={t("Title")} htmlFor="title" error={errors.title}>
+            <Input id="title" maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={t("Read 12 books in 12 months")} />
           </Field>
-          <Field label="What you’ll do" htmlFor="description" error={errors.description} hint="Exactly what counts, so there’s no doubt later.">
+          <Field label={t("What you’ll do")} htmlFor="description" error={errors.description} hint={t("Exactly what counts, so there’s no doubt later.")}>
             <Textarea id="description" rows={3} maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
           <div>
             <p className="mb-1.5 text-sm font-medium text-ink" id="pillars-label">
-              Pillars (1–3)
+              {t("Pillars (1–3)")}
             </p>
             <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pillars-label">
               {PILLARS.map((p) => {
@@ -125,7 +127,7 @@ export function ChallengeForm({
                     )}
                   >
                     <PillarIcon pillar={p} size={14} />
-                    {PILLAR_META[p].label}
+                    {t(PILLAR_META[p].label)}
                   </button>
                 );
               })}
@@ -142,7 +144,7 @@ export function ChallengeForm({
       <Card>
         <fieldset disabled={locked} className="space-y-5 disabled:opacity-60">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Target" htmlFor="target_value" error={errors.target_value}>
+            <Field label={t("Target")} htmlFor="target_value" error={errors.target_value}>
               <Input
                 id="target_value"
                 type="number"
@@ -153,10 +155,10 @@ export function ChallengeForm({
                 onChange={(e) => set("target_value", e.target.value === "" ? 0 : Number(e.target.value))}
               />
             </Field>
-            <Field label="Unit" htmlFor="unit" error={errors.unit}>
-              <Input id="unit" maxLength={40} value={v.unit} onChange={(e) => set("unit", e.target.value)} placeholder="books, workouts, USD" />
+            <Field label={t("Unit")} htmlFor="unit" error={errors.unit}>
+              <Input id="unit" maxLength={40} value={v.unit} onChange={(e) => set("unit", e.target.value)} placeholder={t("books, workouts, USD")} />
             </Field>
-            <Field label="Length in days" htmlFor="duration_days" error={errors.duration_days}>
+            <Field label={t("Length in days")} htmlFor="duration_days" error={errors.duration_days}>
               <Input
                 id="duration_days"
                 type="number"
@@ -167,20 +169,20 @@ export function ChallengeForm({
                 onChange={(e) => set("duration_days", Math.max(0, Math.round(Number(e.target.value))))}
               />
             </Field>
-            <Field label="Type" htmlFor="cadence">
+            <Field label={t("Type")} htmlFor="cadence">
               <Select id="cadence" value={v.cadence} onChange={(e) => set("cadence", e.target.value as ChallengeFormValues["cadence"])}>
                 {CADENCES.map((c) => (
                   <option key={c} value={c}>
-                    {CADENCE_LABELS[c]}
+                    {t(CADENCE_LABELS[c])}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Difficulty" htmlFor="difficulty">
+            <Field label={t("Difficulty")} htmlFor="difficulty">
               <Select id="difficulty" value={v.difficulty} onChange={(e) => set("difficulty", Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((d) => (
                   <option key={d} value={d}>
-                    {d} · {DIFFICULTY_LABELS[d]} · {BASE_XP[d]} XP
+                    {d} · {t(DIFFICULTY_LABELS[d])} · {BASE_XP[d]} XP
                   </option>
                 ))}
               </Select>
@@ -188,58 +190,68 @@ export function ChallengeForm({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Verification"
+              label={t("Verification")}
               htmlFor="verification_level"
               error={errors.verification_level}
-              hint={v.verification_level === "peer" ? "Two squad mates review your proof and approve it." : v.difficulty > 2 ? "Challenges above difficulty 2 need proof." : "Self-verified challenges earn half XP."}
+              hint={v.verification_level === "peer" ? t("Two squad mates review your proof and approve it.") : v.difficulty > 2 ? t("Challenges above difficulty 2 need proof.") : t("Self-verified challenges earn half XP.")}
             >
               <Select
                 id="verification_level"
                 value={v.verification_level}
                 onChange={(e) => set("verification_level", e.target.value as ChallengeFormValues["verification_level"])}
               >
-                <option value="proof">Proof required · full XP</option>
-                <option value="peer">Peer-verified · full XP + 10%</option>
-                {v.difficulty <= 2 ? <option value="self">Self-verified · half XP</option> : null}
+                <option value="proof">{t("Proof required · full XP")}</option>
+                <option value="peer">{t("Peer-verified · full XP + 10%")}</option>
+                {v.difficulty <= 2 ? <option value="self">{t("Self-verified · half XP")}</option> : null}
               </Select>
             </Field>
-            <Field label="Proof" htmlFor="proof_type" hint={v.verification_level === "self" ? "Optional for self-verified challenges." : "What you’ll submit to complete it."}>
+            <Field label={t("Proof")} htmlFor="proof_type" hint={v.verification_level === "self" ? t("Optional for self-verified challenges.") : t("What you’ll submit to complete it.")}>
               <Select id="proof_type" value={v.proof_type} onChange={(e) => set("proof_type", e.target.value as ChallengeFormValues["proof_type"])}>
                 {SELECTABLE_PROOF_TYPES.map((p) => (
                   <option key={p} value={p}>
-                    {PROOF_LABELS[p]}
+                    {t(PROOF_LABELS[p])}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
-          <Field label="Counts toward" htmlFor="tag" hint="Badges such as Twenty Sessions or First Revenue are awarded from this, once the challenge is verified.">
+          <Field label={t("Counts toward")} htmlFor="tag" hint={t("Badges such as Twenty Sessions or First Revenue are awarded from this, once the challenge is verified.")}>
             <Select id="tag" value={v.tag} onChange={(e) => set("tag", e.target.value as ChallengeFormValues["tag"])}>
-              <option value="auto">Let ASCEND choose from the title and unit</option>
-              {CHALLENGE_TAGS.map((t) => (
-                <option key={t} value={t}>
-                  {TAG_LABELS[t]}
+              <option value="auto">{t("Let ASCEND choose from the title and unit")}</option>
+              {CHALLENGE_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {t(TAG_LABELS[tag])}
                 </option>
               ))}
-              <option value="none">No badge category</option>
+              <option value="none">{t("No badge category")}</option>
             </Select>
           </Field>
           <p className="text-sm text-ink-muted">
-            Completing this is worth <span className="font-mono text-ink">{xp} XP</span> before any streak bonus.
+            {t.rich(
+              "Completing this is worth <b>{xp} XP</b> before any streak bonus.",
+              {
+                b: (text) => (
+                  <span key="xp" className="font-mono text-ink">
+                    {text}
+                  </span>
+                ),
+              },
+              { xp },
+            )}
           </p>
         </fieldset>
       </Card>
 
       <Card>
         <div className="space-y-5">
-          <Field label="Why it matters" htmlFor="goal_link" error={errors.goal_link} hint="The goal or dream this challenge moves you toward.">
+          <Field label={t("Why it matters")} htmlFor="goal_link" error={errors.goal_link} hint={t("The goal or dream this challenge moves you toward.")}>
             <Input id="goal_link" maxLength={300} value={v.goal_link} onChange={(e) => set("goal_link", e.target.value)} />
           </Field>
-          <Field label="Who can see it" htmlFor="visibility" hint="Anything but private is posted to your squad’s feed when you complete it.">
+          <Field label={t("Who can see it")} htmlFor="visibility" hint={t("Anything but private is posted to your squad’s feed when you complete it.")}>
             <Select id="visibility" value={v.visibility} onChange={(e) => set("visibility", e.target.value as ChallengeFormValues["visibility"])}>
-              <option value="private">Private — only me</option>
-              <option value="squad">My squad</option>
-              <option value="public">Public</option>
+              <option value="private">{t("Private — only me")}</option>
+              <option value="squad">{t("My squad")}</option>
+              <option value="public">{t("Public")}</option>
             </Select>
           </Field>
         </div>
@@ -250,20 +262,20 @@ export function ChallengeForm({
       <div className="flex flex-wrap gap-3">
         {isEdit ? (
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save changes"}
+            {pending ? t("Saving…") : t("Save changes")}
           </Button>
         ) : (
           <>
             <Button onClick={() => submit(true)} disabled={pending}>
-              {pending ? "Creating…" : "Create and start today"}
+              {pending ? t("Creating…") : t("Create and start today")}
             </Button>
             <Button type="submit" variant="secondary" disabled={pending}>
-              Save as draft
+              {t("Save as draft")}
             </Button>
           </>
         )}
         <Button variant="ghost" onClick={() => router.back()} disabled={pending}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </form>

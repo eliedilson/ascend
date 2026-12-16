@@ -6,10 +6,12 @@ import { reportPublic } from "@/app/(app)/community/actions";
 import { report } from "@/app/(app)/squad/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { useT } from "@/lib/i18n/client";
 import { unpublishTemplate, useTemplate as addTemplate } from "./actions";
 
 export function TemplateButton({ templateId, title }: { templateId: string; title: string }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -18,7 +20,7 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
         variant="secondary"
         size="sm"
         disabled={pending}
-        aria-label={`Use the template “${title}”`}
+        aria-label={t("Use the template “{title}”", { title })}
         onClick={() =>
           start(async () => {
             const result = await addTemplate(templateId);
@@ -27,7 +29,7 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
           })
         }
       >
-        {pending ? "Adding…" : "Use this template"}
+        {pending ? t("Adding…") : t("Use this template")}
       </Button>
       {error ? (
         <p className="mt-1.5 text-xs text-danger" role="alert">
@@ -40,6 +42,7 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
 
 /** Remove (author or squad admin) and report (everyone else) for a template published in the squad. */
 export function TemplateModeration({ templateId, title, canRemove, canReport, reportTo = "squad" }: { templateId: string; title: string; canRemove: boolean; canReport: boolean; reportTo?: "squad" | "admins" }) {
+  const t = useT();
   const [mode, setMode] = useState<"idle" | "confirm" | "report">("idle");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -61,21 +64,21 @@ export function TemplateModeration({ templateId, title, canRemove, canReport, re
                   })
                 }
               >
-                Remove from the library
+                {t("Remove from the library")}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setMode("idle")}>
-                Cancel
+                {t("Cancel")}
               </Button>
             </>
           ) : (
-            <Button variant="ghost" size="sm" aria-label={`Remove the template “${title}”`} onClick={() => setMode("confirm")}>
-              Remove
+            <Button variant="ghost" size="sm" aria-label={t("Remove the template “{title}”", { title })} onClick={() => setMode("confirm")}>
+              {t("Remove")}
             </Button>
           )
         ) : null}
         {canReport && mode !== "confirm" ? (
-          <Button variant="ghost" size="sm" aria-label={`Report the template “${title}”`} aria-expanded={mode === "report"} onClick={() => setMode(mode === "report" ? "idle" : "report")}>
-            Report
+          <Button variant="ghost" size="sm" aria-label={t("Report the template “{title}”", { title })} aria-expanded={mode === "report"} onClick={() => setMode(mode === "report" ? "idle" : "report")}>
+            {t("Report")}
           </Button>
         ) : null}
       </div>
@@ -86,7 +89,7 @@ export function TemplateModeration({ templateId, title, canRemove, canReport, re
             e.preventDefault();
             start(async () => {
               const result = reportTo === "admins" ? await reportPublic({ type: "template", id: templateId, reason }) : await report({ target_type: "template", target_id: templateId, reason });
-              setNote(result.ok ? { ok: true, text: reportTo === "admins" ? "Reported to the ASCEND admins." : "Reported to your squad admins." } : { ok: false, text: result.error });
+              setNote(result.ok ? { ok: true, text: reportTo === "admins" ? t("Reported to the ASCEND admins.") : t("Reported to your squad admins.") } : { ok: false, text: result.error });
               if (result.ok) {
                 setMode("idle");
                 setReason("");
@@ -95,11 +98,11 @@ export function TemplateModeration({ templateId, title, canRemove, canReport, re
           }}
         >
           <label htmlFor={`report-template-${templateId}`} className="sr-only">
-            What is wrong with this template?
+            {t("What is wrong with this template?")}
           </label>
-          <Input id={`report-template-${templateId}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with it?" />
+          <Input id={`report-template-${templateId}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("What is wrong with it?")} />
           <Button type="submit" size="sm" variant="secondary" disabled={pending}>
-            Send report
+            {t("Send report")}
           </Button>
         </form>
       ) : null}

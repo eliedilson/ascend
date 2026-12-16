@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Mountain } from "lucide-react";
 import Link from "next/link";
-import { formatDate } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
 import type { Dream } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 
@@ -20,8 +20,9 @@ export function DreamProgress({ value, label, muted = false }: { value: number; 
   );
 }
 
-export function DreamCard({ dream }: { dream: Dream }) {
-  const state = dream.status === "achieved" ? "Achieved" : dream.status === "archived" ? "Archived" : null;
+export async function DreamCard({ dream }: { dream: Dream }) {
+  const t = await getT();
+  const state = dream.status === "achieved" ? t("Achieved") : dream.status === "archived" ? t("Archived") : null;
   return (
     <Link
       href={`/dreams/${dream.id}`}
@@ -41,12 +42,12 @@ export function DreamCard({ dream }: { dream: Dream }) {
       </div>
       <div className="p-4 sm:p-5">
         <p className="text-xs text-ink-faint">
-          {DREAM_CATEGORY_LABELS[dream.category]}
-          {dream.target_date ? ` · by ${formatDate(dream.target_date)}` : ""}
+          {t(DREAM_CATEGORY_LABELS[dream.category])}
+          {dream.target_date ? ` · ${t("by {date}", { date: t.date(dream.target_date) })}` : ""}
         </p>
         <h3 className="mt-1 font-semibold tracking-tight text-ink group-hover:text-white">{dream.title}</h3>
         <div className="mt-3 flex items-center gap-3">
-          <DreamProgress value={dream.progress} label={`Progress on ${dream.title}`} />
+          <DreamProgress value={dream.progress} label={t("Progress on {title}", { title: dream.title })} />
           <span className="w-10 shrink-0 text-right text-sm font-medium tabular-nums text-ink">{dream.progress}%</span>
         </div>
       </div>

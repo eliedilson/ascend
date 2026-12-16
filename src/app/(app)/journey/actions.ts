@@ -16,6 +16,18 @@ export async function unlockSkill(skillId: string): Promise<{ ok: true; name: st
   if (error) {
     if (error.code !== "P0001") return { ok: false, error: t("The skill could not be unlocked. Try again.") };
     const text = error.message.trim();
+    // The one database message with a number in it; the rest are fixed sentences.
+    const needs = /^this skill needs (\d+) skill points?; verify more challenges in this pillar to earn them\.?$/i.exec(text);
+    if (needs && t.locale !== "en") {
+      return {
+        ok: false,
+        error: t.n(
+          Number(needs[1]),
+          "This skill needs {n} skill point; verify more challenges in this pillar to earn them.",
+          "This skill needs {n} skill points; verify more challenges in this pillar to earn them.",
+        ),
+      };
+    }
     return { ok: false, error: t(text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith(".") ? "" : ".")) };
   }
   revalidatePath("/journey", "layout");

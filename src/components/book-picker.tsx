@@ -3,12 +3,14 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/field";
+import { useT } from "@/lib/i18n/client";
 
 export type PickedBook = { title: string; author: string };
 type Book = { key: string; title: string; author: string; year: number | null; cover: string | null };
 
 /** Looks a book up in Open Library so its title and author are the real ones. Typing by hand always works too. */
-export function BookPicker({ id, onPick, label = "Find the book" }: { id: string; onPick: (book: PickedBook) => void; label?: string }) {
+export function BookPicker({ id, onPick, label }: { id: string; onPick: (book: PickedBook) => void; label?: string }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [books, setBooks] = useState<Book[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -27,29 +29,29 @@ export function BookPicker({ id, onPick, label = "Find the book" }: { id: string
       setBusy(false);
       if (!response?.ok || !body?.books) {
         setBooks(null);
-        return setNote(body?.error ?? "Book search is not answering right now. You can still type the title yourself.");
+        return setNote(body?.error ?? t("Book search is not answering right now. You can still type the title yourself."));
       }
-      setNote(body.books.length ? null : "No book found with that title. You can type it yourself below.");
+      setNote(body.books.length ? null : t("No book found with that title. You can type it yourself below."));
       setBooks(body.books);
     }, 400);
     return () => clearTimeout(timer);
-  }, [q]);
+  }, [q, t]);
 
   const short = q.trim().length < 3;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
-        {label} <span className="font-normal text-ink-faint">(optional)</span>
+        {label ?? t("Find the book")} <span className="font-normal text-ink-faint">{t("(optional)")}</span>
       </label>
       <div className="relative">
         <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-        <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="Search by title or author" className="pl-9!" autoComplete="off" aria-describedby={`${id}-status`} />
+        <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder={t("Search by title or author")} className="pl-9!" autoComplete="off" aria-describedby={`${id}-status`} />
       </div>
       <p id={`${id}-status`} className="mt-1.5 text-xs text-ink-faint" aria-live="polite">
-        {short ? "Search by Open Library." : busy ? "Searching…" : (note ?? "Pick the right edition’s title, or keep typing.")}
+        {short ? t("Search by Open Library.") : busy ? t("Searching…") : (note ?? t("Pick the right edition’s title, or keep typing."))}
       </p>
       {!short && books?.length ? (
-        <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto rounded-[10px] border border-line" aria-label="Books found">
+        <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto rounded-[10px] border border-line" aria-label={t("Books found")}>
           {books.map((b) => (
             <li key={b.key}>
               <button
@@ -70,7 +72,7 @@ export function BookPicker({ id, onPick, label = "Find the book" }: { id: string
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-ink">{b.title}</span>
                   <span className="block truncate text-xs text-ink-faint">
-                    {b.author || "Unknown author"}
+                    {b.author || t("Unknown author")}
                     {b.year ? ` · ${b.year}` : ""}
                   </span>
                 </span>

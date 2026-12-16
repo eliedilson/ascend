@@ -6,9 +6,9 @@ import { useState, useTransition } from "react";
 import { PillarChip } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
-import { formatDate } from "@/lib/dates";
 import type { Milestone } from "@/lib/dream-data";
-import { BASE_XP, DIFFICULTY_LABELS, type PlanChallenge } from "@/lib/plan";
+import { useT } from "@/lib/i18n/client";
+import { BASE_XP, DIFFICULTY_LABELS, daysLabel, type PlanChallenge } from "@/lib/plan";
 import { addSuggestedChallenge, linkChallenge, setMilestoneDone, unlinkChallenge, updateMilestone } from "../actions";
 
 type Linkable = { id: string; title: string; status: string };
@@ -29,6 +29,7 @@ export function Milestones({
   linkable: Linkable[];
   readOnly: boolean;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [linking, setLinking] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function Milestones({
                   }`}
                   style={done ? { background: "var(--pillar-freedom)" } : undefined}
                 >
-                  {done ? <Check size={18} aria-label={`${m.percent}% reached`} /> : `${m.percent}%`}
+                  {done ? <Check size={18} aria-label={t("{percent}% reached", { percent: m.percent })} /> : `${m.percent}%`}
                 </span>
                 <div className="min-w-0 flex-1">
                   {editing === m.id ? (
@@ -78,14 +79,14 @@ export function Milestones({
                     <>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-medium text-ink">
-                          <span className="sr-only">{m.percent}% milestone: </span>
+                          <span className="sr-only">{t("{percent}% milestone: ", { percent: m.percent })}</span>
                           {m.title}
                         </h3>
                         {!readOnly ? (
                           <button
                             type="button"
                             onClick={() => setEditing(m.id)}
-                            aria-label={`Edit the ${m.percent}% milestone`}
+                            aria-label={t("Edit the {percent}% milestone", { percent: m.percent })}
                             className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
                           >
                             <Pencil size={15} aria-hidden />
@@ -93,24 +94,24 @@ export function Milestones({
                         ) : null}
                       </div>
                       {m.description ? <p className="mt-1 text-sm text-ink-muted">{m.description}</p> : null}
-                      {done ? <p className="mt-1 text-xs text-ink-faint">Reached {formatDate(m.completed_at!.slice(0, 10))}</p> : null}
+                      {done ? <p className="mt-1 text-xs text-ink-faint">{t("Reached {date}", { date: t.date(m.completed_at!) })}</p> : null}
                     </>
                   )}
 
                   {m.linked.length ? (
-                    <ul className="mt-3 space-y-2" aria-label={`Challenges linked to the ${m.percent}% milestone`}>
+                    <ul className="mt-3 space-y-2" aria-label={t("Challenges linked to the {percent}% milestone", { percent: m.percent })}>
                       {m.linked.map((l) => (
                         <li key={l.user_challenge_id} className="flex items-center gap-2 rounded-[10px] border border-line bg-surface px-3 py-2">
                           <Link href={`/challenges/${l.user_challenge_id}`} className="min-w-0 flex-1 truncate text-sm text-ink hover:underline">
                             {l.title}
                           </Link>
-                          <span className={`shrink-0 text-xs ${l.status === "completed" ? "text-success" : "text-ink-faint"}`}>{STATUS[l.status] ?? l.status}</span>
+                          <span className={`shrink-0 text-xs ${l.status === "completed" ? "text-success" : "text-ink-faint"}`}>{STATUS[l.status] ? t(STATUS[l.status]) : l.status}</span>
                           {!readOnly ? (
                             <button
                               type="button"
                               disabled={pending}
                               onClick={() => run(() => unlinkChallenge(dreamId, m.id, l.user_challenge_id))}
-                              aria-label={`Unlink ${l.title}`}
+                              aria-label={t("Unlink {title}", { title: l.title })}
                               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
                             >
                               <X size={14} aria-hidden />
@@ -123,7 +124,7 @@ export function Milestones({
 
                   {!readOnly && !done && offered.length ? (
                     <div className="mt-3 space-y-2">
-                      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">Suggested challenges</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t("Suggested challenges")}</p>
                       {offered.map(({ c, index }) => (
                         <div key={index} className="rounded-[10px] border border-dashed border-line px-3 py-3">
                           <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
@@ -135,12 +136,12 @@ export function Milestones({
                                   <PillarChip key={p} pillar={p} />
                                 ))}
                                 <span>
-                                  {DIFFICULTY_LABELS[c.difficulty]} · {BASE_XP[c.difficulty]} XP · {c.target_value} {c.unit} · {c.duration_days} days
+                                  {t(DIFFICULTY_LABELS[c.difficulty])} · {BASE_XP[c.difficulty]} XP · {c.target_value} {c.unit} · {daysLabel(c.duration_days, t)}
                                 </span>
                               </div>
                             </div>
                             <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => addSuggestedChallenge(dreamId, m.percent, index))}>
-                              <Plus size={15} aria-hidden /> Add as draft
+                              <Plus size={15} aria-hidden /> {t("Add as draft")}
                             </Button>
                           </div>
                         </div>
@@ -152,21 +153,23 @@ export function Milestones({
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       {done ? (
                         <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => setMilestoneDone(dreamId, m.id, false))}>
-                          Reopen
+                          {t("Reopen")}
                         </Button>
                       ) : (
                         <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => setMilestoneDone(dreamId, m.id, true))}>
-                          <Check size={15} aria-hidden /> Mark as reached
+                          <Check size={15} aria-hidden /> {t("Mark as reached")}
                         </Button>
                       )}
                       {!done && linkable.length ? (
                         <Button variant="ghost" size="sm" disabled={pending} onClick={() => setLinking(linking === m.id ? null : m.id)}>
-                          <Link2 size={15} aria-hidden /> Link a challenge
+                          <Link2 size={15} aria-hidden /> {t("Link a challenge")}
                         </Button>
                       ) : null}
                       {!done && open ? (
                         <span className="text-xs text-ink-faint">
-                          Completes itself when {open === 1 ? "the linked challenge is" : `all ${m.linked.length} linked challenges are`} verified.
+                          {open === 1
+                            ? t("Completes itself when the linked challenge is verified.")
+                            : t("Completes itself when all {count} linked challenges are verified.", { count: m.linked.length })}
                         </span>
                       ) : null}
                     </div>
@@ -201,6 +204,7 @@ function MilestoneEditor({
   onSave: (input: { title: string; description: string }) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [title, setTitle] = useState(milestone.title);
   const [description, setDescription] = useState(milestone.description);
   const id = `milestone-${milestone.percent}`;
@@ -212,18 +216,18 @@ function MilestoneEditor({
         onSave({ title, description });
       }}
     >
-      <Field label={`${milestone.percent}% milestone`} htmlFor={`${id}-title`}>
+      <Field label={t("{percent}% milestone", { percent: milestone.percent })} htmlFor={`${id}-title`}>
         <Input id={`${id}-title`} maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="What reaching it involves" htmlFor={`${id}-description`}>
+      <Field label={t("What reaching it involves")} htmlFor={`${id}-description`}>
         <Textarea id={`${id}-description`} maxLength={1000} className="min-h-20!" value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
+          {pending ? t("Saving…") : t("Save")}
         </Button>
         <Button variant="ghost" size="sm" disabled={pending} onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </form>
@@ -231,23 +235,24 @@ function MilestoneEditor({
 }
 
 function LinkPicker({ percent, options, pending, onPick }: { percent: number; options: Linkable[]; pending: boolean; onPick: (id: string) => void }) {
+  const t = useT();
   const [value, setValue] = useState(options[0]?.id ?? "");
   const id = `link-${percent}`;
   return (
     <div className="mt-3 flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1">
-        <Field label="One of your draft or running challenges" htmlFor={id}>
+        <Field label={t("One of your draft or running challenges")} htmlFor={id}>
           <Select id={id} value={value} onChange={(e) => setValue(e.target.value)}>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.title} ({STATUS[o.status] ?? o.status})
+                {o.title} ({STATUS[o.status] ? t(STATUS[o.status]) : o.status})
               </option>
             ))}
           </Select>
         </Field>
       </div>
       <Button variant="secondary" disabled={pending || !value} onClick={() => onPick(value)}>
-        Link
+        {t("Link")}
       </Button>
     </div>
   );

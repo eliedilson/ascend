@@ -7,11 +7,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { STARTER_QUESTIONS, type CoachMessage, type Conversation } from "@/lib/coach";
 import { deleteConversation } from "./actions";
 
 export function Chat({ conversationId, conversations, initial }: { conversationId: string | null; conversations: Conversation[]; initial: CoachMessage[] }) {
   const router = useRouter();
+  const t = useT();
   const [id, setId] = useState(conversationId);
   const [messages, setMessages] = useState(initial);
   const [list, setList] = useState(conversations);
@@ -41,7 +43,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
       if (!response.ok || !data?.messages || !data.conversationId) {
         setMessages((list) => list.filter((m) => m.id !== optimistic.id));
         setDraft(message);
-        setError(data?.error ?? "Your message could not be sent. Try again.");
+        setError(data?.error ?? t("Your message could not be sent. Try again."));
         return;
       }
       setMessages((list) => [...list.filter((m) => m.id !== optimistic.id), ...data.messages!]);
@@ -54,7 +56,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
     } catch {
       setMessages((list) => list.filter((m) => m.id !== optimistic.id));
       setDraft(message);
-      setError("Your message could not be sent. Check your connection and try again.");
+      setError(t("Your message could not be sent. Check your connection and try again."));
     } finally {
       setSending(false);
     }
@@ -64,10 +66,10 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
     <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="order-2 lg:order-1">
         <Link href="/coach" className={buttonClass("secondary", "sm", "w-full")}>
-          <Plus size={15} aria-hidden /> New conversation
+          <Plus size={15} aria-hidden /> {t("New conversation")}
         </Link>
         {list.length ? (
-          <ul className="mt-3 space-y-1" aria-label="Earlier conversations">
+          <ul className="mt-3 space-y-1" aria-label={t("Earlier conversations")}>
             {list.map((c) => (
               <li key={c.id} className="group flex items-center gap-1">
                 <Link
@@ -80,7 +82,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                 <button
                   type="button"
                   disabled={pending}
-                  aria-label={`Delete conversation: ${c.title}`}
+                  aria-label={t("Delete conversation: {title}", { title: c.title })}
                   onClick={() =>
                     start(async () => {
                       const result = await deleteConversation(c.id);
@@ -99,25 +101,25 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
         ) : null}
       </aside>
 
-      <section aria-label="Conversation with ASCEND AI" className="order-1 flex min-h-[26rem] flex-col rounded-[14px] border border-line bg-surface lg:order-2">
+      <section aria-label={t("Conversation with ASCEND AI")} className="order-1 flex min-h-[26rem] flex-col rounded-[14px] border border-line bg-surface lg:order-2">
         <div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
           {!messages.length ? (
             <div className="mx-auto max-w-md py-6 text-center">
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-line bg-surface-2 text-primary">
                 <Bot size={22} aria-hidden />
               </span>
-              <h2 className="mt-4 text-lg font-semibold tracking-tight text-ink">Ask me anything about your climb</h2>
-              <p className="mt-1 text-sm text-ink-muted">I answer from your real data: your challenges, scores, streak and dreams.</p>
+              <h2 className="mt-4 text-lg font-semibold tracking-tight text-ink">{t("Ask me anything about your climb")}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{t("I answer from your real data: your challenges, scores, streak and dreams.")}</p>
               <ul className="mt-5 space-y-2">
                 {STARTER_QUESTIONS.map((q) => (
                   <li key={q}>
                     <button
                       type="button"
                       disabled={sending}
-                      onClick={() => send(q)}
+                      onClick={() => send(t(q))}
                       className="w-full rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:border-line-strong hover:bg-surface-2"
                     >
-                      {q}
+                      {t(q)}
                     </button>
                   </li>
                 ))}
@@ -133,7 +135,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                     m.role === "user" ? "bg-primary text-white" : "border border-line bg-surface-2 text-ink",
                   )}
                 >
-                  <span className="sr-only">{m.role === "user" ? "You: " : "ASCEND AI: "}</span>
+                  <span className="sr-only">{m.role === "user" ? t("You: ") : "ASCEND AI: "}</span>
                   {m.content}
                 </div>
               </div>
@@ -142,7 +144,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
           {sending ? (
             <div className="flex justify-start" role="status">
               <div className="flex items-center gap-1.5 rounded-[14px] border border-line bg-surface-2 px-4 py-3.5">
-                <span className="sr-only">ASCEND AI is thinking</span>
+                <span className="sr-only">{t("ASCEND AI is thinking")}</span>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="orbit-pulse h-1.5 w-1.5 rounded-full bg-ink-muted" style={{ animationDelay: `${i * 0.2}s` }} />
                 ))}
@@ -155,7 +157,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
         <div className="border-t border-line p-3 sm:p-4">
           {usedBuiltIn ? (
             <div className="mb-3">
-              <Notice tone="info">ASCEND AI is unavailable right now, so the built-in coach is answering from your data. It covers focus, progress, money, obstacles, big goals and books.</Notice>
+              <Notice tone="info">{t("ASCEND AI is unavailable right now, so the built-in coach is answering from your data. It covers focus, progress, money, obstacles, big goals and books.")}</Notice>
             </div>
           ) : null}
           {error ? (
@@ -171,13 +173,13 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
             }}
           >
             <label htmlFor="coach-message" className="sr-only">
-              Message ASCEND AI
+              {t("Message ASCEND AI")}
             </label>
             <Textarea
               id="coach-message"
               rows={1}
               maxLength={2000}
-              placeholder="Ask your coach…"
+              placeholder={t("Ask your coach…")}
               className="max-h-40 min-h-11! flex-1 py-2.5"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -188,11 +190,11 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                 }
               }}
             />
-            <Button type="submit" disabled={sending || !draft.trim()} aria-label="Send message" className="w-11 px-0">
+            <Button type="submit" disabled={sending || !draft.trim()} aria-label={t("Send message")} className="w-11 px-0">
               <SendHorizontal size={17} aria-hidden />
             </Button>
           </form>
-          <p className="mt-2 text-xs text-ink-faint">ASCEND AI is a coach, not a doctor, lawyer or financial adviser. For those, see a professional.</p>
+          <p className="mt-2 text-xs text-ink-faint">{t("ASCEND AI is a coach, not a doctor, lawyer or financial adviser. For those, see a professional.")}</p>
         </div>
       </section>
     </div>

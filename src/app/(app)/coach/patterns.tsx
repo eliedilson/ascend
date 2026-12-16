@@ -1,15 +1,16 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/card";
+import { getT } from "@/lib/i18n/server";
 import type { Insight } from "@/lib/insights";
 
 /** Patterns in the person's own activity, each with the evidence it rests on. */
-export function Patterns({ insights, sessions }: { insights: Insight[]; sessions: number }) {
+export async function Patterns({ insights, sessions }: { insights: Insight[]; sessions: number }) {
+  const t = await getT();
   return (
     <div data-patterns>
       <p className="mb-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
-        These are counts over your own logs and verified challenges. No AI is involved, nothing is guessed, and each one says what it is based on. They are observations,
-        not instructions: nothing changes unless you change it.
+        {t("These are counts over your own logs and verified challenges. No AI is involved, nothing is guessed, and each one says what it is based on. They are observations, not instructions: nothing changes unless you change it.")}
       </p>
       {insights.length ? (
         <ul className="stagger grid gap-3 md:grid-cols-2">
@@ -18,7 +19,7 @@ export function Patterns({ insights, sessions }: { insights: Insight[]; sessions
               <h2 className="font-medium text-ink">{i.title}</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{i.detail}</p>
               <p className="mt-3 border-t border-line pt-3 text-xs text-ink-faint" data-insight-basis>
-                Based on: {i.basis}
+                {t("Based on: {basis}", { basis: i.basis })}
               </p>
               {i.action ? (
                 <Link href={i.action.href} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
@@ -30,11 +31,16 @@ export function Patterns({ insights, sessions }: { insights: Insight[]; sessions
         </ul>
       ) : (
         <EmptyState
-          title="Not enough to go on yet"
+          title={t("Not enough to go on yet")}
           body={
             sessions
-              ? `You have logged ${sessions} session${sessions === 1 ? "" : "s"} in the last eight weeks. Patterns appear once there are at least eight, so that they mean something.`
-              : "Patterns appear once you have logged a few weeks of sessions. Until then there is nothing honest to say."
+              ? t.n(
+                  sessions,
+                  "You have logged {n} session in the last eight weeks. Patterns appear once there are at least eight, so that they mean something.",
+                  "You have logged {n} sessions in the last eight weeks. Patterns appear once there are at least eight, so that they mean something.",
+                  { n: String(sessions) },
+                )
+              : t("Patterns appear once you have logged a few weeks of sessions. Until then there is nothing honest to say.")
           }
         />
       )}

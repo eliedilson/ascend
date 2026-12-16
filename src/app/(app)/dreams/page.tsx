@@ -6,23 +6,27 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { getDreams } from "@/lib/dream-data";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Dream Builder" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Dream Builder") };
+}
 
 export default async function DreamsPage() {
-  const dreams = await getDreams();
+  const [dreams, t] = await Promise.all([getDreams(), getT()]);
   const current = dreams.filter((d) => d.status !== "archived");
   const archived = dreams.filter((d) => d.status === "archived");
 
   return (
     <div className="rise-in">
       <PageHeader
-        eyebrow="Dream Builder"
-        title="Your dreams"
-        description="Name the big things you want. ASCEND turns each one into a roadmap: honest feasibility, real costs, milestones and the challenges that get you there."
+        eyebrow={t("Dream Builder")}
+        title={t("Your dreams")}
+        description={t("Name the big things you want. ASCEND turns each one into a roadmap: honest feasibility, real costs, milestones and the challenges that get you there.")}
         action={
           <Link href="/dreams/new" className={buttonClass("primary", "md")}>
-            <Plus size={16} aria-hidden /> New dream
+            <Plus size={16} aria-hidden /> {t("New dream")}
           </Link>
         }
       />
@@ -35,11 +39,11 @@ export default async function DreamsPage() {
         </div>
       ) : (
         <EmptyState
-          title="No dreams yet"
-          body="A car, a home, a company, a language, a trip, financial independence — start with the one you think about most."
+          title={t("No dreams yet")}
+          body={t("A car, a home, a company, a language, a trip, financial independence — start with the one you think about most.")}
           action={
             <Link href="/dreams/new" className={buttonClass("primary", "sm")}>
-              Add your first dream
+              {t("Add your first dream")}
             </Link>
           }
         />
@@ -47,7 +51,7 @@ export default async function DreamsPage() {
 
       {archived.length ? (
         <section className="mt-10">
-          <h2 className="mb-3 text-sm font-medium text-ink-muted">Archived</h2>
+          <h2 className="mb-3 text-sm font-medium text-ink-muted">{t("Archived")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {archived.map((d) => (
               <DreamCard key={d.id} dream={d} />

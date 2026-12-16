@@ -1,8 +1,10 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import type { ChallengeRow } from "@/lib/data";
-import { countdownLabel, daysUntil, formatDate } from "@/lib/dates";
+import { countdownLabel, daysUntil } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { getT } from "@/lib/i18n/server";
+import { daysLabel } from "@/lib/plan";
 import { PillarChip } from "./pillar";
 
 const STATUS_LABEL: Record<string, { text: string; className: string }> = {
@@ -12,7 +14,7 @@ const STATUS_LABEL: Record<string, { text: string; className: string }> = {
   abandoned: { text: "Abandoned", className: "text-ink-faint" },
 };
 
-export function ChallengeItem({
+export async function ChallengeItem({
   row,
   detailed = false,
   locked = false,
@@ -27,7 +29,12 @@ export function ChallengeItem({
   /** Paused by its owner: no countdown, no date pressure. */
   paused?: boolean;
 }) {
+  const t = await getT();
   const c = row.challenge;
+  // A challenge started from the library carries the library's English text: show it in the person's language.
+  const own = (text: string) => (c.source === "template" ? t(text) : text);
+  const title = own(c.title);
+  const unit = own(c.unit);
   const target = Number(c.target_value);
   const progress = Number(row.progress);
   const pct = target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0;
@@ -45,34 +52,34 @@ export function ChallengeItem({
         <span className={cn("ml-auto flex items-center gap-1.5 font-mono text-xs tabular-nums", overdue ? "text-danger" : urgent ? "text-warning" : "text-ink-muted")}>
           {locked ? (
             <>
-              <Lock size={12} aria-hidden /> Locked
+              <Lock size={12} aria-hidden /> {t("Locked")}
             </>
           ) : paused && row.status === "active" ? (
-            <span data-paused>Paused</span>
+            <span data-paused>{t("Paused")}</span>
           ) : days !== null && row.deadline ? (
-            countdownLabel(row.deadline)
+            countdownLabel(row.deadline, t)
           ) : status ? (
-            <span className={status.className}>{status.text}</span>
+            <span className={status.className}>{t(status.text)}</span>
           ) : null}
         </span>
       </div>
       <h3 className="mt-3 font-medium text-ink">
         <Link href={`/challenges/${row.id}`} className="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary">
-          {c.title}
+          {title}
         </Link>
       </h3>
-      {detailed && c.description ? <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{c.description}</p> : null}
+      {detailed && c.description ? <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{own(c.description)}</p> : null}
 
       {row.status === "draft" ? (
         <p className="mt-3 font-mono text-xs text-ink-muted">
-          {target.toLocaleString("en-US")} {c.unit} · {c.duration_days} days · {c.verification_level === "self" ? c.xp_reward / 2 : c.xp_reward} XP
+          {t.num(target)} {unit} · {daysLabel(c.duration_days, t)} · {c.verification_level === "self" ? c.xp_reward / 2 : c.xp_reward} XP
         </p>
       ) : (
         <div className="mt-3 flex items-center gap-3">
           <div
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3"
             role="progressbar"
-            aria-label={`Progress on ${c.title}`}
+            aria-label={t("Progress on {title}", { title })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={pct}
@@ -80,17 +87,17 @@ export function ChallengeItem({
             <div className={cn("h-full rounded-full", row.status === "completed" ? "bg-success" : "bg-primary")} style={{ width: `${pct}%` }} />
           </div>
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
-            {progress.toLocaleString("en-US")} / {target.toLocaleString("en-US")} {c.unit}
+            {t.num(progress)} / {t.num(target)} {unit}
           </span>
         </div>
       )}
 
       {detailed && row.status === "active" && row.deadline && !paused ? (
         <p className="mt-3 text-xs text-ink-faint">
-          Due {formatDate(row.deadline)} · {c.verification_level === "self" ? `${c.xp_reward / 2} XP · self-verified` : `${c.xp_reward} XP · proof required`}
+          {t("Due {date}", { date: t.date(row.deadline) })} · {c.verification_level === "self" ? t("{xp} XP · self-verified", { xp: c.xp_reward / 2 }) : t("{xp} XP · proof required", { xp: c.xp_reward })}
         </p>
       ) : null}
-      {overdue ? <p className="mt-2 text-xs text-danger">Past its deadline — complete it, extend it once, or close it.</p> : null}
+      {overdue ? <p className="mt-2 text-xs text-danger">{t("Past its deadline — complete it, extend it once, or close it.")}</p> : null}
     </article>
   );
 }

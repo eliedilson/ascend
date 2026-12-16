@@ -7,6 +7,7 @@ import { BookPicker } from "@/components/book-picker";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { RECALL_QUESTIONS, type QuizQuestion } from "@/lib/coach";
+import { useT } from "@/lib/i18n/client";
 import { submitQuiz, submitRecallQuiz } from "../actions";
 
 type Quiz = { attemptId: string; questions: QuizQuestion[] };
@@ -14,6 +15,7 @@ type Graded = { score: number; passed: boolean; answers: number[] };
 
 /** Proof by quiz: ASCEND AI writes five questions on the book; four correct answers count as proof. */
 export function BookQuiz({ id }: { id: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [book, setBook] = useState("");
   const [author, setAuthor] = useState("");
@@ -31,7 +33,7 @@ export function BookQuiz({ id }: { id: string }) {
   function submitRecall(e: React.FormEvent) {
     e.preventDefault();
     const short = answers.findIndex((a) => a.trim().length < 60);
-    if (short >= 0) return setError(`Answer ${short + 1} needs at least 60 characters.`);
+    if (short >= 0) return setError(t("Answer {n} needs at least 60 characters.", { n: short + 1 }));
     setError(null);
     start(async () => {
       const result = await submitRecallQuiz(id, { book: author.trim() ? `${book.trim()} — ${author.trim()}` : book.trim(), answers });
@@ -42,26 +44,26 @@ export function BookQuiz({ id }: { id: string }) {
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
-    if (book.trim().length < 2) return setError("Enter the book’s title.");
+    if (book.trim().length < 2) return setError(t("Enter the book’s title."));
     setError(null);
     setLoading(true);
     try {
       const response = await fetch("/api/coach/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userChallengeId: id, book, author }) });
       const data = (await response.json().catch(() => null)) as (Quiz & { error?: string; recall?: boolean }) | null;
       if (data?.recall) return setRecall(true);
-      if (!response.ok || !data?.attemptId) return setError(data?.error ?? "The quiz could not be created. Try again.");
+      if (!response.ok || !data?.attemptId) return setError(data?.error ?? t("The quiz could not be created. Try again."));
       setQuiz({ attemptId: data.attemptId, questions: data.questions });
       setPicked([null, null, null, null, null]);
       setGraded(null);
     } catch {
-      setError("The quiz could not be created. Check your connection and try again.");
+      setError(t("The quiz could not be created. Check your connection and try again."));
     } finally {
       setLoading(false);
     }
   }
 
   function grade() {
-    if (!quiz || picked.some((p) => p === null)) return setError("Answer all five questions.");
+    if (!quiz || picked.some((p) => p === null)) return setError(t("Answer all five questions."));
     setError(null);
     start(async () => {
       const result = await submitQuiz(id, quiz.attemptId, picked as number[]);
@@ -74,7 +76,7 @@ export function BookQuiz({ id }: { id: string }) {
     return (
       <div className="mt-5 border-t border-line pt-5">
         <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          <BookOpenCheck size={15} aria-hidden /> Prove a book with a quiz instead
+          <BookOpenCheck size={15} aria-hidden /> {t("Prove a book with a quiz instead")}
         </Button>
       </div>
     );
@@ -83,31 +85,33 @@ export function BookQuiz({ id }: { id: string }) {
   return (
     <div className="mt-5 space-y-4 border-t border-line pt-5">
       <div>
-        <h3 className="text-sm font-medium text-ink">Quiz on a book</h3>
-        <p className="mt-1 text-sm text-ink-muted">Five questions on what the book actually says. Four correct answers count as your proof. One try per quiz, three quizzes a day.</p>
+        <h3 className="text-sm font-medium text-ink">{t("Quiz on a book")}</h3>
+        <p className="mt-1 text-sm text-ink-muted">{t("Five questions on what the book actually says. Four correct answers count as your proof. One try per quiz, three quizzes a day.")}</p>
       </div>
 
       {recall ? (
         recallDone ? (
-          <Notice tone="success">Your answers have been added as proof.</Notice>
+          <Notice tone="success">{t("Your answers have been added as proof.")}</Notice>
         ) : (
           <form onSubmit={submitRecall} noValidate className="space-y-4">
             <Notice tone="info">
-              ASCEND AI can’t write a quiz on “{book.trim()}” right now, so here is the built-in recall quiz: five questions answered from memory. ASCEND checks that you answered each one, not whether you’re
-              right — your proof says so.
+              {t(
+                "ASCEND AI can’t write a quiz on “{book}” right now, so here is the built-in recall quiz: five questions answered from memory. ASCEND checks that you answered each one, not whether you’re right — your proof says so.",
+                { book: book.trim() },
+              )}
             </Notice>
             {RECALL_QUESTIONS.map((q, i) => (
-              <Field key={i} label={`${i + 1}. ${q}`} htmlFor={`recall-${i}`} hint={`${answers[i].trim().length} of at least 60 characters`}>
+              <Field key={i} label={`${i + 1}. ${t(q)}`} htmlFor={`recall-${i}`} hint={t("{count} of at least 60 characters", { count: answers[i].trim().length })}>
                 <Textarea id={`recall-${i}`} rows={3} maxLength={800} className="min-h-20!" value={answers[i]} onChange={(e) => setAnswers((a) => a.map((x, k) => (k === i ? e.target.value : x)))} />
               </Field>
             ))}
             {error ? <Notice>{error}</Notice> : null}
             <div className="flex gap-2">
               <Button type="submit" variant="secondary" disabled={pending}>
-                {pending ? "Saving…" : "Submit my answers as proof"}
+                {pending ? t("Saving…") : t("Submit my answers as proof")}
               </Button>
               <Button variant="ghost" disabled={pending} onClick={() => setRecall(false)}>
-                Back
+                {t("Back")}
               </Button>
             </div>
           </form>
@@ -124,20 +128,20 @@ export function BookQuiz({ id }: { id: string }) {
                 }}
               />
             </div>
-            <Field label="Book title" htmlFor="quiz-book">
+            <Field label={t("Book title")} htmlFor="quiz-book">
               <Input id="quiz-book" maxLength={200} value={book} onChange={(e) => setBook(e.target.value)} />
             </Field>
-            <Field label="Author" htmlFor="quiz-author" hint="Optional, but it helps.">
+            <Field label={t("Author")} htmlFor="quiz-author" hint={t("Optional, but it helps.")}>
               <Input id="quiz-author" maxLength={120} value={author} onChange={(e) => setAuthor(e.target.value)} />
             </Field>
           </div>
           {error ? <Notice>{error}</Notice> : null}
           <div className="flex gap-2">
             <Button type="submit" variant="secondary" disabled={loading}>
-              {loading ? "Writing your quiz…" : "Create my quiz"}
+              {loading ? t("Writing your quiz…") : t("Create my quiz")}
             </Button>
             <Button variant="ghost" disabled={loading} onClick={() => setOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
         </form>
@@ -169,7 +173,7 @@ export function BookQuiz({ id }: { id: string }) {
                       />
                       <span>
                         {option}
-                        {isCorrect ? <span className="sr-only"> (correct answer)</span> : null}
+                        {isCorrect ? <span className="sr-only"> {t("(correct answer)")}</span> : null}
                       </span>
                     </label>
                   );
@@ -183,8 +187,8 @@ export function BookQuiz({ id }: { id: string }) {
             <>
               <Notice tone={graded.passed ? "success" : "info"}>
                 {graded.passed
-                  ? `${graded.score} of 5 correct. Your quiz has been added as proof.`
-                  : `${graded.score} of 5 correct — four are needed. Go back to the book, then try a new quiz, or submit a book summary instead.`}
+                  ? t("{score} of 5 correct. Your quiz has been added as proof.", { score: graded.score })
+                  : t("{score} of 5 correct — four are needed. Go back to the book, then try a new quiz, or submit a book summary instead.", { score: graded.score })}
               </Notice>
               {!graded.passed ? (
                 <Button
@@ -194,13 +198,13 @@ export function BookQuiz({ id }: { id: string }) {
                     setGraded(null);
                   }}
                 >
-                  Try a new quiz
+                  {t("Try a new quiz")}
                 </Button>
               ) : null}
             </>
           ) : (
             <Button variant="secondary" disabled={pending} onClick={grade}>
-              {pending ? "Checking…" : "Submit my answers"}
+              {pending ? t("Checking…") : t("Submit my answers")}
             </Button>
           )}
         </div>

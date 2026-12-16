@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
 import type { MonthlyNarrative, Report, WeeklyNarrative } from "@/lib/coach";
-import { formatDate } from "@/lib/dates";
+import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
 const OPTIONS = [
@@ -20,6 +20,7 @@ const OPTIONS = [
 
 export function Reports({ reports }: { reports: Report[] }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(reports[0]?.id ?? null);
@@ -30,13 +31,13 @@ export function Reports({ reports }: { reports: Report[] }) {
     try {
       const response = await fetch("/api/coach/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, period }) });
       const data = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
-      if (!response.ok || !data?.id) setError(data?.error ?? "The report could not be built. Try again.");
+      if (!response.ok || !data?.id) setError(data?.error ?? t("The report could not be built. Try again."));
       else {
         setOpen(data.id);
         router.refresh();
       }
     } catch {
-      setError("The report could not be built. Check your connection and try again.");
+      setError(t("The report could not be built. Check your connection and try again."));
     } finally {
       setBusy(null);
     }
@@ -45,12 +46,12 @@ export function Reports({ reports }: { reports: Report[] }) {
   return (
     <div className="max-w-3xl">
       <Card>
-        <p className="eyebrow">Build a report</p>
-        <p className="mt-1.5 text-sm text-ink-muted">The numbers come straight from your records. Building one again refreshes it.</p>
+        <p className="eyebrow">{t("Build a report")}</p>
+        <p className="mt-1.5 text-sm text-ink-muted">{t("The numbers come straight from your records. Building one again refreshes it.")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {OPTIONS.map((o) => (
             <Button key={o.label} variant="secondary" size="sm" disabled={busy !== null} onClick={() => build(o.kind, o.period)}>
-              {busy === `${o.kind}-${o.period}` ? "Building…" : o.label}
+              {busy === `${o.kind}-${o.period}` ? t("Building…") : t(o.label)}
             </Button>
           ))}
         </div>
@@ -71,7 +72,7 @@ export function Reports({ reports }: { reports: Report[] }) {
         </ul>
       ) : (
         <div className="mt-4">
-          <EmptyState title="No reports yet" body="Build your first one above. Weekly reports end with three priorities; monthly reports look at every pillar." />
+          <EmptyState title={t("No reports yet")} body={t("Build your first one above. Weekly reports end with three priorities; monthly reports look at every pillar.")} />
         </div>
       )}
     </div>
@@ -79,38 +80,42 @@ export function Reports({ reports }: { reports: Report[] }) {
 }
 
 function ReportCard({ report: r, open, onToggle }: { report: Report; open: boolean; onToggle: () => void }) {
+  const t = useT();
   const s = r.stats;
-  const title = r.kind === "weekly" ? `Week of ${formatDate(r.period_start)}` : new Date(`${r.period_start}T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  const title =
+    r.kind === "weekly"
+      ? t("Week of {date}", { date: t.date(r.period_start) })
+      : new Date(`${r.period_start}T00:00:00Z`).toLocaleDateString(t.locale === "en" ? "en" : t.intl, { month: "long", year: "numeric", timeZone: "UTC" });
   const gained = PILLARS.filter((p) => s.pillar_gains[p] > 0);
   return (
     <article className="rounded-[14px] border border-line bg-surface" data-report={r.kind}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left sm:px-6">
         <span>
-          <span className="eyebrow block">{r.kind === "weekly" ? "Weekly report" : "Monthly report"}</span>
+          <span className="eyebrow block">{r.kind === "weekly" ? t("Weekly report") : t("Monthly report")}</span>
           <span className="mt-1 block font-semibold tracking-tight text-ink">{title}</span>
         </span>
         <span className="shrink-0 text-sm tabular-nums text-ink-muted">
-          {s.completed.length} verified · {s.xp.toLocaleString("en")} XP
+          {t("{count} verified", { count: s.completed.length })} · {s.xp.toLocaleString(t.locale === "en" ? "en" : t.intl)} XP
         </span>
       </button>
       {open ? (
         <div className="border-t border-line px-5 pb-6 pt-5 sm:px-6">
           {r.source === "library" ? (
             <div className="mb-4">
-              <Notice tone="info">ASCEND AI is unavailable right now, so the commentary was written from your numbers by ASCEND’s built-in rules. Rebuild it any time.</Notice>
+              <Notice tone="info">{t("ASCEND AI is unavailable right now, so the commentary was written from your numbers by ASCEND’s built-in rules. Rebuild it any time.")}</Notice>
             </div>
           ) : null}
           <p className="leading-relaxed text-ink">{r.narrative.summary}</p>
 
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <Stat label="Verified" value={String(s.completed.length)} />
-            <Stat label="Missed" value={String(s.failed.length)} />
-            <Stat label="XP earned" value={s.xp.toLocaleString("en")} />
-            <Stat label="Streak" value={`${s.streak_weeks} wk`} />
+            <Stat label={t("Verified")} value={String(s.completed.length)} />
+            <Stat label={t("Missed")} value={String(s.failed.length)} />
+            <Stat label={t("XP earned")} value={s.xp.toLocaleString(t.locale === "en" ? "en" : t.intl)} />
+            <Stat label={t("Streak")} value={t("{weeks} wk", { weeks: s.streak_weeks })} />
           </dl>
 
           {s.completed.length || s.failed.length ? (
-            <Section title="Challenges">
+            <Section title={t("Challenges")}>
               <ul className="space-y-1.5 text-sm">
                 {s.completed.map((c, i) => (
                   <li key={`c${i}`} className="flex justify-between gap-3">
@@ -121,32 +126,32 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
                 {s.failed.map((f, i) => (
                   <li key={`f${i}`} className="flex justify-between gap-3">
                     <span className="text-ink-muted">{f.title}</span>
-                    <span className="shrink-0 text-ink-faint">missed</span>
+                    <span className="shrink-0 text-ink-faint">{t("missed")}</span>
                   </li>
                 ))}
               </ul>
             </Section>
           ) : null}
 
-          <Section title="Pillar changes">
+          <Section title={t("Pillar changes")}>
             {gained.length ? (
               <ul className="flex flex-wrap gap-2 text-sm">
                 {gained.map((p) => (
                   <li key={p} className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1" style={{ color: PILLAR_META[p].color }}>
                     <PillarIcon pillar={p} size={14} />
-                    <span className="text-ink">{PILLAR_META[p].label}</span>
+                    <span className="text-ink">{t(PILLAR_META[p].label)}</span>
                     <span className="font-mono tabular-nums">+{s.pillar_gains[p]}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ink-muted">No pillar score changed in this period.</p>
+              <p className="text-sm text-ink-muted">{t("No pillar score changed in this period.")}</p>
             )}
           </Section>
 
           {r.kind === "weekly" ? <Weekly n={r.narrative as WeeklyNarrative} /> : <Monthly n={r.narrative as MonthlyNarrative} />}
           <p className="mt-5 text-xs text-ink-faint">
-            Covers {formatDate(r.period_start)} to {formatDate(r.period_end)} · built {formatDate(r.created_at.slice(0, 10))}
+            {t("Covers {start} to {end} · built {built}", { start: t.date(r.period_start), end: t.date(r.period_end), built: t.date(r.created_at) })}
           </p>
         </div>
       ) : null}
@@ -155,14 +160,15 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
 }
 
 function Weekly({ n }: { n: WeeklyNarrative }) {
+  const t = useT();
   return (
     <>
       {n.patterns.length ? (
-        <Section title="Patterns">
+        <Section title={t("Patterns")}>
           <List items={n.patterns} />
         </Section>
       ) : null}
-      <Section title="Three priorities for next week">
+      <Section title={t("Three priorities for next week")}>
         <ol className="space-y-2 text-sm text-ink">
           {n.priorities.map((p, i) => (
             <li key={i} className="flex gap-3">
@@ -177,9 +183,10 @@ function Weekly({ n }: { n: WeeklyNarrative }) {
 }
 
 function Monthly({ n }: { n: MonthlyNarrative }) {
+  const t = useT();
   return (
     <>
-      <Section title="Pillar by pillar">
+      <Section title={t("Pillar by pillar")}>
         <ul className="space-y-2 text-sm">
           {n.pillars.map((p) => (
             <li key={p.pillar} className="flex gap-2.5">
@@ -187,7 +194,7 @@ function Monthly({ n }: { n: MonthlyNarrative }) {
                 <PillarIcon pillar={p.pillar} size={15} />
               </span>
               <span className="text-ink-muted">
-                <span className="font-medium text-ink">{PILLAR_META[p.pillar].label}:</span> {p.note}
+                <span className="font-medium text-ink">{t(PILLAR_META[p.pillar].label)}:</span> {p.note}
               </span>
             </li>
           ))}
@@ -195,28 +202,28 @@ function Monthly({ n }: { n: MonthlyNarrative }) {
       </Section>
       {n.financial ? (
         <Section
-          title="Financial progress"
+          title={t("Financial progress")}
           tag={
             <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-normal text-ink-faint">
-              <Lock size={11} aria-hidden /> Only you
+              <Lock size={11} aria-hidden /> {t("Only you")}
             </span>
           }
         >
           <p className="text-sm text-ink-muted">{n.financial}</p>
         </Section>
       ) : null}
-      <Section title="Books and learning">
+      <Section title={t("Books and learning")}>
         <p className="text-sm text-ink-muted">{n.learning}</p>
       </Section>
-      <Section title="Consistency">
+      <Section title={t("Consistency")}>
         <p className="text-sm text-ink-muted">{n.consistency}</p>
       </Section>
       {n.reconsider.length ? (
-        <Section title="Challenges to reconsider">
+        <Section title={t("Challenges to reconsider")}>
           <List items={n.reconsider} />
         </Section>
       ) : null}
-      <Section title="Next month’s roadmap">
+      <Section title={t("Next month’s roadmap")}>
         <List items={n.roadmap} />
       </Section>
     </>

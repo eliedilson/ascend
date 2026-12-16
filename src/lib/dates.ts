@@ -38,7 +38,8 @@ export function countdownLabel(isoDeadline: string, t?: T, now: Date = new Date(
     if (days === 1) return "1 day left";
     return `${days} days left`;
   }
-  if (days < 0) return t.n(Math.abs(days), "{n} day overdue", "{n} days overdue");
+  // The count is passed as written so that English stays exactly as it was (no thousands separator).
+  if (days < 0) return t.n(Math.abs(days), "{n} day overdue", "{n} days overdue", { n: Math.abs(days) });
   if (days === 0) return t("Due today");
-  return t.n(days, "{n} day left", "{n} days left");
+  return t.n(days, "{n} day left", "{n} days left", { n: days });
 }

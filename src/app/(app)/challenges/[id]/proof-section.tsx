@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { FILE_PROOF_TYPES, SELECTABLE_PROOF_TYPES, proofSchema } from "@/lib/challenge-schema";
 import type { Proof } from "@/lib/data";
+import { useT } from "@/lib/i18n/client";
 import { PROOF_LABELS } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
 import { addProof, deleteProof, proofFileUrl } from "../actions";
@@ -17,6 +18,7 @@ type Kind = (typeof SELECTABLE_PROOF_TYPES)[number];
 const isFileKind = (k: string): k is (typeof FILE_PROOF_TYPES)[number] => (FILE_PROOF_TYPES as readonly string[]).includes(k);
 
 export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id: string; userId: string; defaultKind: string; proofs: Proof[]; editable: boolean }) {
+  const t = useT();
   const [kind, setKind] = useState<Kind>((SELECTABLE_PROOF_TYPES as readonly string[]).includes(defaultKind) ? (defaultKind as Kind) : "reflection");
   const [body, setBody] = useState("");
   const [lessons, setLessons] = useState(["", "", ""]);
@@ -39,15 +41,15 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
     setError(null);
 
     if (isFileKind(kind)) {
-      if (!file) return setError("Choose a file to upload.");
+      if (!file) return setError(t("Choose a file to upload."));
       const ext = MIME_EXT[file.type];
-      if (!ext) return setError("Upload a JPG, PNG, WebP image or a PDF.");
-      if (file.size > MAX_BYTES) return setError("That file is larger than 10 MB.");
+      if (!ext) return setError(t("Upload a JPG, PNG, WebP image or a PDF."));
+      if (file.size > MAX_BYTES) return setError(t("That file is larger than 10 MB."));
       start(async () => {
         const path = `${userId}/${id}/${Date.now()}.${ext}`;
         const supabase = createClient();
         const { error: uploadError } = await supabase.storage.from("proofs").upload(path, file, { contentType: file.type });
-        if (uploadError) return setError("The file could not be uploaded. Check your connection and try again.");
+        if (uploadError) return setError(t("The file could not be uploaded. Check your connection and try again."));
         const result = await addProof(id, { kind, file_path: path, file_name: file.name.slice(0, 200), body: body || undefined });
         if (!result.ok) {
           await supabase.storage.from("proofs").remove([path]);
@@ -60,7 +62,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
 
     const input = kind === "reflection" ? { kind, body } : kind === "book_summary" ? { kind, body, lessons } : { kind, link_url: link.trim(), body: body || undefined };
     const parsed = proofSchema.safeParse(input);
-    if (!parsed.success) return setError(parsed.error.issues[0].message);
+    if (!parsed.success) return setError(t(parsed.error.issues[0].message));
     start(async () => {
       const result = await addProof(id, parsed.data);
       if (!result.ok) return setError(result.error);
@@ -71,18 +73,18 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
   return (
     <div>
       {proofs.length ? (
-        <ul className={editable ? "mb-5 space-y-3" : "space-y-3"} aria-label="Submitted proof">
+        <ul className={editable ? "mb-5 space-y-3" : "space-y-3"} aria-label={t("Submitted proof")}>
           {proofs.map((p) => (
             <ProofItem key={p.id} id={id} proof={p} editable={editable} />
           ))}
         </ul>
       ) : !editable ? (
-        <p className="text-sm text-ink-faint">No proof was submitted.</p>
+        <p className="text-sm text-ink-faint">{t("No proof was submitted.")}</p>
       ) : null}
 
       {editable ? (
         <form onSubmit={submit} noValidate className="space-y-4">
-          <Field label="Type of proof" htmlFor="proof-kind">
+          <Field label={t("Type of proof")} htmlFor="proof-kind">
             <Select
               id="proof-kind"
               value={kind}
@@ -93,14 +95,14 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
             >
               {SELECTABLE_PROOF_TYPES.map((k) => (
                 <option key={k} value={k}>
-                  {PROOF_LABELS[k]}
+                  {t(PROOF_LABELS[k])}
                 </option>
               ))}
             </Select>
           </Field>
 
           {isFileKind(kind) ? (
-            <Field label="File" htmlFor="proof-file" hint="JPG, PNG, WebP or PDF, up to 10 MB. Only you can open it.">
+            <Field label={t("File")} htmlFor="proof-file" hint={t("JPG, PNG, WebP or PDF, up to 10 MB. Only you can open it.")}>
               <input
                 ref={fileInput}
                 id="proof-file"
@@ -113,22 +115,22 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
           ) : null}
 
           {kind === "link" ? (
-            <Field label="Link to what you made" htmlFor="proof-link">
+            <Field label={t("Link to what you made")} htmlFor="proof-link">
               <Input id="proof-link" type="url" inputMode="url" placeholder="https://" maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} />
             </Field>
           ) : null}
 
           <Field
-            label={kind === "reflection" ? "Reflection" : kind === "book_summary" ? "Summary in your own words" : "Note (optional)"}
+            label={kind === "reflection" ? t("Reflection") : kind === "book_summary" ? t("Summary in your own words") : t("Note (optional)")}
             htmlFor="proof-body"
-            hint={kind === "reflection" ? "At least 50 characters: what you did and what changed." : kind === "book_summary" ? "At least 100 characters." : undefined}
+            hint={kind === "reflection" ? t("At least 50 characters: what you did and what changed.") : kind === "book_summary" ? t("At least 100 characters.") : undefined}
           >
             <Textarea id="proof-body" rows={kind === "reflection" || kind === "book_summary" ? 5 : 2} maxLength={6000} value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
 
           {kind === "book_summary"
             ? lessons.map((lesson, i) => (
-                <Field key={i} label={`Lesson ${i + 1}`} htmlFor={`proof-lesson-${i}`}>
+                <Field key={i} label={t("Lesson {n}", { n: i + 1 })} htmlFor={`proof-lesson-${i}`}>
                   <Input id={`proof-lesson-${i}`} maxLength={300} value={lesson} onChange={(e) => setLessons((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
                 </Field>
               ))
@@ -136,7 +138,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
 
           {error ? <Notice>{error}</Notice> : null}
           <Button type="submit" variant="secondary" disabled={pending}>
-            {pending ? "Submitting…" : "Submit proof"}
+            {pending ? t("Submitting…") : t("Submit proof")}
           </Button>
         </form>
       ) : null}
@@ -146,9 +148,10 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
 }
 
 function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable: boolean }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const label = PROOF_LABELS[proof.kind as keyof typeof PROOF_LABELS] ?? "Proof";
+  const label = t(PROOF_LABELS[proof.kind as keyof typeof PROOF_LABELS] ?? "Proof");
   const safeLink = proof.link_url && /^https?:\/\//i.test(proof.link_url) ? proof.link_url : null;
 
   return (
@@ -156,12 +159,12 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
       <div className="flex items-center gap-2">
         <FileText size={14} className="text-ink-faint" aria-hidden />
         <span className="text-sm font-medium text-ink">{label}</span>
-        <span className="text-xs text-ink-faint">{new Date(proof.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+        <span className="text-xs text-ink-faint">{new Date(proof.created_at).toLocaleDateString(t.intl, { month: "short", day: "numeric", year: "numeric" })}</span>
         {editable ? (
           <button
             type="button"
             disabled={pending}
-            aria-label={`Delete this ${label.toLowerCase()}`}
+            aria-label={t("Delete this {kind}", { kind: label.toLowerCase() })}
             onClick={() =>
               start(async () => {
                 const result = await deleteProof(id, proof.id);
@@ -176,10 +179,11 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
       </div>
       {proof.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{proof.body}</p> : null}
       {proof.lessons?.length ? (
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted" aria-label={proof.kind === "quiz" ? "Questions from the quiz" : "Lessons"}>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted" aria-label={proof.kind === "quiz" ? t("Questions from the quiz") : t("Lessons")}>
           {proof.lessons.map((l, i) => (
             <li key={i} className="break-words">
-              {l}
+              {/* The built-in recall quiz stores its fixed questions in English. */}
+              {proof.kind === "quiz" ? t(l) : l}
             </li>
           ))}
         </ol>
@@ -202,7 +206,7 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
           }
           className="mt-2 inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline disabled:opacity-50"
         >
-          <span className="truncate">{proof.file_name ?? "Open file"}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
+          <span className="truncate">{proof.file_name ?? t("Open file")}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
         </button>
       ) : null}
       {error ? (

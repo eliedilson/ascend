@@ -8,8 +8,9 @@ import { PillarChip } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Notice, Textarea } from "@/components/ui/field";
+import { useT } from "@/lib/i18n/client";
 import { PILLAR_META, isPillar } from "@/lib/pillars";
-import { BASE_XP, DIFFICULTY_LABELS, PROOF_LABELS, planChallengeSchema, type PlanChallenge } from "@/lib/plan";
+import { BASE_XP, DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, planChallengeSchema, type PlanChallenge } from "@/lib/plan";
 import { saveSuggestionsAsDrafts } from "../actions";
 
 type Mode = "next" | "mission" | "smaller";
@@ -18,6 +19,7 @@ type Result = { mode: Mode; challenges: PlanChallenge[]; summary?: string; adjus
 
 export function SuggestFlow({ failed }: { failed: { id: string; title: string } | null }) {
   const router = useRouter();
+  const t = useT();
   const [goal, setGoal] = useState("");
   const [loading, setLoading] = useState<Mode | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
 
   async function request(mode: Mode) {
     setError(null);
-    if (mode === "mission" && goal.trim().length < 8) return setError("Describe your goal in a few more words.");
+    if (mode === "mission" && goal.trim().length < 8) return setError(t("Describe your goal in a few more words."));
     setLoading(mode);
     try {
       const response = await fetch("/api/challenges/suggest", {
@@ -37,18 +39,18 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !Array.isArray(data?.challenges)) {
-        setError(data?.error ?? "ASCEND AI could not respond. Try again in a moment.");
+        setError(data?.error ?? t("ASCEND AI could not respond. Try again in a moment."));
         return;
       }
       const challenges = (data.challenges as unknown[]).flatMap((c) => {
         const parsed = planChallengeSchema.safeParse(c);
         return parsed.success ? [parsed.data] : [];
       });
-      if (!challenges.length) return setError("ASCEND AI returned nothing usable. Try again.");
+      if (!challenges.length) return setError(t("ASCEND AI returned nothing usable. Try again."));
       setEditing(null);
       setResult({ mode, challenges, summary: typeof data.summary === "string" ? data.summary : undefined, adjustments: Array.isArray(data.adjustments) ? data.adjustments : [], fallback: data.fallback === true });
     } catch {
-      setError("ASCEND AI could not be reached. Check your connection and try again.");
+      setError(t("ASCEND AI could not be reached. Check your connection and try again."));
     } finally {
       setLoading(null);
     }
@@ -72,24 +74,22 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       <div className="space-y-4">
         {result.fallback ? (
           <Notice tone="info">
-            ASCEND AI is unavailable right now, so{" "}
             {result.mode === "smaller"
-              ? "this smaller version was worked out from the original challenge"
+              ? t("ASCEND AI is unavailable right now, so this smaller version was worked out from the original challenge. Edit anything you like.")
               : result.mode === "mission"
-                ? "this mission follows ASCEND’s standard path for this kind of goal"
-                : "these come from the challenge library, chosen from your pillar scores and recent results"}
-            . Edit anything you like.
+                ? t("ASCEND AI is unavailable right now, so this mission follows ASCEND’s standard path for this kind of goal. Edit anything you like.")
+                : t("ASCEND AI is unavailable right now, so these come from the challenge library, chosen from your pillar scores and recent results. Edit anything you like.")}
           </Notice>
         ) : null}
         {result.summary ? <Notice tone="info">{result.summary}</Notice> : null}
         {result.adjustments.filter((a) => isPillar(a.pillar)).map((a) => (
           <Notice key={a.pillar} tone="info">
             {a.mode === "easier"
-              ? `Your last two ${PILLAR_META[a.pillar as keyof typeof PILLAR_META].label} challenges didn’t finish, so this suggestion is deliberately smaller.`
-              : `Three ${PILLAR_META[a.pillar as keyof typeof PILLAR_META].label} challenges in a row — you’re ready for a step up.`}
+              ? t("Your last two {pillar} challenges didn’t finish, so this suggestion is deliberately smaller.", { pillar: t(PILLAR_META[a.pillar as keyof typeof PILLAR_META].label) })
+              : t("Three {pillar} challenges in a row — you’re ready for a step up.", { pillar: t(PILLAR_META[a.pillar as keyof typeof PILLAR_META].label) })}
           </Notice>
         ))}
-        {chained ? <p className="text-sm text-ink-muted">These are chained: each step unlocks when the one before it is verified.</p> : null}
+        {chained ? <p className="text-sm text-ink-muted">{t("These are chained: each step unlocks when the one before it is verified.")}</p> : null}
 
         <ol className="space-y-3">
           {result.challenges.map((c, i) => (
@@ -103,30 +103,30 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    {chained ? <span className="font-mono text-xs text-ink-faint">Step {i + 1}</span> : null}
+                    {chained ? <span className="font-mono text-xs text-ink-faint">{t("Step {n}", { n: i + 1 })}</span> : null}
                     {c.pillars.map((p) => (
                       <PillarChip key={p} pillar={p} />
                     ))}
                     <span className="ml-auto flex items-center gap-1.5 font-mono text-xs text-ink-faint">
-                      {chained && i > 0 ? <Lock size={11} aria-label="Locked until the previous step is verified" /> : null}
-                      {DIFFICULTY_LABELS[c.difficulty]} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
+                      {chained && i > 0 ? <Lock size={11} aria-label={t("Locked until the previous step is verified")} /> : null}
+                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-ink">{c.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{c.description}</p>
                   <p className="mt-3 font-mono text-xs text-ink-muted">
-                    {c.target_value.toLocaleString("en-US")} {c.unit} · {c.duration_days} days · {PROOF_LABELS[c.proof_type]}
+                    {t.num(c.target_value)} {c.unit} · {daysLabel(c.duration_days, t)} · {t(PROOF_LABELS[c.proof_type])}
                   </p>
                   {c.goal_link ? <p className="mt-2 text-sm text-ink-faint">{c.goal_link}</p> : null}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button variant="secondary" size="sm" disabled={busy} onClick={() => setEditing(i)}>
-                      Edit
+                      {t("Edit")}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={busy}
-                      aria-label={`Reject “${c.title}”`}
+                      aria-label={t("Reject “{title}”", { title: c.title })}
                       onClick={() => {
                         setEditing(null);
                         setResult((r) => {
@@ -136,7 +136,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
                         });
                       }}
                     >
-                      Reject
+                      {t("Reject")}
                     </Button>
                   </div>
                 </>
@@ -148,10 +148,10 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
         {error ? <Notice>{error}</Notice> : null}
         <div className="flex flex-wrap gap-3">
           <Button disabled={busy || editing !== null} onClick={save}>
-            {saving ? "Saving…" : result.challenges.length === 1 ? "Accept as draft" : `Accept ${result.challenges.length} as drafts`}
+            {saving ? t("Saving…") : result.challenges.length === 1 ? t("Accept as draft") : t("Accept {count} as drafts", { count: result.challenges.length })}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={() => setResult(null)}>
-            Discard all
+            {t("Discard all")}
           </Button>
         </div>
       </div>
@@ -163,37 +163,37 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       {error ? <Notice>{error}</Notice> : null}
       {loading ? (
         <p className="orbit-pulse rounded-[14px] border border-line bg-surface px-5 py-10 text-center text-sm text-ink-muted" role="status">
-          {loading === "mission" ? "Breaking your goal into steps…" : loading === "smaller" ? "Finding a smaller step…" : "Looking at your pillars and history…"}
-          <span className="mt-1 block text-xs text-ink-faint">This can take up to a minute.</span>
+          {loading === "mission" ? t("Breaking your goal into steps…") : loading === "smaller" ? t("Finding a smaller step…") : t("Looking at your pillars and history…")}
+          <span className="mt-1 block text-xs text-ink-faint">{t("This can take up to a minute.")}</span>
         </p>
       ) : (
         <>
           {failed ? (
             <Card>
-              <h2 className="text-base font-semibold text-ink">A smaller version of “{failed.title}”</h2>
-              <p className="mt-1.5 text-sm text-ink-muted">Same direction, a size you can keep. ASCEND AI uses what you logged and what got in the way.</p>
+              <h2 className="text-base font-semibold text-ink">{t("A smaller version of “{title}”", { title: failed.title })}</h2>
+              <p className="mt-1.5 text-sm text-ink-muted">{t("Same direction, a size you can keep. ASCEND AI uses what you logged and what got in the way.")}</p>
               <Button className="mt-4" onClick={() => request("smaller")}>
-                <Sparkles size={15} aria-hidden /> Suggest a smaller version
+                <Sparkles size={15} aria-hidden /> {t("Suggest a smaller version")}
               </Button>
             </Card>
           ) : null}
           <Card>
-            <h2 className="text-base font-semibold text-ink">What should I do next?</h2>
+            <h2 className="text-base font-semibold text-ink">{t("What should I do next?")}</h2>
             <p className="mt-1.5 text-sm text-ink-muted">
-              Three suggestions based on your pillar scores, your weakest areas and how your recent challenges went. Easier after misses, harder after wins.
+              {t("Three suggestions based on your pillar scores, your weakest areas and how your recent challenges went. Easier after misses, harder after wins.")}
             </p>
             <Button className="mt-4" variant={failed ? "secondary" : "primary"} onClick={() => request("next")}>
-              <Sparkles size={15} aria-hidden /> Suggest challenges
+              <Sparkles size={15} aria-hidden /> {t("Suggest challenges")}
             </Button>
           </Card>
           <Card>
-            <h2 className="text-base font-semibold text-ink">Turn a goal into a mission</h2>
-            <p className="mt-1.5 mb-4 text-sm text-ink-muted">Describe a goal in plain words. ASCEND AI breaks it into a chain of challenges, each unlocking the next.</p>
-            <Field label="Your goal" htmlFor="goal">
-              <Textarea id="goal" rows={3} maxLength={600} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="I want to run a half marathon by next autumn." />
+            <h2 className="text-base font-semibold text-ink">{t("Turn a goal into a mission")}</h2>
+            <p className="mt-1.5 mb-4 text-sm text-ink-muted">{t("Describe a goal in plain words. ASCEND AI breaks it into a chain of challenges, each unlocking the next.")}</p>
+            <Field label={t("Your goal")} htmlFor="goal">
+              <Textarea id="goal" rows={3} maxLength={600} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder={t("I want to run a half marathon by next autumn.")} />
             </Field>
             <Button className="mt-4" variant="secondary" onClick={() => request("mission")}>
-              <Sparkles size={15} aria-hidden /> Build my mission
+              <Sparkles size={15} aria-hidden /> {t("Build my mission")}
             </Button>
           </Card>
         </>

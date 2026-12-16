@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/cn";
 import { getConversations, getMessages, getReports } from "@/lib/coach-data";
+import { getT } from "@/lib/i18n/server";
 import { getInsights } from "@/lib/insights";
 import { Chat } from "./chat";
 import { Patterns } from "./patterns";
@@ -18,22 +19,22 @@ const TABS = [
 ] as const;
 
 export default async function CoachPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
-  const params = await searchParams;
+  const [params, t] = await Promise.all([searchParams, getT()]);
   const tab = params.tab === "reports" ? "reports" : params.tab === "patterns" ? "patterns" : "chat";
   const conversationId = params.c && /^[0-9a-f-]{36}$/.test(params.c) ? params.c : null;
 
   return (
     <div className="rise-in">
-      <PageHeader eyebrow="ASCEND AI" title="Your coach" description="It knows your goals, your challenges, your history and your scores — and tells you the truth about them." />
-      <nav aria-label="Coach sections" className="tabs-scroll mb-5 flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((t) => (
+      <PageHeader eyebrow="ASCEND AI" title={t("Your coach")} description={t("It knows your goals, your challenges, your history and your scores — and tells you the truth about them.")} />
+      <nav aria-label={t("Coach sections")} className="tabs-scroll mb-5 flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((item) => (
           <Link
-            key={t.id}
-            href={t.id === "chat" ? "/coach" : `/coach?tab=${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
-            className={cn("-mb-px border-b-2 px-3 pb-2.5 text-sm font-medium transition-colors", tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink")}
+            key={item.id}
+            href={item.id === "chat" ? "/coach" : `/coach?tab=${item.id}`}
+            aria-current={tab === item.id ? "page" : undefined}
+            className={cn("-mb-px border-b-2 px-3 pb-2.5 text-sm font-medium transition-colors", tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink")}
           >
-            {t.label}
+            {t(item.label)}
           </Link>
         ))}
       </nav>
