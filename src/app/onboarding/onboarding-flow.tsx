@@ -178,7 +178,6 @@ export function OnboardingFlow({
 
   return (
     <div className="relative flex min-h-dvh flex-col">
-      <div className="grid-backdrop pointer-events-none absolute inset-0" aria-hidden />
       <header className="relative mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-6">
         <Logo />
         {stage === "questions" ? (
@@ -391,11 +390,10 @@ export function OnboardingFlow({
         {stage === "generating" ? (
           <div className="rise-in flex flex-1 flex-col items-center justify-center text-center" role="status" aria-live="polite">
             <div className="grid grid-cols-3 gap-4">
-              {PILLARS.map((p, i) => (
+              {PILLARS.map((p) => (
                 <span
                   key={p}
-                  className="orbit-pulse flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface"
-                  style={{ animationDelay: `${i * 0.18}s` }}
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface"
                 >
                   <PillarIcon pillar={p} size={20} muted />
                 </span>

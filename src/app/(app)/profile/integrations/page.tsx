@@ -30,7 +30,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const error = params.error && typeof ERRORS[params.error] === "string" ? t(ERRORS[params.error], { app }) : null;
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <Link href="/profile" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={15} aria-hidden /> {t("Profile & Settings")}
       </Link>

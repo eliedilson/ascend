@@ -52,7 +52,7 @@ export async function SeasonCard({ season }: { season: Season }) {
           <p className="font-mono text-xs tabular-nums text-ink-muted">{pct}%</p>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("Shared progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className={`bar-fill h-full rounded-full ${done ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+          <div className={`bar-fill h-full rounded-full bg-primary`} style={{ width: `${pct}%` }} />
         </div>
       </div>
 

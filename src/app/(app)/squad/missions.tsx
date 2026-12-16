@@ -139,7 +139,7 @@ function MissionCard({ mission: m, profiles, me, isAdmin }: { mission: Mission }
     <Card>
       <div className="flex flex-wrap items-center gap-2">
         <PillarChip pillar={m.pillar} />
-        <span className={cn("ml-auto font-mono text-xs", active ? "text-ink-muted" : "text-success")}>{active ? countdownLabel(m.deadline, t) : t("Completed {date}", { date: m.completed_at ? t.date(m.completed_at.slice(0, 10)) : "" })}</span>
+        <span className={cn("ml-auto font-mono text-xs", "text-ink-muted")}>{active ? countdownLabel(m.deadline, t) : t("Completed {date}", { date: m.completed_at ? t.date(m.completed_at.slice(0, 10)) : "" })}</span>
       </div>
       <h3 className="mt-3 text-base font-semibold text-ink">{m.title}</h3>
       {m.description ? <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{m.description}</p> : null}
@@ -155,7 +155,7 @@ function MissionCard({ mission: m, profiles, me, isAdmin }: { mission: Mission }
         <p className="font-mono text-sm tabular-nums text-ink-muted">{pct}%</p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("Progress on {title}", { title: m.title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <div className={cn("bar-fill h-full rounded-full", active ? "bg-primary" : "bg-success")} style={{ width: `${pct}%` }} />
+        <div className={"bar-fill h-full rounded-full bg-primary"} style={{ width: `${pct}%` }} />
       </div>
 
       {totals.length ? (

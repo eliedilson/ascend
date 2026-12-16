@@ -26,7 +26,7 @@ export async function SquadAchievements({ items }: { items: SquadAchievement[] }
               {a.target > 1 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
-                    <div className={`h-full rounded-full ${done ? "bg-success" : "bg-primary"}`} style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
+                    <div className={`h-full rounded-full bg-primary`} style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
                   </div>
                   <span className="font-mono text-xs tabular-nums text-ink-faint">
                     {a.value} / {a.target}

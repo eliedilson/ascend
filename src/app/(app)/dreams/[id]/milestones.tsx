@@ -61,9 +61,8 @@ export function Milestones({
               <div className="flex items-start gap-3">
                 <span
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums ${
-                    done ? "border-transparent text-[#06210f]" : "border-line text-ink-muted"
+                    done ? "border-transparent bg-primary text-white" : "border-line text-ink-muted"
                   }`}
-                  style={done ? { background: "var(--pillar-freedom)" } : undefined}
                 >
                   {done ? <Check size={18} aria-label={t("{percent}% reached", { percent: m.percent })} /> : `${m.percent}%`}
                 </span>

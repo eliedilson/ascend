@@ -21,7 +21,7 @@ export default async function JoinSquadPage({ params }: { params: Promise<{ code
   const preview = data as { name: string; description: string; members: number; full: boolean } | null;
 
   return (
-    <div className="rise-in max-w-xl">
+    <div className="max-w-xl">
       <PageHeader eyebrow={t("Squad invite")} title={preview ? t("Join {name}", { name: preview.name }) : t("This invite isn’t valid")} />
       <Card>
         {!preview ? (

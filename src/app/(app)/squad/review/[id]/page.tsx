@@ -27,7 +27,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   if (!detail || !ctx) {
     return (
-      <div className="rise-in max-w-2xl">
+      <div className="max-w-2xl">
         {back}
         <Card>
           <h1 className="text-base font-semibold text-ink">{t("Nothing to review here")}</h1>
@@ -42,7 +42,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   const owner = memberName(ctx.profiles[detail.owner_id], t);
   return (
-    <div className="rise-in max-w-2xl">
+    <div className="max-w-2xl">
       {back}
       <p className="eyebrow">{t("Peer verification")}</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{detail.title}</h1>

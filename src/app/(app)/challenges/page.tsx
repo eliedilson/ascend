@@ -1,4 +1,4 @@
-import { Lock, Plus, Sparkles } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getRhythm } from "@/lib/rhythm";
@@ -50,7 +50,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
   const counts: Record<Tab, number | null> = { active: active.length, drafts: drafts.length, history: history.length, library: null };
 
   return (
-    <div className="rise-in">
+    <div>
       <PageHeader
         eyebrow={t("Challenges")}
         title={t("Your challenges")}
@@ -58,7 +58,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
         action={
           <div className="flex flex-wrap gap-2">
             <Link href="/challenges/suggest" className={buttonClass("secondary", "sm")}>
-              <Sparkles size={15} aria-hidden /> {t("AI suggestions")}
+              {t("AI suggestions")}
             </Link>
             <Link href="/challenges/new" className={buttonClass("primary", "sm")}>
               <Plus size={15} aria-hidden /> {t("New challenge")}

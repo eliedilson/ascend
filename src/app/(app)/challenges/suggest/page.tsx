@@ -18,7 +18,7 @@ export default async function SuggestPage({ searchParams }: { searchParams: Prom
   const failed = detail && (detail.row.status === "failed" || detail.row.status === "abandoned") ? { id: detail.row.id, title: detail.row.challenge.title } : null;
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <Link href="/challenges" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={15} aria-hidden /> {t("All challenges")}
       </Link>

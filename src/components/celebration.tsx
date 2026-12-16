@@ -140,7 +140,6 @@ export function Celebration({ data }: { data: CelebrationData }) {
 function Medal({ color, children }: { color: string; children: React.ReactNode }) {
   return (
     <span className="relative grid h-20 w-20 place-items-center">
-      <span aria-hidden className="ring-burst absolute inset-0 rounded-full border-2" style={{ borderColor: color }} />
       <span
         className="badge-pop relative grid h-20 w-20 place-items-center rounded-full border"
         style={{ color, borderColor: `color-mix(in srgb, ${color} 55%, transparent)`, background: `color-mix(in srgb, ${color} 14%, transparent)` }}

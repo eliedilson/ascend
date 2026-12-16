@@ -20,7 +20,7 @@ export default async function DreamsPage() {
   const archived = dreams.filter((d) => d.status === "archived");
 
   return (
-    <div className="rise-in">
+    <div>
       <PageHeader
         eyebrow={t("Dream Builder")}
         title={t("Your dreams")}

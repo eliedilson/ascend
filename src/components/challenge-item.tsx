@@ -84,7 +84,7 @@ export async function ChallengeItem({
             aria-valuemax={100}
             aria-valuenow={pct}
           >
-            <div className={cn("h-full rounded-full", row.status === "completed" ? "bg-success" : "bg-primary")} style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
           </div>
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
             {t.num(progress)} / {t.num(target)} {unit}

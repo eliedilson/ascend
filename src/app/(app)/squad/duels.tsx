@@ -134,7 +134,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
               const winner = d.winner_id ? profiles[d.winner_id] : null;
               return (
                 <li key={d.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <Trophy size={16} className={cn("mt-0.5 shrink-0", d.winner_id ? "text-success" : "text-ink-faint")} aria-hidden />
+                  <Trophy size={16} className={cn("mt-0.5 shrink-0", d.winner_id ? "text-ink-muted" : "text-ink-faint")} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm font-medium text-ink">{d.title}</p>
                     <p className="text-xs text-ink-muted">

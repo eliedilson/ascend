@@ -120,7 +120,7 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
                 {s.completed.map((c, i) => (
                   <li key={`c${i}`} className="flex justify-between gap-3">
                     <span className="text-ink">{c.title}</span>
-                    <span className="shrink-0 font-mono tabular-nums text-success">+{c.xp} XP</span>
+                    <span className="shrink-0 font-mono tabular-nums text-ink-muted">+{c.xp} XP</span>
                   </li>
                 ))}
                 {s.failed.map((f, i) => (

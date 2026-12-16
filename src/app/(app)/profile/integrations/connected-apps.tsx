@@ -47,14 +47,13 @@ function AppCard({ id, connection, ready, stored, onDone }: { id: AppId; connect
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
-            <span className="size-2.5 rounded-full" style={{ background: app.color }} aria-hidden />
             {app.name}
             {connection && !broken ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
-                <Check size={11} aria-hidden /> {t("Connected")}
+              <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-muted">
+                <Check size={12} aria-hidden /> {t("Connected")}
               </span>
             ) : null}
-            {broken ? <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">{t("Needs reconnecting")}</span> : null}
+            {broken ? <span className="text-xs font-normal text-warning">{t("Needs reconnecting")}</span> : null}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">{t("Feeds: {what}.", { what: t(app.feeds).toLowerCase() })}</p>
         </div>

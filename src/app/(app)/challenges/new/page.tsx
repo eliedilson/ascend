@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewChallengePage() {
   const t = await getT();
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader eyebrow={t("Challenges")} title={t("New challenge")} description={t("Make it measurable: a number, a unit and a deadline.")} />
       <ChallengeForm initial={EMPTY_CHALLENGE} />
     </div>

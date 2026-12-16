@@ -52,7 +52,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
   const showMoney = roadmap ? roadmap.money_plan.applies || goal !== null : goal !== null;
 
   return (
-    <div className="rise-in max-w-4xl">
+    <div className="max-w-4xl">
       <Link href="/dreams" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={15} aria-hidden /> {t("All dreams")}
       </Link>

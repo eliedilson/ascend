@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export function RoadmapButton({ dreamId, hasRoadmap }: { dreamId: string; hasRoa
   return (
     <div>
       <Button variant={hasRoadmap ? "secondary" : "primary"} size={hasRoadmap ? "sm" : "md"} onClick={build} disabled={busy}>
-        {hasRoadmap ? <RefreshCw size={15} aria-hidden className={busy ? "animate-spin" : undefined} /> : <Sparkles size={16} aria-hidden />}
+        {hasRoadmap ? <RefreshCw size={15} aria-hidden className={busy ? "animate-spin" : undefined} /> : null}
         {busy ? t("Building… up to a minute") : hasRoadmap ? t("Rebuild roadmap") : t("Build my roadmap")}
       </Button>
       {error ? (

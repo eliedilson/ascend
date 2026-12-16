@@ -34,7 +34,7 @@ export default async function ProfilePage() {
   const t = await getT();
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader eyebrow={t("Profile & Settings")} title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
 
       <ProfileForm profile={profile} />

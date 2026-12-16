@@ -25,7 +25,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   const conversationId = params.c && /^[0-9a-f-]{36}$/.test(params.c) ? params.c : null;
 
   return (
-    <div className="rise-in">
+    <div>
       <PageHeader eyebrow="ASCEND AI" title={t("Your coach")} description={t("It knows your goals, your challenges, your history and your scores — and tells you the truth about them.")} />
       <nav aria-label={t("Coach sections")} className="tabs-scroll mb-5 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((item) => (

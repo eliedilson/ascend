@@ -66,7 +66,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
   const maxWeek = Math.max(1, ...(journey?.weeks ?? []).map((w) => w.points));
 
   return (
-    <div className="rise-in pillar-colour" data-pillar-page={pillar}>
+    <div data-pillar-page={pillar}>
       <Link href="/journey" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={14} aria-hidden /> {t("My Journey")}
       </Link>

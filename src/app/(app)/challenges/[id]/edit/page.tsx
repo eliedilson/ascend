@@ -37,7 +37,7 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
   };
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader eyebrow={t("Challenges")} title={t("Edit challenge")} />
       <ChallengeForm initial={initial} userChallengeId={id} locked={row.status === "active"} />
     </div>

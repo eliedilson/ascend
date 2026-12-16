@@ -62,7 +62,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className="rise-in">
+    <div>
       <div className="mb-7">
         <p className="eyebrow">{t("Mission Control")}</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">

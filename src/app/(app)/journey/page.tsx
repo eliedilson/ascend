@@ -47,7 +47,7 @@ export default async function JourneyPage() {
   const gate = levels.find((l) => l.level > profile.level && l.min_pillar_score > 0)?.min_pillar_score ?? null;
 
   return (
-    <div className="rise-in pillar-colour">
+    <div>
       <PageHeader eyebrow={t("My Journey")} title={t("Where you stand")} description={t("Levels measure effort and verified accomplishment — never income or appearance.")} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -57,7 +57,7 @@ export default async function JourneyPage() {
         </Card>
 
         <div className="min-w-0 space-y-4">
-          <LevelCard state={state} xp={profile.xp} scores={scores} />
+          <LevelCard muted state={state} xp={profile.xp} scores={scores} />
           <Card>
             <CardHeader eyebrow={t("Scores")} title={t("Pillars")} />
             <ul className="space-y-3.5">
@@ -228,7 +228,7 @@ export default async function JourneyPage() {
         <ol className="space-y-3">
           {analytics.timeline.map((e, i) => (
             <li key={i} className="flex gap-3 text-sm">
-              <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "badge" || e.kind === "dream" ? "bg-success" : e.kind === "challenge" ? "bg-primary" : "bg-ink-faint")} />
+              <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "badge" || e.kind === "dream" ? "bg-ink-muted" : e.kind === "challenge" ? "bg-primary" : "bg-ink-faint")} />
               <span className="min-w-0 flex-1 text-ink">{timelineLabel(e.label, t)}</span>
               <time dateTime={e.date} className="shrink-0 text-ink-faint">
                 {t.date(e.date.slice(0, 10))}

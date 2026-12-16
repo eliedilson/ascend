@@ -145,7 +145,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <li key={`c${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 break-words font-medium text-ink">{c.title}</span>
-                  <span className="font-mono text-xs text-success">
+                  <span className="font-mono text-xs text-ink-muted">
                     {t("Verified {date}", { date: t.date(c.completed_at.slice(0, 10)) })} · +{c.xp} XP
                   </span>
                 </div>

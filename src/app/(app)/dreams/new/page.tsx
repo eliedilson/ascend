@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewDreamPage() {
   const t = await getT();
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader eyebrow={t("Dream Builder")} title={t("New dream")} description={t("Say it plainly. ASCEND builds the roadmap from here.")} />
       <DreamForm initial={EMPTY_DREAM} />
     </div>

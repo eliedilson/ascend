@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, PartyPopper, Trophy } from "lucide-react";
+import { ArrowUpRight, Check, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -210,9 +210,9 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
   const pillars = result.pillars.filter(isPillar);
   const blocking = result.blocking_pillars.filter(isPillar);
   return (
-    <div className="rise-in rounded-[14px] border border-success/30 bg-success/10 p-5" role="status">
-      <p className="flex items-center gap-2 text-sm font-medium text-success">
-        <PartyPopper size={16} aria-hidden /> {t("Challenge verified")}
+    <div className="rounded-[14px] border border-line-strong bg-surface p-5" role="status">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink">
+        <Check size={16} className="text-ink-muted" aria-hidden /> {t("Challenge verified")}
       </p>
       <p className="mt-3 font-mono text-4xl font-semibold tabular-nums text-ink" data-xp-awarded={result.xp_awarded}>
         <CountUp value={result.xp_awarded} prefix="+" suffix=" XP" />
@@ -230,7 +230,7 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
         <ul className="mt-4 space-y-1.5" data-new-records>
           {result.records.map((r) => (
             <li key={r.label} className="flex items-center gap-2 text-sm text-ink">
-              <Trophy size={14} className="shrink-0 text-success" aria-hidden />
+              <Trophy size={14} className="shrink-0 text-ink-muted" aria-hidden />
               <span>
                 <span className="font-medium">{t("New personal record.")}</span> {r.label}: {r.text}.
               </span>

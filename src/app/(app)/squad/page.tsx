@@ -41,7 +41,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
 
   if (!ctx) {
     return (
-      <div className="rise-in">
+      <div>
         <PageHeader eyebrow={t("Community")} title={t("Squad")} description={t("A private group of friends who hold each other accountable. You’re not in one yet.")} />
         <NoSquad />
       </div>
@@ -52,7 +52,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
   const isAdmin = ctx.role === "admin";
 
   return (
-    <div className="rise-in">
+    <div>
       <PageHeader eyebrow={t("Squad")} title={ctx.squad.name} description={ctx.squad.description || t.n(ctx.members.length, "{n} member", "{n} members")} />
 
       <nav aria-label={t("Squad sections")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">

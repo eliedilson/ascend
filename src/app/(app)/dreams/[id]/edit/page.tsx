@@ -18,7 +18,7 @@ export default async function EditDreamPage({ params }: { params: Promise<{ id: 
   const text = (n: number | null) => (n === null ? "" : String(n));
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader eyebrow={t("Dream Builder")} title={t("Edit dream")} description={t("Changed the numbers? Rebuild the roadmap afterwards to bring it up to date.")} />
       <DreamForm
         dreamId={d.id}

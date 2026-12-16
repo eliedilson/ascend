@@ -94,10 +94,6 @@ export function HeroPreview() {
   return (
     <div className="relative mx-auto w-full max-w-[400px]">
       <div
-        className="pointer-events-none absolute inset-x-6 top-10 bottom-16 rounded-full bg-primary/10 blur-3xl"
-        aria-hidden
-      />
-      <div
         ref={stageRef}
         role="img"
         aria-label={t("Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level.")}
@@ -107,7 +103,7 @@ export function HeroPreview() {
         <div
           ref={phoneRef}
           aria-hidden
-          className="relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5 shadow-[0_30px_70px_-30px_rgba(47,123,255,0.35)] will-change-transform"
+          className="relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5 will-change-transform"
           style={{ transform: "rotateY(-8deg) rotateX(3deg)" }}
         >
           <div className="absolute left-1/2 top-4 z-10 h-4 w-20 -translate-x-1/2 rounded-full bg-black" />

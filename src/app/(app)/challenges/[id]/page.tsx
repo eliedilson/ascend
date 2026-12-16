@@ -1,4 +1,4 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -71,7 +71,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const closed = ["completed", "failed", "abandoned"].includes(row.status);
 
   return (
-    <div className="rise-in max-w-3xl">
+    <div className="max-w-3xl">
       <Link href="/challenges" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={15} aria-hidden /> {t("All challenges")}
       </Link>
@@ -83,7 +83,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         <span
           className={cn(
             "ml-auto rounded-full border px-2.5 py-1 text-xs font-medium",
-            row.status === "completed" ? "border-success/30 text-success" : active ? "border-primary/40 text-ink" : "border-line text-ink-muted",
+            row.status === "completed" ? "border-line text-ink-muted" : active ? "border-primary/40 text-ink" : "border-line text-ink-muted",
           )}
         >
           {tx(t, STATUS[row.status], "challenge")}
@@ -138,7 +138,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             </p>
             {row.failure_note ? <p className="mt-3 border-l-2 border-line pl-3 text-sm text-ink-muted">{row.failure_note}</p> : null}
             <Link href={`/challenges/suggest?smaller=${row.id}`} className={buttonClass("primary", "sm", "mt-4")}>
-              <Sparkles size={15} aria-hidden /> {t("Suggest a smaller version")}
+              {t("Suggest a smaller version")}
             </Link>
           </Card>
         ) : null}
@@ -195,7 +195,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 aria-valuemax={100}
                 aria-valuenow={pct}
               >
-                <div className={cn("bar-fill h-full rounded-full", row.status === "completed" ? "bg-success" : "bg-primary")} style={{ width: `${pct}%` }} />
+                <div className={"bar-fill h-full rounded-full bg-primary"} style={{ width: `${pct}%` }} />
               </div>
               {moments.length ? (
                 <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" data-moments>

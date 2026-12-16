@@ -84,7 +84,7 @@ body {
   border-radius: 6px;
 }
 
-/* A faint mission-control grid, used once behind hero areas. */
+/* A faint grid, used once: behind the landing hero. */
 .grid-backdrop {
   background-image:
     linear-gradient(to right, rgba(148, 161, 186, 0.05) 1px, transparent 1px),
@@ -148,9 +148,6 @@ body {
   0% {
     transform: scale(0.94);
   }
-  60% {
-    transform: scale(1.03);
-  }
   100% {
     transform: none;
   }
@@ -185,7 +182,7 @@ body {
 
 .bar-fill {
   transform-origin: left;
-  animation: bar-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: bar-fill 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @keyframes orbit-pulse {
@@ -262,43 +259,23 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* Celebration: the badge lands, a ring expands once behind it. */
+/* Celebration: the badge fades into place. */
 @keyframes badge-pop {
   0% {
     opacity: 0;
-    transform: scale(0.6) translateY(8px);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.08);
+    transform: scale(0.94) translateY(6px);
   }
   100% {
+    opacity: 1;
     transform: scale(1);
   }
 }
-@keyframes ring-burst {
-  0% {
-    opacity: 0.7;
-    transform: scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
 .badge-pop {
-  animation: badge-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.ring-burst {
-  animation: ring-burst 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  animation: badge-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .badge-pop,
-  .ring-burst {
+  .badge-pop {
     animation: none;
-  }
-  .ring-burst {
-    opacity: 0;
   }
 }
 
@@ -310,9 +287,6 @@ input[type="range"]::-moz-range-thumb {
   0% {
     opacity: 0;
     transform: translateY(8px) scale(0.92);
-  }
-  60% {
-    transform: translateY(0) scale(1.04);
   }
   100% {
     opacity: 1;
@@ -328,15 +302,6 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* Colour is reserved for the progression screens. Everywhere else the pillars stay muted. */
-.pillar-colour {
-  --pillar-wealth: #f2b84b;
-  --pillar-body: #ff7a66;
-  --pillar-mind: #a48bff;
-  --pillar-spirit: #4fd1e8;
-  --pillar-heart: #ff7eb6;
-  --pillar-freedom: #4ade80;
-}
 
 /* Long-form legal text: privacy policy and terms. */
 .legal h1 { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }

@@ -14,7 +14,7 @@ export default async function NotificationsPage() {
   const notifications = await getNotifications();
   const t = await getT();
   return (
-    <div className="rise-in max-w-2xl">
+    <div className="max-w-2xl">
       <PageHeader
         eyebrow={t("Notifications")}
         title={t("What needs your attention")}

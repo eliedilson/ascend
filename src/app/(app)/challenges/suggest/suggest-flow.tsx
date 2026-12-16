@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Sparkles } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ChallengeEditor } from "@/components/challenge-editor";
@@ -162,7 +162,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
     <div className="space-y-4">
       {error ? <Notice>{error}</Notice> : null}
       {loading ? (
-        <p className="orbit-pulse rounded-[14px] border border-line bg-surface px-5 py-10 text-center text-sm text-ink-muted" role="status">
+        <p className="rounded-[14px] border border-line bg-surface px-5 py-10 text-center text-sm text-ink-muted" role="status">
           {loading === "mission" ? t("Breaking your goal into steps…") : loading === "smaller" ? t("Finding a smaller step…") : t("Looking at your pillars and history…")}
           <span className="mt-1 block text-xs text-ink-faint">{t("This can take up to a minute.")}</span>
         </p>
@@ -173,7 +173,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
               <h2 className="text-base font-semibold text-ink">{t("A smaller version of “{title}”", { title: failed.title })}</h2>
               <p className="mt-1.5 text-sm text-ink-muted">{t("Same direction, a size you can keep. ASCEND AI uses what you logged and what got in the way.")}</p>
               <Button className="mt-4" onClick={() => request("smaller")}>
-                <Sparkles size={15} aria-hidden /> {t("Suggest a smaller version")}
+                {t("Suggest a smaller version")}
               </Button>
             </Card>
           ) : null}
@@ -183,7 +183,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
               {t("Three suggestions based on your pillar scores, your weakest areas and how your recent challenges went. Easier after misses, harder after wins.")}
             </p>
             <Button className="mt-4" variant={failed ? "secondary" : "primary"} onClick={() => request("next")}>
-              <Sparkles size={15} aria-hidden /> {t("Suggest challenges")}
+              {t("Suggest challenges")}
             </Button>
           </Card>
           <Card>
@@ -193,7 +193,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
               <Textarea id="goal" rows={3} maxLength={600} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder={t("I want to run a half marathon by next autumn.")} />
             </Field>
             <Button className="mt-4" variant="secondary" onClick={() => request("mission")}>
-              <Sparkles size={15} aria-hidden /> {t("Build my mission")}
+              {t("Build my mission")}
             </Button>
           </Card>
         </>
