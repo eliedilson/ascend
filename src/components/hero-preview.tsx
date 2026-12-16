@@ -203,7 +203,7 @@ export function HeroPreview() {
       <p className="relative mt-4 text-center text-xs text-ink-faint">
         {still ? "A look inside the app. Example data." : "A look inside the app, playing on a loop. Example data."}
       </p>
-      <HeroInstall />
+      <HeroInstall layout="stack" className="relative mt-6 lg:hidden" />
     </div>
   );
 }

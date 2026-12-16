@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HeroInstall } from "@/components/hero-install";
 import { HeroPreview } from "@/components/hero-preview";
 import { Logo } from "@/components/logo";
 import { PillarIcon } from "@/components/pillar";
+import { PwaSetup } from "@/components/pwa";
 import { buttonClass } from "@/components/ui/button";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
@@ -99,6 +101,7 @@ function Section({
 export default function LandingPage() {
   return (
     <div className="relative min-h-dvh overflow-hidden">
+      <PwaSetup />
       <div className="grid-backdrop pointer-events-none absolute inset-x-0 top-0 h-[900px]" aria-hidden />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-5 sm:px-8">
@@ -153,6 +156,7 @@ export default function LandingPage() {
                 </div>
               ))}
             </dl>
+            <HeroInstall layout="row" className="mt-10 hidden lg:block" />
           </div>
           <HeroPreview />
         </section>
