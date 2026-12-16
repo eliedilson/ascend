@@ -222,12 +222,13 @@ export async function getNotifications(): Promise<Notification[]> {
 
 export async function getNotificationPrefs(): Promise<NotificationPref[]> {
   const { supabase, user } = await getSession();
-  const { data } = await supabase.from("notification_prefs").select("type, in_app, email").eq("user_id", user.id);
+  const { data } = await supabase.from("notification_prefs").select("type, in_app, email, push").eq("user_id", user.id);
   const saved = new Map((data ?? []).map((p) => [p.type, p]));
   return NOTIFICATION_TYPES.map((type) => ({
     type,
     in_app: saved.get(type)?.in_app ?? true,
     email: saved.get(type)?.email ?? NOTIFICATION_META[type].emailDefault,
+    push: saved.get(type)?.push ?? true,
   }));
 }
 

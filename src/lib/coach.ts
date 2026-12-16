@@ -40,7 +40,7 @@ export type Notification = {
 };
 
 export const prefsSchema = z
-  .array(z.object({ type: z.enum(NOTIFICATION_TYPES), in_app: z.boolean(), email: z.boolean() }))
+  .array(z.object({ type: z.enum(NOTIFICATION_TYPES), in_app: z.boolean(), email: z.boolean(), push: z.boolean() }))
   .max(NOTIFICATION_TYPES.length);
 export type NotificationPref = z.infer<typeof prefsSchema>[number];
 

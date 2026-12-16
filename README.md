@@ -20,6 +20,7 @@ A community platform where friends turn dreams into structured challenges across
 | Admin dashboard | Platform overview, user search and suspension, reports from every squad, library curation, squad activity, announcements, server checks and an audit log | **Built** |
 | Integrations | Strava and Fitbit workouts, Fitbit sleep and Open Library finished books logged automatically on matching challenges; Open Library book search | **Built** |
 | Public community | Opt-in community of all members: public feed, follows, member directory, XP leaderboard, public profiles, templates shared with everyone, reports to the platform admins | **Built** |
+| Installable app | Add-to-home-screen app (manifest, icons, full-screen layout, offline page) and push notifications per device with a per-kind Push switch | **Built** |
 
 ## Setup
 
@@ -243,6 +244,30 @@ never the open internet.
   all; everything goes through database functions that apply the rules above.
 - Running the migration moves anyone whose profile was already set to Public back to "My squad",
   because that setting had no effect before and nobody chose it knowing what it now does.
+
+### Installable app and push notifications
+
+Migration `20261223000001_push.sql`.
+
+- **Install**: `src/app/manifest.ts`, the icons in `public/icons/` and `public/sw.js` make ASCEND
+  installable from Chrome, Edge and Android browsers, and from Safari on iPhone and iPad
+  (Share → Add to Home Screen). Profile & Settings → App has an install button where the browser
+  offers one and instructions where it does not; phones also get a one-line banner that can be closed.
+- **Offline**: the service worker caches nothing personal. With no connection, page loads show
+  `public/offline.html` instead of the browser's error.
+- **Push**: a person turns push on per device (Profile & Settings → App). The settings table has a
+  Push column next to In app and Email. Subscriptions live in `push_subscriptions`, which no client
+  can read. Messages are encrypted for the device and signed with the server's VAPID key
+  (`src/lib/push.ts`).
+- **When pushes go out**: right after the page load or action that created the notification
+  (`after()` in the app layout), and from the scheduled job. Each notification is claimed by one
+  sender only, so nothing is delivered twice.
+- **Safety**: the server only posts to the real push services (Google, Mozilla, Apple, Microsoft);
+  any other address is dropped without being contacted. Devices the push service reports as gone
+  are forgotten. Signing out removes the device, and suspended accounts are not pushed.
+- **Setup**: create the key pair once with `npx web-push generate-vapid-keys` and set
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (plus `SUPABASE_SERVICE_ROLE_KEY`, already
+  used by the scheduled job). Without them the app still installs and notifications stay in the app.
 
 ## Local database without the Supabase images
 

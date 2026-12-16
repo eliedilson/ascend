@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { emailConfigured, sendNotificationEmail } from "@/lib/email";
+import { dispatchPushes } from "@/lib/push";
 import type { Provider } from "@/lib/integrations/providers";
 import { syncProvider } from "@/lib/integrations/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,7 +45,9 @@ export async function GET(request: NextRequest) {
     if (outcome?.status === "synced") imported++;
   }
 
-  if (!emailConfigured()) return NextResponse.json({ ok: true, people, imported, emails: "not configured" });
+  const pushed = (await dispatchPushes(200))?.sent ?? "not configured";
+
+  if (!emailConfigured()) return NextResponse.json({ ok: true, people, imported, pushed, emails: "not configured" });
 
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).replace(/\/$/, "");
   const { data: pending } = await admin.rpc("pending_notification_emails", { p_limit: 100 });
@@ -55,5 +58,5 @@ export async function GET(request: NextRequest) {
   }
   if (sent.length) await admin.rpc("mark_notification_emails", { p_ids: sent, p_status: "sent" });
   if (failed.length) await admin.rpc("mark_notification_emails", { p_ids: failed, p_status: "failed" });
-  return NextResponse.json({ ok: true, people, imported, sent: sent.length, failed: failed.length });
+  return NextResponse.json({ ok: true, people, imported, pushed, sent: sent.length, failed: failed.length });
 }

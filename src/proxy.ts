@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+// The last three are the installable app's own files: the browser fetches them without a session.
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/sw.js", "/offline.html", "/manifest.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   // If the app's /auth/callback URL is not in Supabase's redirect allow-list, Supabase

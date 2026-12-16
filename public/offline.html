@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060a13" />
+    <title>You are offline · ASCEND</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: grid; place-items: center; background: #060a13; color: #f2f5fb; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; box-sizing: border-box; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { font-size: 22px; margin: 20px 0 8px; letter-spacing: -0.01em; }
+      p { color: #9aa6bd; margin: 0 auto 24px; max-width: 320px; }
+      button { background: #2f7bff; color: #fff; border: 0; border-radius: 10px; height: 44px; padding: 0 20px; font: inherit; font-weight: 600; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You are offline</h1>
+      <p>ASCEND needs a connection to load your challenges. Your progress is safe; nothing is lost.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

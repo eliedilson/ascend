@@ -1,15 +1,18 @@
 import { Globe, Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { BottomTabs, SidebarNav } from "@/components/app-nav";
 import { AutoSync } from "@/components/auto-sync";
 import { Avatar } from "@/components/avatar";
 import { Celebration } from "@/components/celebration";
 import { Logo } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
+import { InstallBanner, PwaSetup } from "@/components/pwa";
 import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
 import { syncIsDue } from "@/lib/integration-data";
+import { dispatchPushes, pushConfigured } from "@/lib/push";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, supabase } = await getSession();
@@ -23,6 +26,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     syncIsDue(),
   ]);
   const admin = isAdmin === true;
+  // Pushes are sent right after the page or action that created them, without delaying the response.
+  if (pushConfigured()) after(() => dispatchPushes());
   const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
   const name = profile.display_name || profile.username;
 
@@ -51,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur-lg lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
         <Link href="/dashboard" aria-label="ASCEND — Mission Control">
           <Logo />
         </Link>
@@ -72,8 +77,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
 
       <main id="main" className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
+        <InstallBanner />
         {children}
       </main>
+      <PwaSetup />
       <BottomTabs />
       {syncDue ? <AutoSync /> : null}
       {celebration ? <Celebration key={`${celebration.level?.level ?? 0}-${celebration.badges.map((b) => b.id).join(",")}`} data={celebration} /> : null}

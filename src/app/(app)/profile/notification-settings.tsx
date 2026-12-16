@@ -10,7 +10,7 @@ export function NotificationSettings({ initial }: { initial: NotificationPref[] 
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const toggle = (type: NotificationPref["type"], key: "in_app" | "email") => {
+  const toggle = (type: NotificationPref["type"], key: "in_app" | "email" | "push") => {
     setMessage(null);
     setPrefs((list) => list.map((p) => (p.type === type ? { ...p, [key]: !p[key] } : p)));
   };
@@ -22,11 +22,14 @@ export function NotificationSettings({ initial }: { initial: NotificationPref[] 
           <span role="columnheader" className="flex-1">
             Notify me about
           </span>
-          <span role="columnheader" className="w-14 text-center">
+          <span role="columnheader" className="w-11 text-center sm:w-14">
             In app
           </span>
-          <span role="columnheader" className="w-14 text-center">
+          <span role="columnheader" className="w-11 text-center sm:w-14">
             Email
+          </span>
+          <span role="columnheader" className="w-11 text-center sm:w-14">
+            Push
           </span>
         </div>
         {prefs.map((p) => {
@@ -37,13 +40,13 @@ export function NotificationSettings({ initial }: { initial: NotificationPref[] 
                 <p className="font-medium text-ink">{meta.label}</p>
                 <p className="text-ink-faint">{meta.hint}</p>
               </div>
-              {(["in_app", "email"] as const).map((key) => (
-                <div role="cell" key={key} className="grid w-14 place-items-center">
+              {(["in_app", "email", "push"] as const).map((key) => (
+                <div role="cell" key={key} className="grid w-11 place-items-center sm:w-14">
                   <input
                     type="checkbox"
                     checked={p[key]}
                     onChange={() => toggle(p.type, key)}
-                    aria-label={`${meta.label}: ${key === "in_app" ? "in app" : "email"}`}
+                    aria-label={`${meta.label}: ${key === "in_app" ? "in app" : key}`}
                     className="h-5 w-5 cursor-pointer accent-[var(--primary)]"
                   />
                 </div>

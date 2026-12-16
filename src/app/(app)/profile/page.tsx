@@ -11,6 +11,8 @@ import { getNotificationPrefs } from "@/lib/coach-data";
 import { getConnections } from "@/lib/integration-data";
 import { APPS } from "@/lib/integration-meta";
 import { FramePicker } from "./frame-picker";
+import { pushConfigured } from "@/lib/push";
+import { InstallSection, PushSection, SignOutCleanup } from "./app-settings";
 import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
 
@@ -91,6 +93,14 @@ export default async function ProfilePage() {
         </Link>
       </Card>
 
+      <Card className="mt-4 scroll-mt-24" id="app">
+        <CardHeader eyebrow="App" title="ASCEND on your phone" />
+        <div className="-mt-1 space-y-5">
+          <InstallSection />
+          <PushSection configured={pushConfigured()} vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+        </div>
+      </Card>
+
       <Card className="mt-4 scroll-mt-24" id="notifications">
         <CardHeader eyebrow="Notifications" title="What ASCEND tells you about" />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">Choose each kind separately. Emails go to {user.email ?? "your sign-in address"}.</p>
@@ -110,7 +120,8 @@ export default async function ProfilePage() {
 
       <Card className="mt-4">
         <CardHeader eyebrow="Account" title="Session" />
-        <form action="/auth/signout" method="post">
+        <form id="signout-form" action="/auth/signout" method="post">
+          <SignOutCleanup formId="signout-form" />
           <button type="submit" className={buttonClass("danger", "sm")}>
             Sign out
           </button>
