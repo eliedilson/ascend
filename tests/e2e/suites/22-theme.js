@@ -10,7 +10,10 @@ const stamp = Date.now();
 
 const DARK_BG = 'rgb(6, 10, 19)', WHITE = 'rgb(255, 255, 255)';
 // What the page looks like right now: the theme on <html>, and the colours the browser actually worked out.
-const look = (pg) => pg.evaluate(() => {
+const settle = (pg) => pg.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60)))));
+// Colours pass through a near-instant transition, so let two frames go by before measuring.
+const look = async (pg) => { await settle(pg); return measure(pg); };
+const measure = (pg) => pg.evaluate(() => {
   const body = getComputedStyle(document.body);
   const lum = (rgb) => { const [r, g, b] = rgb.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const a = lum(body.color), b = lum(body.backgroundColor);
