@@ -8,6 +8,7 @@ import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { getLevels, getSession } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
+import { tx } from "@/lib/plan";
 import { getNotificationPrefs } from "@/lib/coach-data";
 import { getConnections } from "@/lib/integration-data";
 import { APPS } from "@/lib/integration-meta";
@@ -72,7 +73,7 @@ export default async function ProfilePage() {
                   </div>
                   <DreamProgress value={d.progress} label={t("Progress on {title}", { title: d.title })} />
                   <p className="mt-1.5 text-xs text-ink-faint">
-                    {t(DREAM_CATEGORY_LABELS[d.category])} · {d.visibility === "private" ? t("Private") : t("Shared with your squad")}
+                    {tx(t, DREAM_CATEGORY_LABELS[d.category], "dream")} · {d.visibility === "private" ? t("Private") : t("Shared with your squad")}
                   </p>
                 </Link>
               </li>

@@ -258,7 +258,7 @@ async function SquadActivity() {
         <ul className="space-y-2.5">
           {posts.map((post) => (
             <li key={post.id} className="line-clamp-2 text-sm text-ink-muted">
-              {post.kind === "mission_completed" ? null : <span className="font-medium text-ink">{memberName(post.author_id ? ctx.profiles[post.author_id] : null)} </span>}
+              {post.kind === "mission_completed" ? null : <span className="font-medium text-ink">{memberName(post.author_id ? ctx.profiles[post.author_id] : null, t)} </span>}
               {line(post)}
             </li>
           ))}

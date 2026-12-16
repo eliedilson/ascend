@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { rememberLocale } from "./actions";
 import type { Locale } from "./config";
@@ -12,7 +13,9 @@ export function I18nProvider({ locale, messages, children }: { locale: Locale; m
   const t = useMemo(() => makeT(locale, messages), [locale, messages]);
 
   // Once per browser session, tell the account which language this device shows, so that
-  // emails and push messages arrive in the same one.
+  // emails and push messages arrive in the same one. Asked again on each page until someone
+  // is signed in, because signing in does not reload the app.
+  const pathname = usePathname();
   useEffect(() => {
     try {
       if (sessionStorage.getItem("ascend_locale_saved") === locale) return;
@@ -22,7 +25,7 @@ export function I18nProvider({ locale, messages, children }: { locale: Locale; m
     void rememberLocale(locale).then((signedIn) => {
       if (signedIn) sessionStorage.setItem("ascend_locale_saved", locale);
     });
-  }, [locale]);
+  }, [locale, pathname]);
   return <Context.Provider value={t}>{children}</Context.Provider>;
 }
 

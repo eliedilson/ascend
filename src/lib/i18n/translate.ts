@@ -43,8 +43,14 @@ export function makeT(locale: Locale, messages: Messages | null): T {
     if (last < source.length) out.push(source.slice(last));
     return out;
   };
-  t.date = (iso, options) =>
-    new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString(intl, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC", ...options });
+  t.date = (iso, options) => {
+    const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+    // Portuguese would otherwise come out as 15/01/2027; "15 jan. 2027" reads like the English "Jan 15, 2027".
+    if (locale === "pt" && !options) {
+      return `${date.getUTCDate()} ${date.toLocaleDateString(intl, { month: "short", timeZone: "UTC" })} ${date.getUTCFullYear()}`;
+    }
+    return date.toLocaleDateString(intl, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC", ...options });
+  };
   t.num = (value, options) => value.toLocaleString(intl, options);
   t.locale = locale;
   t.intl = intl;

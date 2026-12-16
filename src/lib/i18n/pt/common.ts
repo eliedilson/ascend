@@ -34,7 +34,7 @@ const common: Messages = {
   "Social & Emotional": "Social e Emocional",
   Social: "Social",
   "Lifestyle & Freedom": "Estilo de Vida e Liberdade",
-  Lifestyle: "Estilo de vida",
+  Lifestyle: "Liberdade",
   "Financial literacy, career, responsible money habits": "Literacia financeira, carreira, hábitos responsáveis com o dinheiro",
   "Sustainable fitness, health and wellbeing": "Forma física sustentável, saúde e bem-estar",
   "Knowledge, reading, creativity, problem-solving": "Conhecimento, leitura, criatividade, resolução de problemas",

@@ -150,5 +150,6 @@ const db: Messages = {
   "You have not earned that badge.": "Ainda não conquistaste esse emblema.",
   "You have sent many reports today; try again tomorrow.": "Enviaste muitas denúncias hoje; tenta novamente amanhã.",
   "You have three duel requests waiting for an answer already.": "Já tens três pedidos de duelo à espera de resposta.",
+  "You are the only ASCEND admin; make someone else an admin first.": "És o único administrador da ASCEND; torna primeiro outra pessoa administradora.",
 };
 export default db;

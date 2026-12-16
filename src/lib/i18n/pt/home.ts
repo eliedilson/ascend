@@ -38,7 +38,7 @@ const home: Messages = {
   "Nothing is due today. One step keeps you on pace.": "Hoje não há prazos. Um passo mantém-te no ritmo.",
   "One thing to do today": "Uma coisa para fazer hoje",
   "{n} things to do today": "{n} coisas para fazer hoje",
-  "{amount} {unit} to go": "faltam {amount} {unit}",
+  "{amount} {unit} to go": "{amount} {unit} por fazer",
   "Target reached. It is ready to complete.": "Objetivo atingido. Está pronto para concluir.",
   "Daily · not logged yet today": "Diário · ainda sem registo hoje",
   "a little behind your own pace": "um pouco atrás do teu próprio ritmo",

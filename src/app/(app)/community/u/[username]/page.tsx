@@ -11,6 +11,7 @@ import { getPublicProfile } from "@/lib/community-data";
 import { getT } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n/translate";
 import { DREAM_CATEGORY_LABELS, type DreamCategory } from "@/lib/dreams";
+import { tx } from "@/lib/plan";
 import { PILLARS, PILLAR_META, isPillar } from "@/lib/pillars";
 import { FollowButton, ProfileSafety } from "../../controls";
 
@@ -169,7 +170,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <li key={i} className="rounded-[10px] border border-line bg-surface-2/60 p-3">
                 <p className="break-words font-medium text-ink">{d.title}</p>
                 <p className="mt-0.5 text-xs text-ink-faint">
-                  {t(DREAM_CATEGORY_LABELS[d.category as DreamCategory] ?? "Dream")} · {d.status === "achieved" ? t("Achieved") : t("{n}% of the way", { n: d.progress })}
+                  {DREAM_CATEGORY_LABELS[d.category as DreamCategory] ? tx(t, DREAM_CATEGORY_LABELS[d.category as DreamCategory], "dream") : t("Dream")} · {d.status === "achieved" ? t("Achieved") : t("{n}% of the way", { n: d.progress })}
                 </p>
                 <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
                   <span className="block h-full rounded-full bg-primary" style={{ width: `${d.status === "achieved" ? 100 : d.progress}%` }} />

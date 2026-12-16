@@ -8,15 +8,17 @@ let fails = 0;
 const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== '' ? ' :: ' + String(x).slice(0, 700) : '')); if (!c) fails++; };
 const stamp = Date.now();
 
-// Words that are common in English and are not Portuguese words. Any of them on a Portuguese screen is a leftover.
-const ENGLISH = /\b(the|your|you|with|this|that|are|have|will|what|when|and|of|to|is|it|not|yet|from|all|each|every|or|by|on|at|an|as|be|can|has|was|were|their|them|they|we|our|my|me|his|her|who|how|why|which|there|here|more|most|some|any|only|also|just|than|then|now|new|add|log|save|edit|delete|remove|cancel|back|next|continue|start|join|leave|open|close|view|show|hide|see|done|days?|weeks?|months?|left|today|challenges?|dreams?|squads?|badges?|levels?|streaks?|proofs?|verified|settings|profile|notifications?)\b/gi;
-// Things that legitimately stay as they are.
-const ALLOWED = /\b(ASCEND AI|ASCEND|XP|Strava|Fitbit|Open Library|Google|English|Português|check-in|check-ins|feed|coach|email|emails|push|online|offline|link|links|admin|web|app|apps|ok|me|as|a|o|e|do|no|de|se|or|by|on|at|an|be|we|my|log|new|add|levels?|open|view|done|here|any|all|some|more|most|only|also|just|than|then|now|how|who|why|was|has|can|is|it|to|of|not|yet|from|each|every|their|them|they|our|his|her|which|there|next|back|start|join|leave|close|show|hide|see|save|edit|delete|remove|cancel|continue|left|today|days?|weeks?|months?|challenges?|dreams?|squads?|badges?|streaks?|proofs?|verified|settings|profile|notifications?)\b/g;
-// The strict core: words that are unmistakably English. The broader list above is only used to print context.
+// Words that are unmistakably English and are not Portuguese words. One of them on a Portuguese screen is a leftover.
 const CORE = /\b(the|your|you|with|this|that|are|have|will|what|when|and|their|they|were|which|there|every|each|yet)\b/gi;
+// Short labels that have none of those words: a text that is exactly one of these is a leftover too.
+const LABELS = ['Save', 'Cancel', 'Edit', 'Delete', 'Remove', 'Back', 'Continue', 'Close', 'Done', 'Add', 'Next', 'Start', 'Join', 'Leave', 'Share', 'Post', 'Send', 'Copy', 'Copied', 'Settings',
+  'Profile', 'Search', 'Loading…', 'Yes', 'Private', 'Public', 'Active', 'Completed', 'Draft', 'Drafts', 'Library', 'Members', 'Missions', 'Duels', 'Leaderboard', 'Partner', 'Today', 'Verified',
+  'Locked', 'Challenges', 'Dreams', 'Squad', 'Community', 'Notifications', 'Level', 'Streak', 'Proof', 'Badges', 'Title', 'Description', 'Target', 'Unit', 'Difficulty', 'Deadline', 'Reports',
+  'Weekly', 'Monthly', 'Daily', 'Home', 'Skills', 'Pillars', 'Levels', 'Achievements', 'Timeline', 'History', 'Balance', 'Analytics', 'Sign out', 'Sign in', 'Language', 'Report', 'Comment',
+  'Follow', 'Following', 'Unfollow', 'Block', 'Accept', 'Decline', 'Submit', 'Update', 'Upload', 'Download', 'Install', 'Connect', 'Disconnect', 'Connected', 'Pause', 'Resume', 'Archive', 'Restore'];
 
 async function leftovers(pg, scope = 'body') {
-  return pg.evaluate(({ scope, core }) => {
+  return pg.evaluate(({ scope, core, labels }) => {
     const re = new RegExp(core, 'gi');
     const root = document.querySelector(scope) || document.body;
     const out = [];
@@ -28,15 +30,15 @@ async function leftovers(pg, scope = 'body') {
       if (text.length < 2) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
-      if (re.test(text)) out.push(text.slice(0, 120));
+      if (re.test(text) || labels.includes(text)) out.push(text.slice(0, 120));
       re.lastIndex = 0;
     }
     for (const el of root.querySelectorAll('[placeholder],[aria-label],[title],[alt]')) {
       if (el.closest('[data-user-content],[data-keep-language]')) continue;
-      for (const a of ['placeholder', 'aria-label', 'title', 'alt']) { const v = el.getAttribute(a); if (v && re.test(v)) out.push(`[${a}] ${v.slice(0, 100)}`); re.lastIndex = 0; }
+      for (const a of ['placeholder', 'aria-label', 'title', 'alt']) { const v = el.getAttribute(a); if (v && (re.test(v) || labels.includes(v))) out.push(`[${a}] ${v.slice(0, 100)}`); re.lastIndex = 0; }
     }
     return [...new Set(out)];
-  }, { scope, core: CORE.source });
+  }, { scope, core: CORE.source, labels: LABELS });
 }
 
 (async () => {
@@ -144,7 +146,7 @@ async function leftovers(pg, scope = 'body') {
   // ───────────── dates and numbers
   await p.goto(B + '/challenges/' + uc); await p.waitForSelector('h1');
   const detail = await p.locator('main').innerText();
-  check('dates are written the Portuguese way', /\d{1,2} (de )?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(detail) && !/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}/.test(detail), detail.slice(0, 300));
+  check('dates are written the Portuguese way', /\d{1,2} (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.? \d{4}/i.test(detail) && !/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}/.test(detail), detail.slice(0, 300));
 
   // ───────────── a rule from the database is explained in Portuguese
   await p.goto(B + '/profile'); await p.waitForSelector('h1');

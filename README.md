@@ -423,6 +423,17 @@ Migration `20261231000001_analytics.sql`. Admin page at `/admin/analytics`, read
 - The funnel from sign-up to a verified challenge, and the median time from sign-up to finished onboarding and to first logged progress.
 - Counts only. No names, money, proofs or messages. Until the migration is run the page names the file to run.
 
+### Languages
+
+English and European Portuguese (Portugal / Angola). Migration `20270101000001_language.sql`.
+
+- The language follows the browser, and can be changed on the landing, sign-in and legal pages and under Profile & Settings. The choice is kept in a cookie and on the account (`profiles.locale`), so emails and push messages use it too.
+- The English sentence is the key: `t("Welcome back, {name}.", { name })`. Server code uses `getT()` from `src/lib/i18n/server.ts`, client components `useT()` from `src/lib/i18n/client.tsx`. A sentence with no translation is shown in English.
+- Dictionaries are in `src/lib/i18n/pt/`, one file per part of the app. `node scripts/i18n-check.js` lists sentences passed to `t()` that have no translation.
+- Seeded content (levels, badges, skills, library templates), the rules the database explains, and notifications are translated when shown. What people write themselves is never translated.
+- ASCEND AI is asked to answer in the person's language; the built-in fallback answers are translated.
+- The Admin area stays in English.
+
 ## Tests
 
 ```bash

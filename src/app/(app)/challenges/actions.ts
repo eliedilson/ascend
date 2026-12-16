@@ -11,7 +11,7 @@ import {
 import { addDays, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { planChallengeSchema } from "@/lib/plan";
-import { RECORD_LABEL, freshRecords, type PersonalRecord } from "@/lib/records";
+import { RECORD_LABEL, freshRecords, recordUnit, type PersonalRecord } from "@/lib/records";
 import { createClient } from "@/lib/supabase/server";
 
 type Ok<T = object> = { ok: true } & T;
@@ -292,7 +292,7 @@ export async function completeChallenge(userChallengeId: string): Promise<Action
   const records =
     mine.error || !Array.isArray(mine.data)
       ? []
-      : freshRecords(mine.data as PersonalRecord[]).map((r) => ({ label: t(RECORD_LABEL[r.key].label), text: `${t.num(r.value)} ${t(RECORD_LABEL[r.key].unit(r.value))}` }));
+      : freshRecords(mine.data as PersonalRecord[]).map((r) => ({ label: t(RECORD_LABEL[r.key].label), text: `${t.num(r.value)} ${recordUnit(r.key, r.value, t)}` }));
   return { ok: true, result: { ...(data as CompletionResult), records } };
 }
 

@@ -96,6 +96,14 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   await m.page.goto(B + '/dashboard');
   check('a member cannot trigger the job or a test email through the admin actions', psql(`select count(*) from job_runs where trigger='admin'`) === '0');
 
+  // a Portuguese speaker's email is written in Portuguese
+  psql(`update profiles set locale='pt' where id='${m.id}'; insert into notification_prefs (user_id, type, in_app, email) values ('${m.id}', 'deadline', true, true) on conflict (user_id, type) do update set email = true;
+        select public.notify('${m.id}', 'deadline', 'Due tomorrow: Correr 5 km', 'Log your progress and add your proof before the deadline.', '/challenges', 'pt-mail-1');`);
+  const ran = await fetch(B + '/api/cron/notifications', { headers: { Authorization: 'Bearer test-cron-secret' } });
+  mails = await (await fetch(MAIL + '/calls')).json();
+  const ptMail = mails.map((x) => x.body).find((b) => b.to && b.to[0] === m.email && /Correr 5 km/.test(b.subject || ''));
+  check('an email to a Portuguese speaker is in Portuguese', ran.ok && !!ptMail && ptMail.subject === 'Termina amanhã: Correr 5 km' && /Regista o teu progresso/.test(ptMail.text) && /Abrir a ASCEND/.test(ptMail.html) && /definições de notificações<\/a>/.test(ptMail.html) && !/Open ASCEND|turn these emails off/.test(ptMail.text + ptMail.html), JSON.stringify(ptMail || mails.slice(-2).map((x) => x.body.subject)));
+
   // problems are surfaced
   psql(`delete from storage.buckets where id='dreams'; create table public.launch_probe (id int); `);
   await page.reload(); await page.waitForSelector('[data-verdict]'); t = await page.locator('#database').innerText();

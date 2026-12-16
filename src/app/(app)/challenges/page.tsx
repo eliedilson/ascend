@@ -174,7 +174,7 @@ async function Library() {
                 ? tpl.share_scope === "public"
                   ? t("Published by you · shared with everyone")
                   : t("Published by you")
-                : t("By {name}", { name: memberName(squad?.profiles[tpl.author_id!]) });
+                : t("By {name}", { name: memberName(squad?.profiles[tpl.author_id!], t) });
               return (
                 <TemplateCard key={tpl.id} tpl={tpl} byline={`${who} · ${usedBy(tpl.uses)}`}>
                   <div className="flex flex-wrap items-start gap-2">
