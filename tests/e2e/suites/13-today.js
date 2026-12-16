@@ -125,7 +125,9 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await ctx.newPage().then(async (v) => { await v.goto(B + '/journey'); await v.waitForSelector('h1'); const j = await v.locator('main').innerText();
     check('My Journey lists the pillars by their full new names', ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social & Emotional', 'Lifestyle & Freedom'].every(n => j.includes(n)), j.slice(0, 200));
     const coloured = await v.evaluate(() => [...document.querySelectorAll('main .bar-fill')].map(e => getComputedStyle(e).backgroundColor));
-    check('pillar colour is back on the progression screen', coloured.includes('rgb(242, 184, 75)') && coloured.includes('rgb(74, 222, 128)'), coloured.slice(0, 6).join(' '));
+    const P = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
+    const fills = await v.evaluate(() => [...document.querySelectorAll('main svg text')].map(e => getComputedStyle(e).fill));
+    check('progress bars and the Life Radar on My Journey are muted', coloured.length >= 12 && fills.length >= 6 && ![...coloured, ...fills].some(c => P.includes(c)), coloured.slice(0, 3).join(' ') + ' / ' + fills.slice(0, 2).join(' '));
     const loud = await v.evaluate((rgb) => [...document.querySelectorAll('main svg, main [data-badge-tile]')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.borderTopColor) || rgb.includes(c.stroke); }).length, ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)']);
     check('icons and badges on My Journey are muted', loud === 0 && (await v.locator('[data-badge-tile]').count()) > 0, loud);
     await v.goto(B + '/challenges'); await v.waitForSelector('nav[aria-label="Challenge lists"]');

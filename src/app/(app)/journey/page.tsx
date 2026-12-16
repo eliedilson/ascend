@@ -36,7 +36,7 @@ export default async function JourneyPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader eyebrow="Balance" title="Life Radar" />
-          <LifeRadar scores={scores} gate={gate} height={340} />
+          <LifeRadar muted scores={scores} gate={gate} height={340} />
         </Card>
 
         <div className="min-w-0 space-y-4">
@@ -62,7 +62,7 @@ export default async function JourneyPage() {
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                    <div className="bar-fill h-full rounded-full" style={{ width: `${scores[p]}%`, background: PILLAR_META[p].color }} />
+                    <div className="bar-fill h-full rounded-full" style={{ width: `${scores[p]}%`, background: "var(--text-muted)" }} />
                   </div>
                   </Link>
                 </li>
@@ -191,7 +191,7 @@ export default async function JourneyPage() {
                   {PILLAR_META[p].label}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
-                  <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: PILLAR_META[p].color }} />
+                  <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: "var(--text-muted)" }} />
                 </span>
                 <span className="w-6 text-right font-mono tabular-nums text-ink-muted">{analytics.byPillar[p]}</span>
               </li>
