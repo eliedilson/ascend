@@ -37,14 +37,17 @@ export function ChallengeForm({
   initial,
   userChallengeId,
   locked = false,
+  prefillTitle,
 }: {
   initial: ChallengeFormValues;
   userChallengeId?: string;
   locked?: boolean;
+  /** A title to start with, e.g. from the Library's "Start a reading challenge". */
+  prefillTitle?: string;
 }) {
   const router = useRouter();
   const t = useT();
-  const [v, setV] = useState<ChallengeFormValues>(initial);
+  const [v, setV] = useState<ChallengeFormValues>(prefillTitle ? { ...initial, title: prefillTitle } : initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

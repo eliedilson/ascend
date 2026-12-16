@@ -167,6 +167,8 @@ async function runStage(name, results) {
   const env = { ...process.env, ...BASE_ENV, ...(typeof stage.env === "function" ? stage.env() : stage.env), NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" };
   if (!(stage.env && stage.env.ANTHROPIC_BASE_URL)) delete env.ANTHROPIC_BASE_URL;
   console.log(`\n━━ ${name} ━━`);
+  // Answers remembered by an earlier stage (book texts, searches) must not leak into this one.
+  fs.rmSync(path.join(ROOT, ".next/cache/fetch-cache"), { recursive: true, force: true });
   sh("bash scripts/local-stack/start.sh --reset > tests/e2e/.output/stack.log 2>&1");
   await waitFor(`${API}/auth/v1/health`, "the auth service");
 

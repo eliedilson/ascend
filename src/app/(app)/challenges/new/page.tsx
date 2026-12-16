@@ -13,11 +13,10 @@ export default async function NewChallengePage({ searchParams }: { searchParams:
   const t = await getT();
   const { title } = await searchParams;
   const prefill = (typeof title === "string" ? title : "").trim().slice(0, 120);
-  const initial = prefill ? { ...EMPTY_CHALLENGE, title: prefill } : EMPTY_CHALLENGE;
   return (
     <div className="max-w-3xl">
       <PageHeader eyebrow={t("Challenges")} title={t("New challenge")} description={t("Make it measurable: a number, a unit and a deadline.")} />
-      <ChallengeForm initial={initial} />
+      <ChallengeForm initial={EMPTY_CHALLENGE} prefillTitle={prefill || undefined} />
     </div>
   );
 }

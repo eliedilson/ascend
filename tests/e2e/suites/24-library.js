@@ -468,7 +468,8 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
 
     // ── challenges lead here, and back ──
     await page.goto(B + '/challenges/new?title=' + encodeURIComponent('Read “Walden”'));
-    check('a reading challenge can start with the book’s title filled in', (await page.inputValue('#title')) === 'Read “Walden”');
+    const filled = await page.waitForSelector('#title', { timeout: 15000 }).then(() => page.inputValue('#title'), async () => 'no title field at ' + page.url() + ' :: ' + (await page.locator('body').innerText()).slice(0, 300).replace(/\n+/g, ' / '));
+    check('a reading challenge can start with the book’s title filled in', filled === 'Read “Walden”', filled);
 
     await page.unroute('**/*', blockCovers);
   }
