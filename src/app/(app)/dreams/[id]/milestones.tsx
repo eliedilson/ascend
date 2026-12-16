@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import type { Milestone } from "@/lib/dream-data";
 import { useT } from "@/lib/i18n/client";
-import { BASE_XP, DIFFICULTY_LABELS, daysLabel, type PlanChallenge } from "@/lib/plan";
+import { BASE_XP, DIFFICULTY_LABELS, daysLabel, tx, type PlanChallenge } from "@/lib/plan";
 import { addSuggestedChallenge, linkChallenge, setMilestoneDone, unlinkChallenge, updateMilestone } from "../actions";
 
 type Linkable = { id: string; title: string; status: string };
@@ -105,7 +105,7 @@ export function Milestones({
                           <Link href={`/challenges/${l.user_challenge_id}`} className="min-w-0 flex-1 truncate text-sm text-ink hover:underline">
                             {l.title}
                           </Link>
-                          <span className={`shrink-0 text-xs ${l.status === "completed" ? "text-success" : "text-ink-faint"}`}>{STATUS[l.status] ? t(STATUS[l.status]) : l.status}</span>
+                          <span className={`shrink-0 text-xs ${l.status === "completed" ? "text-success" : "text-ink-faint"}`}>{STATUS[l.status] ? tx(t, STATUS[l.status], "challenge") : l.status}</span>
                           {!readOnly ? (
                             <button
                               type="button"
@@ -245,7 +245,7 @@ function LinkPicker({ percent, options, pending, onPick }: { percent: number; op
           <Select id={id} value={value} onChange={(e) => setValue(e.target.value)}>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.title} ({STATUS[o.status] ? t(STATUS[o.status]) : o.status})
+                {o.title} ({STATUS[o.status] ? tx(t, STATUS[o.status], "challenge") : o.status})
               </option>
             ))}
           </Select>

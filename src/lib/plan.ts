@@ -27,6 +27,14 @@ export function daysLabel(days: number, t: T): string {
   return t.locale === "en" ? `${days} days` : t.n(days, "{n} day", "{n} days", { n: String(days) });
 }
 
+/**
+ * A word that means different things in different places ("Home" the page and "Home" the kind of dream).
+ * English shows the word itself; other languages look up their own entry, written "word (hint)".
+ */
+export function tx(t: T, text: string, hint: string): string {
+  return t.locale === "en" ? text : t(`${text} (${hint})`);
+}
+
 /** A starter challenge as the user sees and edits it before accepting. */
 export const planChallengeSchema = z
   .object({

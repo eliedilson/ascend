@@ -7,6 +7,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
 import { DREAM_CATEGORIES, DREAM_CATEGORY_LABELS, dreamFormSchema, type DreamCategory } from "@/lib/dreams";
+import { tx } from "@/lib/plan";
 import { createDream, updateDream } from "./actions";
 
 export type DreamFormValues = {
@@ -95,7 +96,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
               <Select id="category" value={v.category} onChange={(e) => set("category", e.target.value as DreamCategory)}>
                 {DREAM_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {t(DREAM_CATEGORY_LABELS[c])}
+                    {tx(t, DREAM_CATEGORY_LABELS[c], "dream")}
                   </option>
                 ))}
               </Select>

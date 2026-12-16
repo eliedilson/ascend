@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import type { Dream } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
+import { tx } from "@/lib/plan";
 
 export function DreamProgress({ value, label, muted = false }: { value: number; label: string; muted?: boolean }) {
   return (
@@ -42,7 +43,7 @@ export async function DreamCard({ dream }: { dream: Dream }) {
       </div>
       <div className="p-4 sm:p-5">
         <p className="text-xs text-ink-faint">
-          {t(DREAM_CATEGORY_LABELS[dream.category])}
+          {tx(t, DREAM_CATEGORY_LABELS[dream.category], "dream")}
           {dream.target_date ? ` · ${t("by {date}", { date: t.date(dream.target_date) })}` : ""}
         </p>
         <h3 className="mt-1 font-semibold tracking-tight text-ink group-hover:text-white">{dream.title}</h3>

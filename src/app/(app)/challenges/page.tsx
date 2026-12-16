@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { getLevels, getSession, getTemplates, getUserChallenges, lockedChallengeIds, type Template } from "@/lib/data";
 import { getT } from "@/lib/i18n/server";
 import { getSquad, memberName } from "@/lib/squad-data";
-import { DIFFICULTY_LABELS, daysLabel } from "@/lib/plan";
+import { DIFFICULTY_LABELS, daysLabel, tx } from "@/lib/plan";
 import { TemplateButton, TemplateModeration } from "./template-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -78,7 +78,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
               tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
             )}
           >
-            {t(item.label)}
+            {tx(t, item.label, "challenges")}
             {counts[item.id] ? <span className="font-mono text-xs text-ink-faint">{counts[item.id]}</span> : null}
           </Link>
         ))}

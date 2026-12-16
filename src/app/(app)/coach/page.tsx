@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { getConversations, getMessages, getReports } from "@/lib/coach-data";
 import { getT } from "@/lib/i18n/server";
 import { getInsights } from "@/lib/insights";
+import { tx } from "@/lib/plan";
 import { Chat } from "./chat";
 import { Patterns } from "./patterns";
 import { Reports } from "./reports";
@@ -34,7 +35,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
             aria-current={tab === item.id ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 pb-2.5 text-sm font-medium transition-colors", tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink")}
           >
-            {t(item.label)}
+            {tx(t, item.label, "coach")}
           </Link>
         ))}
       </nav>

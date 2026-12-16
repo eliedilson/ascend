@@ -11,7 +11,7 @@ import { getDream } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS, SCENARIO_LABELS, formatMoney, formatMonths } from "@/lib/dreams";
 import { getT } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n/translate";
-import type { PlanChallenge } from "@/lib/plan";
+import { tx, type PlanChallenge } from "@/lib/plan";
 import { DreamControls } from "./dream-controls";
 import { Milestones } from "./milestones";
 import { RoadmapButton } from "./roadmap-button";
@@ -62,7 +62,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
       <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="eyebrow">
-            {t(DREAM_CATEGORY_LABELS[dream.category])}
+            {tx(t, DREAM_CATEGORY_LABELS[dream.category], "dream")}
             {dream.target_date ? ` · ${t("by {date}", { date: t.date(dream.target_date) })}` : ""}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{dream.title}</h1>

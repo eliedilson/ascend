@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { getDreams } from "@/lib/dream-data";
 import { getT } from "@/lib/i18n/server";
+import { tx } from "@/lib/plan";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -51,7 +52,7 @@ export default async function DreamsPage() {
 
       {archived.length ? (
         <section className="mt-10">
-          <h2 className="mb-3 text-sm font-medium text-ink-muted">{t("Archived")}</h2>
+          <h2 className="mb-3 text-sm font-medium text-ink-muted">{tx(t, "Archived", "dreams")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {archived.map((d) => (
               <DreamCard key={d.id} dream={d} />

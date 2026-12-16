@@ -13,7 +13,7 @@ import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
 import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
-import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel } from "@/lib/plan";
+import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, tx } from "@/lib/plan";
 import { PauseToggle } from "@/components/rhythm-controls";
 import { MOMENT_TEXT } from "@/lib/moment-text";
 import { getMoments } from "@/lib/records";
@@ -86,7 +86,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             row.status === "completed" ? "border-success/30 text-success" : active ? "border-primary/40 text-ink" : "border-line text-ink-muted",
           )}
         >
-          {t(STATUS[row.status])}
+          {tx(t, STATUS[row.status], "challenge")}
         </span>
       </div>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{own(c.title)}</h1>
@@ -145,7 +145,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {verification ? (
           <Card>
-            <CardHeader eyebrow={t("Verified")} title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
+            <CardHeader eyebrow={tx(t, "Verified", "challenge")} title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
             <p className="text-sm text-ink-muted">
               {t("{xp} base XP", { xp: t.num(verification.base_xp) })}
               {verification.streak_bonus_pct > 0 ? ` + ${t("{pct}% streak bonus ({weeks} weeks)", { pct: verification.streak_bonus_pct, weeks: verification.streak_weeks })}` : ""}
