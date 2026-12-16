@@ -48,6 +48,23 @@
   --frame-ice: #f1f5f9;
   --frame-gold: #d4a94a;
   --frame-outline: transparent;
+
+  /* The library. Paper is a deep warm neutral in the dark theme, never pure black. */
+  --paper: #1e1b17;
+  --paper-edge: #2b2722;
+  --paper-ink: #dcd5c6;
+  --paper-ink-faint: #979080;
+  --paper-rule: #3a352d;
+  --paper-shade: rgba(0, 0, 0, 0.6);
+  --shelf-shadow: rgba(0, 0, 0, 0.55);
+  /* Cloth for books without a cover image. Books are objects: the same cloth in both themes. */
+  --cloth-1: #4f2b2b;
+  --cloth-2: #2c4437;
+  --cloth-3: #283650;
+  --cloth-4: #3b414c;
+  --cloth-5: #54432a;
+  --cloth-6: #43304a;
+  --cloth-ink: #ebe4d3;
 }
 
 /*
@@ -90,6 +107,14 @@
   --frame-gold: #b8892b;
   /* Pale rings get a hairline so they still read as a ring on white. */
   --frame-outline: var(--border-strong);
+
+  --paper: #f9f6ef;
+  --paper-edge: #ebe5d8;
+  --paper-ink: #27231d;
+  --paper-ink-faint: #6c6456;
+  --paper-rule: #d9d2c2;
+  --paper-shade: rgba(60, 48, 28, 0.2);
+  --shelf-shadow: rgba(11, 20, 38, 0.2);
 }
 
 :root[data-theme="light"] {
@@ -391,4 +416,523 @@ input[type="range"]::-moz-range-thumb {
 }
 .tabs-scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* ── Library: shelves ── */
+.lib-shelf-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 22px 22px 0;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+.lib-shelf-row > * {
+  flex: none;
+}
+/* The board the books stand on: a slim plank with a soft shadow beneath. */
+.lib-shelf-board {
+  position: relative;
+  height: 11px;
+  margin: 0 -5px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: 0 12px 14px -10px var(--shelf-shadow);
+}
+.lib-book-link {
+  display: block;
+  border-radius: 3px;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lib-book-link:hover,
+.lib-book-link:focus-visible {
+  transform: translateY(-5px);
+}
+.lib-book-link:focus-visible {
+  border-radius: 3px;
+}
+.lib-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 2px 3px 3px 2px;
+  background: var(--surface-3);
+  box-shadow:
+    0 0 0 1px var(--border),
+    3px 4px 8px -3px var(--shelf-shadow);
+}
+.lib-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The spine: a narrow shade down the bound edge. */
+.lib-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9%;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.06) 55%, rgba(255, 255, 255, 0.07) 70%, transparent);
+  pointer-events: none;
+}
+.lib-cloth {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14% 12% 12% 16%;
+  color: var(--cloth-ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  text-align: center;
+  container-type: inline-size;
+}
+.lib-cloth[data-tone="1"] { background: var(--cloth-1); }
+.lib-cloth[data-tone="2"] { background: var(--cloth-2); }
+.lib-cloth[data-tone="3"] { background: var(--cloth-3); }
+.lib-cloth[data-tone="4"] { background: var(--cloth-4); }
+.lib-cloth[data-tone="5"] { background: var(--cloth-5); }
+.lib-cloth[data-tone="6"] { background: var(--cloth-6); }
+/* The thin rule pressed into the cloth. */
+.lib-cloth::before {
+  content: "";
+  position: absolute;
+  inset: 6% 6% 6% 11%;
+  border: 1px solid color-mix(in srgb, var(--cloth-ink) 38%, transparent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.lib-cloth-title {
+  font-size: clamp(7px, 15cqw, 30px);
+  line-height: 1.2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.lib-cloth-author {
+  font-size: clamp(6px, 10cqw, 20px);
+  line-height: 1.25;
+  font-style: italic;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.lib-skeleton {
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+/* ── Library: the fall ── */
+.lib-fall-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+}
+.lib-fall {
+  position: fixed;
+  z-index: 61;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.lib-fall .lib-cover {
+  width: 100%;
+  height: 100%;
+}
+.lib-fall-shadow {
+  position: absolute;
+  inset: 6% 4% -2% 4%;
+  border-radius: 4px;
+  box-shadow: 0 26px 34px -8px var(--shelf-shadow);
+  opacity: 0;
+}
+.lib-fall-note {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 61;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Library: the reader ── */
+.lib-reader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Room for focus rings inside the clip, which is there for the turning page. */
+  margin: -4px;
+  padding: 4px;
+  overflow: clip;
+}
+.lib-reader:focus,
+.lib-reader:focus-visible {
+  outline: none;
+}
+.lib-reader:fullscreen {
+  background: var(--bg);
+  padding: 16px 20px;
+}
+.lib-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.lib-book {
+  position: relative;
+  display: flex;
+  perspective: 2600px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  touch-action: pan-y;
+}
+.lib-book[data-layout="single"] {
+  overflow: clip;
+  border-radius: 3px;
+}
+/* Page edges: a few thin stacked lines at the outer sides of an open book. */
+.lib-book[data-layout="spread"]::before,
+.lib-book[data-layout="spread"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 7px;
+  background: repeating-linear-gradient(to right, var(--paper-rule) 0 1px, var(--paper-edge) 1px 3px);
+  border-block: 1px solid var(--paper-rule);
+}
+.lib-book[data-layout="spread"]::before {
+  left: -7px;
+  border-radius: 2px 0 0 2px;
+}
+.lib-book[data-layout="spread"]::after {
+  right: -7px;
+  border-radius: 0 2px 2px 0;
+}
+.lib-leaf {
+  position: relative;
+  flex: none;
+}
+.lib-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--lib-page-w);
+  height: var(--lib-page-h);
+  padding: 0 var(--lib-pad-x);
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 0 0 1px var(--paper-rule);
+  overflow: hidden;
+}
+.lib-page[data-side="left"] {
+  border-radius: 3px 0 0 3px;
+}
+.lib-page[data-side="right"] {
+  border-radius: 0 3px 3px 0;
+}
+.lib-page[data-side="single"] {
+  border-radius: 3px;
+}
+/* The gutter: a soft shadow where the pages curve into the spine. */
+.lib-page[data-side="left"]::after,
+.lib-page[data-side="right"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9%;
+  pointer-events: none;
+}
+.lib-page[data-side="left"]::after {
+  right: 0;
+  background: linear-gradient(to left, var(--paper-shade), transparent);
+  opacity: 0.55;
+}
+.lib-page[data-side="right"]::after {
+  left: 0;
+  background: linear-gradient(to right, var(--paper-shade), transparent);
+  opacity: 0.55;
+}
+.lib-head,
+.lib-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--lib-head-h);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--paper-ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lib-head {
+  padding-top: 10px;
+  font-style: italic;
+}
+.lib-head > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-page[data-side="right"] .lib-head,
+.lib-page[data-side="single"] .lib-head {
+  justify-content: flex-end;
+}
+.lib-foot {
+  justify-content: center;
+  padding-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.lib-body {
+  flex: none;
+  width: var(--lib-body-w);
+  height: var(--lib-body-h);
+  overflow: hidden;
+  font-size: var(--lib-font);
+  line-height: 1.55;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+  font-kerning: normal;
+  font-variant-numeric: oldstyle-nums;
+}
+/* Spacing is padding only, so the hidden measuring page and the visible one always agree. */
+.lib-body > * {
+  margin: 0;
+}
+.lib-opening {
+  padding: 2.6em 0 1.5em;
+  font-size: 1.45em;
+  line-height: 1.25;
+  font-weight: 600;
+  text-align: center;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  text-wrap: balance;
+}
+.lib-block {
+  text-indent: 1.4em;
+}
+.lib-block[data-cont],
+.lib-opening + .lib-block,
+.lib-block[data-kind="heading"] + .lib-block {
+  text-indent: 0;
+}
+.lib-block[data-cut] {
+  text-align-last: justify;
+}
+.lib-block[data-kind="heading"] {
+  padding: 1.3em 0 0.55em;
+  font-size: 1.12em;
+  line-height: 1.3;
+  font-weight: 600;
+  text-align: center;
+  text-indent: 0;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+.lib-block[data-kind="heading"]:first-child {
+  padding-top: 0.4em;
+}
+.lib-block[data-kind="verse"] {
+  padding: 0.7em 0 0.7em 1.6em;
+  text-indent: 0;
+  text-align: left;
+  text-align-last: auto;
+  white-space: pre-line;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+.lib-block[data-kind="quote"] {
+  padding: 0.55em 1.5em;
+  text-indent: 0;
+  font-size: 0.95em;
+}
+/*
+ * Measuring reads sizes the instant they are set. Under reduced motion every property has a
+ * (very short) transition, and a size read mid-transition is the old one: none of that here.
+ */
+.lib-measure,
+.lib-measure * {
+  transition-property: none !important;
+}
+.lib-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+/* The page being turned. */
+.lib-flip {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  width: var(--lib-page-w);
+  height: var(--lib-page-h);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.lib-flip[data-dir="next"] {
+  right: 0;
+  transform-origin: 0 50%;
+}
+.lib-flip[data-dir="prev"] {
+  left: 0;
+  transform-origin: 100% 50%;
+}
+.lib-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.lib-face[data-face="back"] {
+  transform: rotateY(180deg);
+}
+.lib-face-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper-shade);
+  opacity: 0;
+  pointer-events: none;
+}
+/* The shadow the turning page throws on the page beneath it. */
+.lib-cast {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: var(--lib-page-w);
+  height: var(--lib-page-h);
+  opacity: 0;
+  pointer-events: none;
+}
+.lib-cast[data-side="right"] {
+  right: 0;
+  background: linear-gradient(to right, var(--paper-shade), transparent 85%);
+}
+.lib-cast[data-side="left"] {
+  left: 0;
+  background: linear-gradient(to left, var(--paper-shade), transparent 85%);
+}
+.lib-slide {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  will-change: transform;
+  box-shadow: 10px 0 22px -6px var(--paper-shade);
+}
+.lib-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 22%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.lib-zone[data-zone="prev"] {
+  left: 0;
+  cursor: w-resize;
+}
+.lib-zone[data-zone="next"] {
+  right: 0;
+  cursor: e-resize;
+}
+/* The closed book, while the text is on its way, and as it opens. */
+.lib-closed {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  perspective: 1800px;
+  pointer-events: none;
+}
+.lib-closed-cover {
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+}
+.lib-closed-cover .lib-cover {
+  width: 100%;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 26px 34px -10px var(--shelf-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-book-link {
+    transition: none;
+  }
+  .lib-book-link:hover,
+  .lib-book-link:focus-visible {
+    transform: none;
+  }
+}
+.lib-book[data-phase="closed"] {
+  visibility: hidden;
+}
+.lib-book[data-phase="opening"] {
+  animation: lib-book-open 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.lib-closed[data-phase="opening"] .lib-closed-cover {
+  animation: lib-cover-open 0.42s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+/* The cover swings open on its spine while the pages come up beneath it. */
+@keyframes lib-cover-open {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-92deg);
+    opacity: 0;
+  }
+}
+@keyframes lib-book-open {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-book[data-phase="opening"],
+  .lib-closed[data-phase="opening"] .lib-closed-cover {
+    animation: none;
+  }
 }

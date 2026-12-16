@@ -1,4 +1,4 @@
-import { Globe, Shield } from "lucide-react";
+import { Globe, LibraryBig, Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -70,6 +70,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Shield size={18} aria-hidden />
             </Link>
           ) : null}
+          <Link href="/library" aria-label={t("Library")} data-library-link="" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+            <LibraryBig size={18} aria-hidden />
+          </Link>
           <Link href="/community" aria-label={t("Community")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
             <Globe size={18} aria-hidden />
           </Link>
