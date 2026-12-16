@@ -235,8 +235,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                 {pillarBadges.map((b) => (
                   <li key={b.id} className="flex items-start gap-3" data-badge={b.earned_at ? "earned" : "locked"}>
                     <span
-                      className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px] border", b.earned_at ? "" : "border-line bg-surface-2")}
-                      style={b.earned_at ? { borderColor: `color-mix(in srgb, ${meta.color} 40%, transparent)`, background: `color-mix(in srgb, ${meta.color} 12%, transparent)`, color: meta.color } : undefined}
+                      className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink-muted"
                     >
                       {b.earned_at ? <BadgeIcon icon={b.icon} size={17} /> : <Lock size={14} className="text-ink-faint" aria-hidden />}
                     </span>

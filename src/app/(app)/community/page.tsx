@@ -62,7 +62,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         </div>
       ) : null}
 
-      <nav aria-label="Community sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Community sections" className="mb-6 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <Link
             key={t.id}

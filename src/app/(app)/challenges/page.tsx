@@ -62,7 +62,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
         }
       />
 
-      <nav aria-label="Challenge lists" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Challenge lists" className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <Link
             key={t.id}

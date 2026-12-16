@@ -349,3 +349,12 @@ input[type="range"]::-moz-range-thumb {
 .legal a { color: var(--primary); }
 .legal a:hover { text-decoration: underline; }
 .legal strong { color: var(--text); font-weight: 600; }
+
+/* Tab bars scroll sideways on narrow screens, by touch or trackpad, without showing a scrollbar. */
+.tabs-scroll {
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.tabs-scroll::-webkit-scrollbar {
+  display: none;
+}

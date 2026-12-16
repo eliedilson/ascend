@@ -49,7 +49,7 @@ export default async function JourneyPage() {
                   <Link href={`/journey/${p}`} className="group -mx-2 block rounded-[10px] px-2 py-1 transition-colors hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-primary" data-pillar-link={p}>
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-                      <PillarIcon pillar={p} />
+                      <PillarIcon pillar={p} muted />
                       <span className="truncate group-hover:underline">{PILLAR_META[p].label}</span>
                       <span className="hidden truncate text-xs font-normal text-ink-faint sm:inline">
                         {pillarRank(scores[p]).name}
@@ -127,12 +127,11 @@ export default async function JourneyPage() {
         <CardHeader eyebrow="Achievements" title={`Badges · ${earned} of ${badges.length}`} />
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {badges.map((b) => {
-            const color = b.pillar ? PILLAR_META[b.pillar].color : "var(--primary)";
             return (
               <li key={b.id} className={cn("flex items-start gap-3 rounded-[10px] border px-3.5 py-3", b.earned_at ? "border-line bg-surface-2/60" : "border-dashed border-line opacity-60")}>
                 <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border"
-                  style={b.earned_at ? { color, borderColor: `color-mix(in srgb, ${color} 50%, transparent)`, background: `color-mix(in srgb, ${color} 12%, transparent)` } : undefined}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-ink-muted"
+                  data-badge-tile={b.earned_at ? "earned" : "locked"}
                 >
                   {b.earned_at ? <BadgeIcon icon={b.icon} size={18} /> : <Lock size={15} className="text-ink-faint" aria-hidden />}
                 </span>
@@ -188,7 +187,7 @@ export default async function JourneyPage() {
             {PILLARS.map((p) => (
               <li key={p} className="flex items-center gap-3 text-sm">
                 <span className="flex w-24 shrink-0 items-center gap-2 text-ink">
-                  <PillarIcon pillar={p} />
+                  <PillarIcon pillar={p} muted />
                   {PILLAR_META[p].label}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">

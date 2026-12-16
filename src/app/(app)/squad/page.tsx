@@ -51,7 +51,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
     <div className="rise-in">
       <PageHeader eyebrow="Squad" title={ctx.squad.name} description={ctx.squad.description || `${ctx.members.length} member${ctx.members.length === 1 ? "" : "s"}`} />
 
-      <nav aria-label="Squad sections" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Squad sections" className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <Link
             key={t.id}
