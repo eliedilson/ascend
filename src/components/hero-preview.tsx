@@ -1,8 +1,7 @@
 "use client";
 
-import { Award, Check, CircleUser, Flame, Globe, Home, ShieldCheck, Target, Users } from "lucide-react";
+import { Check, CircleUser, Globe, Home, Target, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { PillarIcon } from "@/components/pillar";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 
 /**
@@ -15,8 +14,8 @@ const XP_GAIN = 120;
 const LEVEL_FLOOR = 3000; // Builder
 const LEVEL_NEXT = 7000; // Achiever
 
-// 0 to do · 1 marked done with proof · 2 verified by the squad · 3 XP lands · 4 badge
-const STEP_MS = [2200, 1700, 1700, 1900, 2600];
+// 0 to do · 1 marked done with proof · 2 verified by the squad · 3 XP lands
+const STEP_MS = [2200, 1700, 1700, 3000];
 const LAST = STEP_MS.length - 1;
 
 const TABS = [
@@ -85,7 +84,6 @@ export function HeroPreview() {
   const done = step >= 1;
   const verified = step >= 2;
   const rewarded = step >= 3;
-  const badge = step >= 4;
   const xp = XP_START + (rewarded ? XP_GAIN : 0);
   const progress = ((xp - LEVEL_FLOOR) / (LEVEL_NEXT - LEVEL_FLOOR)) * 100;
   const scores = { ...SCORES, body: SCORES.body + (rewarded ? 2 : 0) };
@@ -93,35 +91,28 @@ export function HeroPreview() {
   return (
     <div className="relative mx-auto w-full max-w-[400px]">
       <div
-        className="pointer-events-none absolute inset-x-6 top-10 bottom-16 rounded-full bg-primary/20 blur-3xl"
+        className="pointer-events-none absolute inset-x-6 top-10 bottom-16 rounded-full bg-primary/10 blur-3xl"
         aria-hidden
       />
       <div
         ref={stageRef}
         role="img"
-        aria-label="Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, earns experience points toward the next level, and unlocks a badge."
+        aria-label="Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level."
         className="hero-stage relative flex justify-center py-2"
         data-preview-step={step}
       >
         <div
           ref={phoneRef}
           aria-hidden
-          className="relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5 shadow-[0_30px_80px_-20px_rgba(47,123,255,0.45)] will-change-transform"
+          className="relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5 shadow-[0_30px_70px_-30px_rgba(47,123,255,0.35)] will-change-transform"
           style={{ transform: "rotateY(-8deg) rotateX(3deg)" }}
         >
           <div className="absolute left-1/2 top-4 z-10 h-4 w-20 -translate-x-1/2 rounded-full bg-black" />
-          <div className="relative flex h-[540px] flex-col overflow-hidden rounded-[29px] bg-bg">
-            <div className="flex-1 px-4 pt-10">
+          <div className="relative flex h-[578px] flex-col overflow-hidden rounded-[29px] bg-bg">
+            <div className="min-h-0 flex-1 overflow-hidden px-4 pt-10">
               {/* greeting */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] text-ink-faint">Good morning</p>
-                  <p className="text-[15px] font-semibold text-ink">Amara</p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-1 text-[11px] font-medium text-ink">
-                  <Flame size={12} className="text-[var(--pillar-body)]" />7 day streak
-                </span>
-              </div>
+              <p className="text-[11px] text-ink-faint">Good morning</p>
+              <p className="text-[15px] font-semibold text-ink">Amara</p>
 
               {/* level */}
               <div className="mt-4 rounded-[14px] border border-line bg-surface p-3.5">
@@ -140,7 +131,7 @@ export function HeroPreview() {
                 <div className="mt-2 flex items-center justify-between text-[10px] text-ink-faint">
                   <span>Next: Achiever</span>
                   {rewarded ? (
-                    <span className="preview-pop font-medium text-success">
+                    <span className="preview-pop font-medium text-ink">
                       +{XP_GAIN} XP
                     </span>
                   ) : null}
@@ -148,22 +139,22 @@ export function HeroPreview() {
               </div>
 
               {/* pillars */}
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {PILLARS.map((pillar) => (
-                  <div key={pillar} className="rounded-[12px] border border-line bg-surface px-2.5 py-2">
-                    <div className="flex items-center justify-between">
-                      <PillarIcon pillar={pillar} size={13} />
-                      <span className="font-mono text-[10px] text-ink-muted">{scores[pillar]}</span>
+              <div className="mt-3 rounded-[14px] border border-line bg-surface p-3.5">
+                <p className="text-[13px] font-medium text-ink">Six pillars</p>
+                <div className="mt-2 space-y-1.5">
+                  {PILLARS.map((pillar) => (
+                    <div key={pillar} className="flex items-center gap-2.5">
+                      <span className="w-14 text-[11px] text-ink-muted">{PILLAR_META[pillar].label}</span>
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
+                        <div
+                          className="h-full rounded-full transition-[width] duration-700 ease-out"
+                          style={{ width: `${scores[pillar]}%`, background: PILLAR_META[pillar].color }}
+                        />
+                      </div>
+                      <span className="w-5 text-right font-mono text-[10px] text-ink-faint">{scores[pillar]}</span>
                     </div>
-                    <p className="mt-1.5 text-[10px] text-ink-muted">{PILLAR_META[pillar].label}</p>
-                    <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-3">
-                      <div
-                        className="h-full rounded-full transition-[width] duration-700 ease-out"
-                        style={{ width: `${scores[pillar]}%`, background: PILLAR_META[pillar].color }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
               {/* today's challenge */}
@@ -184,35 +175,17 @@ export function HeroPreview() {
                     <p className="mt-0.5 text-[10px] text-ink-faint">Body · Day 7 of 30</p>
                   </div>
                 </div>
-                <div className="mt-2.5 flex h-6 items-center">
+                <p className="mt-2 pl-[30px] text-[10px] text-ink-faint">
                   {verified ? (
-                    <span className="preview-pop inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-1 text-[10px] font-medium text-success">
-                      <ShieldCheck size={12} />
-                      Verified by Kofi
-                    </span>
+                    <span className="preview-pop inline-block text-ink-muted">Verified by Kofi</span>
                   ) : done ? (
-                    <span className="preview-pop inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-1 text-[10px] font-medium text-primary">
-                      Proof sent to your squad
-                    </span>
+                    <span className="preview-pop inline-block">Proof sent to your squad</span>
                   ) : (
-                    <span className="text-[10px] text-ink-faint">Add proof when you finish</span>
+                    "Add proof when you finish"
                   )}
-                </div>
+                </p>
               </div>
             </div>
-
-            {/* badge */}
-            {badge ? (
-              <div className="preview-pop absolute inset-x-3 top-9 z-10 flex items-center gap-2.5 rounded-[14px] border border-[color-mix(in_srgb,var(--pillar-wealth)_40%,transparent)] bg-surface-2 p-3 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-                <span className="grid size-8 place-items-center rounded-full bg-[color-mix(in_srgb,var(--pillar-wealth)_18%,transparent)] text-[var(--pillar-wealth)]">
-                  <Award size={17} />
-                </span>
-                <div>
-                  <p className="text-[12px] font-semibold text-ink">Badge unlocked</p>
-                  <p className="text-[10px] text-ink-muted">Seven days in a row</p>
-                </div>
-              </div>
-            ) : null}
 
             {/* tab bar */}
             <div className="grid grid-cols-5 border-t border-line bg-surface px-1 pb-3 pt-2">
