@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { aiProvider, type AiChoice, type AiProvider } from "./client";
+import { aiProvider, aiProviderOrder, type AiChoice, type AiProvider } from "./client";
 
 /**
  * The provider an admin picked in Admin, System. "auto" when nothing was picked, when the
@@ -22,4 +22,9 @@ export async function aiChoice(): Promise<AiChoice> {
 /** The provider that will answer the next request. Throws AiUnavailableError when no key is set. */
 export async function currentAiProvider(): Promise<AiProvider> {
   return aiProvider(await aiChoice());
+}
+
+/** The providers the next request may use, in order. Throws AiUnavailableError when no key is set. */
+export async function currentAiOrder(): Promise<AiProvider[]> {
+  return aiProviderOrder(await aiChoice());
 }

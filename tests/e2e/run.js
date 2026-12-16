@@ -72,6 +72,8 @@ const STAGES = {
   early: { mocks: ["ai"], suites: ["01-no-ai-credit", "04-dreams", "05-coach", "19-onboarding", "21-portuguese", "22-theme"] },
   // Engagement: rhythm (pause, breaks, quiet hours) and everything built on progression.
   growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
+  // Both provider keys set: when one provider fails, the other answers.
+  both: { mocks: ["ai", "ai-anthropic"], env: { ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key", ANTHROPIC_BASE_URL: "http://127.0.0.1:4011" }, suites: ["23-ai-fallthrough"] },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
   admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls", "20-analytics"] },
   apps: {
@@ -147,7 +149,7 @@ function sh(cmd, env = process.env) {
 async function runStage(name, results) {
   const stage = STAGES[name];
   const env = { ...process.env, ...BASE_ENV, ...(typeof stage.env === "function" ? stage.env() : stage.env), NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" };
-  delete env.ANTHROPIC_BASE_URL;
+  if (!(stage.env && stage.env.ANTHROPIC_BASE_URL)) delete env.ANTHROPIC_BASE_URL;
   console.log(`\n━━ ${name} ━━`);
   sh("bash scripts/local-stack/start.sh --reset > tests/e2e/.output/stack.log 2>&1");
   await waitFor(`${API}/auth/v1/health`, "the auth service");

@@ -45,6 +45,37 @@ export function aiProvider(choice: AiChoice = "auto"): AiProvider {
   throw new AiUnavailableError("ASCEND AI is not configured: add ANTHROPIC_API_KEY or OPENAI_API_KEY on the server.");
 }
 
+/**
+ * The providers to try, in order: the one aiProvider() picks, then the other one when
+ * this server also holds its key. Throws AiUnavailableError when no key is set.
+ */
+export function aiProviderOrder(choice: AiChoice = "auto"): AiProvider[] {
+  const first = aiProvider(choice);
+  const second: AiProvider = first === "anthropic" ? "openai" : "anthropic";
+  return aiKeys()[second] ? [first, second] : [first];
+}
+
+/**
+ * True when the provider itself failed (bad key, no credit, busy, down, unreachable), so
+ * another provider may still answer. A refusal or an unusable answer is not such a failure.
+ */
+export function isProviderFailure(error: unknown): boolean {
+  return (
+    error instanceof AiUnavailableError ||
+    error instanceof AiHttpError ||
+    error instanceof Anthropic.APIError ||
+    error instanceof TypeError ||
+    (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
+  );
+}
+
+/** True for failures that will not clear by themselves in the next minute: a rejected key, no credit, no access to the model. */
+export function isLastingFailure(error: unknown): boolean {
+  if (error instanceof AiHttpError) return error.status === 401 || error.status === 403 || error.status === 404 || error.code === "insufficient_quota";
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError || error instanceof Anthropic.NotFoundError) return true;
+  return error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message);
+}
+
 let client: Anthropic | null = null;
 
 export function anthropic(): Anthropic {

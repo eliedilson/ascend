@@ -24,7 +24,8 @@ export function AiProviderPicker({ choice, keys, using }: { choice: Choice; keys
       <div>
         <h3 className="text-sm font-medium text-ink">AI provider</h3>
         <p className="mt-0.5 text-sm text-ink-muted">
-          {using ? `ASCEND AI is answered by ${using} right now.` : "No provider key is set, so every AI feature uses its built-in answers."} The change applies to the next request; no redeploy is needed.
+          {using ? `ASCEND AI is answered by ${using} right now.` : "No provider key is set, so every AI feature uses its built-in answers."} The change applies to the next request; no redeploy is needed.{" "}
+          {keys.anthropic && keys.openai ? "If that provider fails, the other one answers instead." : "With both keys set, the other provider would answer whenever the chosen one fails."}
         </p>
       </div>
       <div role="radiogroup" aria-label="AI provider" className="grid gap-2 sm:grid-cols-3">

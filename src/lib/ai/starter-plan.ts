@@ -6,8 +6,8 @@ import { AI_PROOF_TYPES, CADENCES, PLAN_VERIFICATION_LEVELS, planChallengeSchema
 import type { Answers, Plan, PlanChallenge } from "../plan";
 import { getLocale } from "../i18n/server";
 import { PILLARS } from "../pillars";
-import { currentAiProvider } from "./choice";
-import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, anthropic } from "./client";
+import { currentAiOrder } from "./choice";
+import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, anthropic, isLastingFailure, isProviderFailure, rawAiError, type AiProvider } from "./client";
 
 export class PlanGenerationError extends Error {}
 
@@ -111,7 +111,7 @@ function strictSchema(node: unknown): unknown {
   return out;
 }
 
-async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string): Promise<z.infer<T>> {
+async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
   const response = await fetch(`${(process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
@@ -124,7 +124,7 @@ async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: s
       ],
       response_format: { type: "json_schema", json_schema: { name: "ascend_response", strict: true, schema: strictSchema(z.toJSONSchema(schema)) } },
     }),
-    signal: AbortSignal.timeout(110_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
     const failure = (await response.json().catch(() => null)) as { error?: { type?: string } } | null;
@@ -148,19 +148,14 @@ async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: s
  */
 const ANSWER_IN_PORTUGUESE = `Language: write everything you return for the person to read in European Portuguese as written in Portugal (not Brazilian Portuguese), addressing them as "tu", warmly and directly. This covers every text field: titles, descriptions, units, summaries, mission statements, notes, replies, quiz questions and options. Keep ids and fixed option values exactly as specified, in English (pillar ids, cadence, proof_type, verification_level, scenario keys and similar). Use the app's Portuguese words: Desafio (challenge), Sonho (dream), Equipa (squad), Missão (mission), Marco (milestone), Roteiro (roadmap), Prova (proof), Sequência (streak), Nível (level), Pilar (pillar), Construtor de Sonhos (Dream Builder); XP stays XP. When you name a pillar in text, use its Portuguese name: wealth is "Financeiro", body is "Físico", mind is "Intelectual", spirit is "Espiritual", heart is "Social e Emocional", freedom is "Estilo de Vida e Liberdade".`;
 
-export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
-  // Outside a request (no cookies to read) there is no language to follow: stay with English.
-  const locale = await getLocale().catch(() => "en" as const);
-  if (locale === "pt") system = `${system}\n\n${ANSWER_IN_PORTUGUESE}`;
-  if ((await currentAiProvider()) === "openai") return askOpenAi(schema, user, system);
-
+async function askAnthropic<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
   const response = await anthropic().messages.parse({
     model: AI_MODEL,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(schema) },
     system,
     messages: [{ role: "user", content: user }],
-  }, { signal: AbortSignal.timeout(100_000), maxRetries: 1 }); // stay inside the routes' 120 s limit so the fallback can run
+  }, { signal: AbortSignal.timeout(timeoutMs), maxRetries: 1 });
 
   if (response.stop_reason === "refusal") {
     throw new PlanGenerationError(REFUSED);
@@ -169,6 +164,57 @@ export async function ask<T extends z.ZodType>(schema: T, user: string, system: 
     throw new PlanGenerationError(INCOMPLETE);
   }
   return response.parsed_output;
+}
+
+/** The routes allow 120 s. Every attempt together must end before that, so the built-in answers can still run. */
+const BUDGET_MS = 108_000;
+/** A second provider is only tried while there is still time for a real answer. */
+const SECOND_TRY_NEEDS_MS = 45_000;
+/** After a failure that will not clear by itself (bad key, no credit), that provider is skipped for this long. */
+const REST_MS = 60_000;
+type Resting = Map<AiProvider, { until: number; error: unknown }>;
+// Kept on globalThis: each route is bundled separately, and they must all share what was learned.
+const resting: Resting = ((globalThis as { __ascendAiResting?: Resting }).__ascendAiResting ??= new Map());
+
+export type AskInfo = { provider: AiProvider; failed: { provider: AiProvider; error: unknown }[] };
+
+/**
+ * Asks the chosen provider and, when that provider itself fails, the other one this server
+ * has a key for. A refusal or an unusable answer is never retried elsewhere.
+ * `fresh` ignores what earlier requests learned, so the admin test always asks for real.
+ */
+export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM, options: { fresh?: boolean } = {}): Promise<{ data: z.infer<T>; info: AskInfo }> {
+  // Outside a request (no cookies to read) there is no language to follow: stay with English.
+  const locale = await getLocale().catch(() => "en" as const);
+  if (locale === "pt") system = `${system}\n\n${ANSWER_IN_PORTUGUESE}`;
+
+  const started = Date.now();
+  const failed: AskInfo["failed"] = [];
+  for (const provider of await currentAiOrder()) {
+    const rest = resting.get(provider);
+    if (rest && !options.fresh && rest.until > Date.now()) {
+      failed.push({ provider, error: rest.error });
+      continue;
+    }
+    const left = BUDGET_MS - (Date.now() - started);
+    if (failed.length && left < SECOND_TRY_NEEDS_MS) break;
+    try {
+      const data = provider === "openai" ? await askOpenAi(schema, user, system, left) : await askAnthropic(schema, user, system, Math.min(left, 100_000));
+      resting.delete(provider);
+      if (failed.length) console.warn(`[ai] ${failed.map((f) => f.provider).join(", ")} failed, ${provider} answered instead:`, rawAiError(failed[0].error));
+      return { data, info: { provider, failed } };
+    } catch (error) {
+      if (!isProviderFailure(error)) throw error;
+      if (isLastingFailure(error)) resting.set(provider, { until: Date.now() + REST_MS, error });
+      failed.push({ provider, error });
+    }
+  }
+  // Report the failure of the provider that was meant to answer.
+  throw failed[0].error;
+}
+
+export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
+  return (await askWithInfo(schema, user, system)).data;
 }
 
 export function clampChallenge(raw: z.infer<typeof aiChallenge>) {

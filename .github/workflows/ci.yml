@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [core, early, growth, admin, apps, launch, push]
+        stage: [core, early, growth, admin, both, apps, launch, push]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
