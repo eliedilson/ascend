@@ -330,6 +330,7 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     check('nothing of the fall is left on the screen once the book is open', true);
     console.log('     the book was open ' + took + ' ms after the click');
     check('the open book shows two facing pages at 1280px', (await page.locator('[data-page=left]').count()) === 1 && (await page.locator('[data-page=right]').count()) === 1 && (await page.locator('[data-page=single]').count()) === 0);
+    check('while a book is open on a wide screen the app menu is out of the way, one press from coming back', !(await page.locator('aside').isVisible()) && (await page.locator('[data-reader-focus]').getAttribute('aria-expanded')) === 'false');
     check('the reader has a name and takes the focus', await page.evaluate(() => { const r = document.querySelector('[data-reader]'); return r.getAttribute('role') === 'region' && (r.getAttribute('aria-label') || '').length > 8 && document.activeElement === r; }));
     check('the text sits inside its pages', await page.evaluate(() => [...document.querySelectorAll('[data-page] .lib-body')].every((b) => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)));
     check('the pages are set in a serif face, justified', await page.locator('[data-page=left] .lib-body').evaluate((b) => /Palatino|Georgia|serif/.test(getComputedStyle(b).fontFamily) && getComputedStyle(b).textAlign === 'justify'));
@@ -453,6 +454,10 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     // ── light theme: paper is light ──
+    // The app menu, where the theme is chosen, is put away while reading: one press brings it back, and it stays.
+    await page.click('[data-reader-focus]');
+    await page.waitForSelector('aside [data-theme-option=light]', { state: 'visible' });
+    check('the menu comes back when asked, and the book is still open', (await page.locator('[data-reader-focus]').getAttribute('aria-expanded')) === 'true' && (await page.locator('[data-page=left]').count()) === 1);
     await page.locator('aside [data-theme-option=light]').click();
     await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light');
     await page.waitForTimeout(250);

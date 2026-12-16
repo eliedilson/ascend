@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, List, Maximize, Minimize, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, List, Maximize, Minimize, PanelLeft, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type TouchEvent } from "react";
 import { BookCover } from "@/components/library/book-cover";
-import { closedCoverWidth, prefersReducedMotion, takeLanding } from "@/components/library/fall";
+import { closedCoverWidth, FOCUS_EVENT, FOCUS_KEY, prefersReducedMotion, readingFocus, takeLanding } from "@/components/library/fall";
 import { domMeasure } from "@/components/library/measure";
 import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
@@ -35,6 +35,11 @@ type Place = { chapter: number; offset: number; char: number; percent: number; f
 const icon = "inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-40";
 
 const noSubscription = () => () => {};
+/** Whether the app menu is put away while reading: a choice kept on this device, changed from the reader's top bar. */
+const onFocusChange = (changed: () => void) => {
+  window.addEventListener(FOCUS_EVENT, changed);
+  return () => window.removeEventListener(FOCUS_EVENT, changed);
+};
 
 function readPlace(bookId: string): Place | null {
   try {
@@ -105,10 +110,11 @@ function Flipper({ id, dir, front, back, onDone }: { id: number; dir: 1 | -1; fr
     const timing: KeyframeAnimationOptions = { duration: FLIP_MS, fill: "forwards" };
     const turn = element.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${dir > 0 ? -180 : 180}deg)` }], { ...timing, easing: "cubic-bezier(0.42, 0.02, 0.26, 1)" });
     const others = [
-      frontShade.current?.animate([{ opacity: 0 }, { opacity: 0.38, offset: 0.5 }, { opacity: 0.38 }], timing),
-      backShade.current?.animate([{ opacity: 0.38 }, { opacity: 0.38, offset: 0.5 }, { opacity: 0 }], timing),
-      castNear.current?.animate([{ opacity: 0 }, { opacity: 0.6, offset: 0.22 }, { opacity: 0, offset: 0.52 }, { opacity: 0 }], timing),
-      castFar.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.48 }, { opacity: 0.5, offset: 0.76 }, { opacity: 0 }], timing),
+      frontShade.current?.animate([{ opacity: 0 }, { opacity: 0.62, offset: 0.5 }, { opacity: 0.62 }], timing),
+      backShade.current?.animate([{ opacity: 0.62 }, { opacity: 0.62, offset: 0.5 }, { opacity: 0 }], timing),
+      // The shadow under the leaf draws in toward the spine as the leaf stands up, and spreads out from it as the leaf comes down.
+      castNear.current?.animate([{ opacity: 0, transform: "scaleX(1)" }, { opacity: 0.6, transform: "scaleX(0.9)", offset: 0.2 }, { opacity: 0, transform: "scaleX(0.3)", offset: 0.52 }, { opacity: 0, transform: "scaleX(0.3)" }], timing),
+      castFar.current?.animate([{ opacity: 0, transform: "scaleX(0.3)" }, { opacity: 0, transform: "scaleX(0.3)", offset: 0.48 }, { opacity: 0.5, transform: "scaleX(0.8)", offset: 0.76 }, { opacity: 0, transform: "scaleX(1)" }], timing),
     ];
     turn.onfinish = () => onDone(id);
     // A page that for any reason never reports the end of its turn is still put down.
@@ -193,6 +199,8 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
   const [full, setFull] = useState(false);
   // The book as the shelf knew it, so the closed cover is the one that just fell.
   const [picked] = useState<LibraryBook | null>(() => knownBook(bookId));
+  // On a wide screen the app menu steps aside for the book. The server draws it that way, so nothing jumps on arrival.
+  const focused = useSyncExternalStore(onFocusChange, readingFocus, () => true);
   const canFull = useSyncExternalStore(
     noSubscription,
     () => document.fullscreenEnabled === true,
@@ -298,7 +306,10 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
     root.style.minHeight = `${height}px`;
     const stageW = stage.clientWidth;
     const stageH = height - (topRef.current?.offsetHeight ?? 0) - (bottomRef.current?.offsetHeight ?? 0) - 32;
-    setCoverWidth(closedCoverWidth(stageW));
+    const closed = closedCoverWidth(stageW);
+    setCoverWidth(closed);
+    // Also set by hand, at once: the book that fell is slid onto this cover's place, measured before the next render.
+    if (coverRef.current) coverRef.current.style.width = `${closed}px`;
 
     const book = textRef.current;
     if (!book) return;
@@ -537,6 +548,15 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
     if (Date.now() - swipedAt.current > 400) turn(dir);
   };
 
+  const toggleFocus = () => {
+    try {
+      localStorage.setItem(FOCUS_KEY, focused ? "0" : "1");
+    } catch {
+      // Without storage the choice cannot be kept, and the menu stays away.
+    }
+    window.dispatchEvent(new Event(FOCUS_EVENT));
+  };
+
   const toggleFull = () => {
     const root = rootRef.current;
     if (!root) return;
@@ -613,12 +633,18 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
       aria-label={title ? t("Reading {title}", { title }) : t("Reader")}
       data-reader=""
       data-phase={phase}
+      data-focus={focused ? "" : undefined}
       data-layout={view ? (view.layout.spread ? "spread" : "single") : undefined}
       data-turning={view?.flip ? "" : undefined}
       data-chapter={shown ? shown.chapter : undefined}
     >
       <div ref={topRef} className="flex items-center gap-1">
-        <Link href="/library" className={cn(icon, "-ml-2 w-auto gap-1.5 px-2 text-sm font-medium")} aria-label={t("Back to the Library")}>
+        {full ? null : (
+          <button type="button" className={cn(icon, "-ml-2 max-lg:hidden")} aria-label={focused ? t("Show the menu") : t("Hide the menu")} aria-expanded={!focused} onClick={toggleFocus} data-reader-focus="">
+            <PanelLeft size={18} aria-hidden />
+          </button>
+        )}
+        <Link href="/library" className={cn(icon, "w-auto gap-1.5 px-2 text-sm font-medium max-lg:-ml-2")} aria-label={t("Back to the Library")}>
           <ArrowLeft size={17} aria-hidden />
           <span className="hidden sm:inline">{t("Library")}</span>
         </Link>
