@@ -4,6 +4,8 @@ import { Bot, Plus, SendHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { useCoachSidebarSlot } from "@/components/coach-sidebar-slot";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -14,6 +16,7 @@ import { deleteConversation } from "./actions";
 export function Chat({ conversationId, conversations, initial }: { conversationId: string | null; conversations: Conversation[]; initial: CoachMessage[] }) {
   const router = useRouter();
   const t = useT();
+  const sidebarSlot = useCoachSidebarSlot();
   const [id, setId] = useState(conversationId);
   const [messages, setMessages] = useState(initial);
   const [list, setList] = useState(conversations);
@@ -62,14 +65,17 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
     }
   }
 
-  return (
-    <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="order-2 lg:order-1">
-        <Link href="/coach" className={buttonClass("secondary", "sm", "w-full")}>
-          <Plus size={15} aria-hidden /> {t("New conversation")}
-        </Link>
+  const newButton = (
+    <Link href="/coach" className={buttonClass("secondary", "sm", "w-full shrink-0")}>
+      <Plus size={15} aria-hidden /> {t("New conversation")}
+    </Link>
+  );
+  // One copy only is ever in the page: in the app sidebar on wide screens, below the chat otherwise.
+  const conversationList = (listClass: string) => (
+    <>
+      {newButton}
         {list.length ? (
-          <ul className="mt-3 space-y-1" aria-label={t("Earlier conversations")}>
+          <ul className={listClass} aria-label={t("Earlier conversations")}>
             {list.map((c) => (
               <li key={c.id} className="group flex items-center gap-1">
                 <Link
@@ -99,9 +105,24 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
             ))}
           </ul>
         ) : null}
-      </aside>
+    </>
+  );
 
-      <section aria-label={t("Conversation with ASCEND AI")} className="order-1 flex min-h-[26rem] flex-col rounded-[14px] border border-line bg-surface lg:order-2">
+  return (
+    <div className="flex flex-col gap-4">
+      {sidebarSlot ? (
+        createPortal(
+          <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line pt-4">
+            <p className="mb-2 px-3 text-xs font-medium text-ink-faint">{t("Conversations")}</p>
+            {conversationList("-mr-2 mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2")}
+          </div>,
+          sidebarSlot,
+        )
+      ) : (
+        <aside className="order-2 lg:hidden">{conversationList("mt-3 space-y-1")}</aside>
+      )}
+
+      <section aria-label={t("Conversation with ASCEND AI")} className="order-1 flex min-h-[26rem] w-full min-w-0 flex-col rounded-[14px] border border-line bg-surface">
         <div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
           {!messages.length ? (
             <div className="mx-auto max-w-md py-6 text-center">

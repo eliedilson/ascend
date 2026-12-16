@@ -120,6 +120,7 @@ const work: Messages = {
   "Completes itself when the linked challenge is verified.": "Conclui-se sozinho quando o desafio ligado estiver verificado.",
   "Completing this is worth <b>{xp} XP</b> before any streak bonus.": "Concluir isto vale <b>{xp} XP</b>, antes de qualquer bónus de sequência.",
   "Conversation with ASCEND AI": "Conversa com a ASCEND AI",
+  Conversations: "Conversas",
   "Cost and savings": "Custo e poupança",
   "Counts toward": "Conta para",
   "Covers {start} to {end} · built {built}": "Abrange de {start} a {end} · criado a {built}",
