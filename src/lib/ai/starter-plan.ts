@@ -159,7 +159,7 @@ export async function ask<T extends z.ZodType>(schema: T, user: string, system: 
     output_config: { effort: "medium", format: zodOutputFormat(schema) },
     system,
     messages: [{ role: "user", content: user }],
-  });
+  }, { signal: AbortSignal.timeout(100_000), maxRetries: 1 }); // stay inside the routes' 120 s limit so the fallback can run
 
   if (response.stop_reason === "refusal") {
     throw new PlanGenerationError(REFUSED);

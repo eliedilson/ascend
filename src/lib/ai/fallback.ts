@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { T } from "../i18n/translate";
 import { PILLARS, isPillar, type Pillar } from "../pillars";
 import { planChallengeSchema, type Answers, type Plan, type PlanChallenge } from "../plan";
+import { AiUnavailableError, rawAiError } from "./client";
 import { PlanGenerationError } from "./starter-plan";
 import { pillarRules, type CoachContext, type PillarRule } from "./suggestions";
 
@@ -15,7 +16,11 @@ import { pillarRules, type CoachContext, type PillarRule } from "./suggestions";
 
 /** True when the failure is the provider's (not a response that broke ASCEND's rules). */
 export function aiIsDown(error: unknown): boolean {
-  return !(error instanceof PlanGenerationError);
+  if (error instanceof PlanGenerationError) return false;
+  // Every caller answers from the library next. Leave the provider's reason in the server log,
+  // unless there is simply no key (that is a setting, not a failure).
+  if (!(error instanceof AiUnavailableError)) console.warn("[ai] provider failed, using built-in answers:", rawAiError(error));
+  return true;
 }
 
 const GOAL_LINK: Record<Pillar, string> = {

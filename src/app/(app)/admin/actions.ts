@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ask } from "@/lib/ai/starter-plan";
-import { aiProvider, describeAiError } from "@/lib/ai/client";
+import { aiProvider, describeAiError, rawAiError } from "@/lib/ai/client";
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
@@ -152,7 +152,10 @@ export async function testAi(): Promise<AdminResult<{ provider: string; ms: numb
     return { ok: true, provider, ms: Date.now() - started };
   } catch (error) {
     const { status, message } = describeAiError(error);
-    return { ok: false, error: status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message };
+    const raw = rawAiError(error);
+    console.error("[admin/test-ai]", raw);
+    // Admins see the provider's own words: that is what tells a missing credit from a bad key or model.
+    return { ok: false, error: `${status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message} Provider said: ${raw}` };
   }
 }
 

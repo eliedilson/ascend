@@ -18,7 +18,7 @@ export function AiTest() {
           start(async () => {
             setResult(null);
             const r = await testAi();
-            setResult(r.ok ? { ok: true, text: `The AI provider answered in ${(r.ms / 1000).toFixed(1)} s.` } : { ok: false, text: r.error });
+            setResult(r.ok ? { ok: true, text: `${r.provider === "openai" ? "OpenAI" : "Anthropic"} answered in ${(r.ms / 1000).toFixed(1)} s.` } : { ok: false, text: r.error });
           })
         }
       >

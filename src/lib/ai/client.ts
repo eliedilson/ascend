@@ -83,8 +83,14 @@ export function describeAiError(error: unknown): { status: number; message: stri
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
     return { status: 503, message: "ASCEND AI is not configured correctly: the server's API key was rejected." };
   }
-  if (error instanceof Anthropic.RateLimitError) {
+  if (error instanceof Anthropic.RateLimitError || (error instanceof Anthropic.APIError && error.status === 529)) {
     return { status: 429, message: "ASCEND AI is busy right now. Wait a moment and try again." };
+  }
+  if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) {
+    return { status: 503, message: "ASCEND AI is unavailable: the AI provider account has no credits left. Add credits in the provider's billing settings." };
+  }
+  if (error instanceof Anthropic.NotFoundError) {
+    return { status: 503, message: "ASCEND AI is not configured correctly: the AI model is not available to this API key." };
   }
   if (error instanceof Anthropic.APIConnectionError) {
     return { status: 502, message: "ASCEND AI could not be reached. Check your connection and try again." };
@@ -93,4 +99,12 @@ export function describeAiError(error: unknown): { status: number; message: stri
     return { status: 502, message: "ASCEND AI ran into a problem. Try again in a moment." };
   }
   return { status: 500, message: "Something went wrong while generating your plan. Try again." };
+}
+
+/** The provider's own words about a failure, for server logs and the admin test. Never contains the key. */
+export function rawAiError(error: unknown): string {
+  if (error instanceof Anthropic.APIError) return `Anthropic ${error.status ?? "no status"}: ${error.message}`.slice(0, 400);
+  if (error instanceof AiHttpError) return `OpenAI ${error.status}${error.code ? ` (${error.code})` : ""}: ${error.message}`.slice(0, 400);
+  if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 400);
+  return "Unknown error";
 }
