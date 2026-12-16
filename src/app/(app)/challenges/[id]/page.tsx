@@ -91,6 +91,14 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
       </div>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{own(c.title)}</h1>
       {c.description ? <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink-muted">{own(c.description)}</p> : null}
+      {c.tag === "book" ? (
+        <p className="mt-3 text-sm">
+          {/* The search starts from the challenge's title without its verb: "Read “Walden”" looks for "Walden". */}
+          <Link href={`/library?q=${encodeURIComponent(own(c.title).replace(/^(read|finish|ler|lê|termina|terminar)\s+/i, "").replace(/[“”"«»]/g, "").trim().slice(0, 80))}`} className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink-muted" data-read-in-library="">
+            {t("Read it in the Library")}
+          </Link>
+        </p>
+      ) : null}
       {row.goal_link ? (
         <p className="mt-3 text-sm text-ink-muted">
           <span className="text-ink-faint">{t("Why it matters")} · </span>
