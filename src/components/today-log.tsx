@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logProgress } from "@/app/(app)/challenges/actions";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /** Logs today's work on a challenge without leaving Mission Control. */
 export function TodayLog({ id, unit, suggested, date, title }: { id: string; unit: string; suggested: number; date: string; title: string }) {
   const router = useRouter();
+  const t = useT();
   const [amount, setAmount] = useState(String(suggested));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -26,7 +28,7 @@ export function TodayLog({ id, unit, suggested, date, title }: { id: string; uni
       }}
     >
       <label htmlFor={`today-log-${id}`} className="sr-only">
-        How much did you do today on “{title}”, in {unit}?
+        {t("How much did you do today on “{title}”, in {unit}?", { title, unit })}
       </label>
       <input
         id={`today-log-${id}`}
@@ -41,7 +43,7 @@ export function TodayLog({ id, unit, suggested, date, title }: { id: string; uni
       />
       <span className="text-sm text-ink-muted">{unit}</span>
       <Button type="submit" size="sm" disabled={pending || !(Number(amount) > 0)}>
-        {pending ? "Logging…" : "Log today"}
+        {pending ? t("Logging…") : t("Log today")}
       </Button>
       {error ? (
         <p className="basis-full text-sm text-danger" role="alert">

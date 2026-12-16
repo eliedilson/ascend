@@ -2,6 +2,7 @@ import "server-only";
 
 import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
+import type { T } from "@/lib/i18n/translate";
 
 export type RecordKey = "streak" | "week_xp" | "week_sessions" | "week_days" | "month_verified" | "longest";
 export type PersonalRecord = { key: RecordKey; value: number; on: string; title?: string; periods?: number };
@@ -15,6 +16,23 @@ export const RECORD_LABEL: Record<RecordKey, { label: string; unit: (n: number) 
   month_verified: { label: "Most verified in a month", unit: (n) => `challenge${n === 1 ? "" : "s"}` },
   longest: { label: "Longest challenge finished", unit: (n) => `day${n === 1 ? "" : "s"}` },
 };
+
+/** The unit of a record in the person's language. In English it is exactly `RECORD_LABEL[key].unit(n)`. */
+export function recordUnit(key: RecordKey, n: number, t: T): string {
+  switch (key) {
+    case "streak":
+      return t.n(n, "week in a row", "weeks in a row");
+    case "week_xp":
+      return "XP";
+    case "week_sessions":
+      return t.n(n, "session", "sessions");
+    case "month_verified":
+      return t.n(n, "challenge", "challenges");
+    case "week_days":
+    case "longest":
+      return t.n(n, "day", "days");
+  }
+}
 
 /** The person's own bests. Empty until the database has this part. */
 export async function getRecords(): Promise<PersonalRecord[]> {

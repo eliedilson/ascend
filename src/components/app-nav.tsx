@@ -4,6 +4,7 @@ import { Bot, Compass, Globe, LayoutDashboard, Mountain, Shield, Target, UserRou
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 type Item = { href: string; label: string; short: string; icon: LucideIcon; mobile: boolean };
 
@@ -22,8 +23,9 @@ const ADMIN: Item = { href: "/admin", label: "Admin", short: "Admin", icon: Shie
 
 export function SidebarNav({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname();
+  const t = useT();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label={t("Main")} className="flex flex-col gap-1">
       {(admin ? [...ITEMS, ADMIN] : ITEMS).map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -37,7 +39,7 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
             )}
           >
             <Icon size={17} className={active ? "text-primary" : undefined} aria-hidden />
-            {label}
+            {t(label)}
           </Link>
         );
       })}
@@ -47,9 +49,10 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
 
 export function BottomTabs() {
   const pathname = usePathname();
+  const t = useT();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("Main")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
@@ -66,7 +69,7 @@ export function BottomTabs() {
                 )}
               >
                 <Icon size={20} aria-hidden />
-                {short}
+                {t(short)}
               </Link>
             </li>
           );

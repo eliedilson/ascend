@@ -6,9 +6,11 @@ import { useState, useTransition } from "react";
 import { hideFirstSteps } from "@/app/(app)/first-steps/actions";
 import { Card } from "@/components/ui/card";
 import type { FirstStep } from "@/lib/first-steps";
+import { useT } from "@/lib/i18n/client";
 
 /** A short list for someone's first days. It disappears once everything is done, or when they hide it. */
 export function FirstSteps({ steps }: { steps: FirstStep[] }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const done = steps.filter((s) => s.done).length;
@@ -18,9 +20,9 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
     <Card className="mt-4" data-first-steps>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="eyebrow mb-1.5">First steps</p>
+          <p className="eyebrow mb-1.5">{t("First steps")}</p>
           <h2 className="text-base font-semibold tracking-tight text-ink">
-            {done} of {steps.length} done
+            {t("{done} of {total} done", { done, total: steps.length })}
           </h2>
         </div>
         <button
@@ -34,11 +36,11 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
           }
           className="rounded-[8px] px-2 py-1 text-sm text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
         >
-          {pending ? "Hiding…" : "Hide this list"}
+          {pending ? t("Hiding…") : t("Hide this list")}
         </button>
       </div>
 
-      <div className="mt-3 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="First steps done">
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label={t("First steps done")}>
         <div className="bar-fill h-full rounded-full bg-primary" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
 
@@ -58,15 +60,15 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
                 >
                   {s.done ? <Check size={12} strokeWidth={3} /> : null}
                 </span>
-                <span className={s.done ? "text-sm font-medium text-ink-muted" : "text-sm font-medium text-ink"}>{s.title}</span>
+                <span className={s.done ? "text-sm font-medium text-ink-muted" : "text-sm font-medium text-ink"}>{t(s.title)}</span>
               </span>
-              <span className="mt-1.5 block text-xs leading-relaxed text-ink-faint">{s.body}</span>
+              <span className="mt-1.5 block text-xs leading-relaxed text-ink-faint">{t(s.body)}</span>
               {isNext ? (
                 <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
-                  Do this next <ArrowRight size={12} aria-hidden />
+                  {t("Do this next")} <ArrowRight size={12} aria-hidden />
                 </span>
               ) : null}
-              <span className="sr-only">{s.done ? " — done" : " — not done yet"}</span>
+              <span className="sr-only">{s.done ? t(" — done") : t(" — not done yet")}</span>
             </>
           );
           return (

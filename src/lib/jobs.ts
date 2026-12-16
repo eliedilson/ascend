@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { emailConfigured, sendNotificationEmail } from "@/lib/email";
+import { recipientLocales } from "@/lib/i18n/recipients";
 import type { Provider } from "@/lib/integrations/providers";
 import { syncProvider } from "@/lib/integrations/sync";
 import { dispatchPushes } from "@/lib/push";
@@ -40,8 +41,10 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
     const { data: pending } = await admin.rpc("pending_notification_emails", { p_limit: 100 });
     const sent: string[] = [];
     const failed: string[] = [];
-    for (const n of (pending ?? []) as Pending[]) {
-      ((await sendNotificationEmail(n.email, n, origin)) ? sent : failed).push(n.id);
+    const rows = (pending ?? []) as Pending[];
+    const locales = await recipientLocales(admin, rows.map((n) => n.id));
+    for (const n of rows) {
+      ((await sendNotificationEmail(n.email, n, origin, locales.get(n.id) ?? "en")) ? sent : failed).push(n.id);
     }
     if (sent.length) await admin.rpc("mark_notification_emails", { p_ids: sent, p_status: "sent" });
     if (failed.length) await admin.rpc("mark_notification_emails", { p_ids: failed, p_status: "failed" });

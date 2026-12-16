@@ -1,8 +1,10 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
-export function NotificationBell({ unread, wide = false }: { unread: number; wide?: boolean }) {
-  const label = unread ? `Notifications, ${unread} unread` : "Notifications";
+export async function NotificationBell({ unread, wide = false }: { unread: number; wide?: boolean }) {
+  const t = await getT();
+  const label = unread ? t("Notifications, {n} unread", { n: unread }) : t("Notifications");
   const dot = unread ? (
     <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-white">{unread > 99 ? "99+" : unread}</span>
   ) : null;
@@ -11,7 +13,7 @@ export function NotificationBell({ unread, wide = false }: { unread: number; wid
     return (
       <Link href="/notifications" aria-label={label} className="mb-2 flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-2/60 hover:text-ink">
         <Bell size={17} aria-hidden />
-        <span className="flex-1">Notifications</span>
+        <span className="flex-1">{t("Notifications")}</span>
         {dot}
       </Link>
     );

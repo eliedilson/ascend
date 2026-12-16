@@ -1,6 +1,7 @@
 "use client";
 
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from "recharts";
+import { useT } from "@/lib/i18n/client";
 import type { PillarScores } from "@/lib/levels";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 
@@ -23,6 +24,7 @@ export function LifeRadar({
   /** Draw the pillar names in the muted text colour. */
   muted?: boolean;
 }) {
+  const t = useT();
   const highest = Math.max(...PILLARS.map((p) => scores[p]), gate ?? 0, 10);
   const max = Math.min(100, Math.ceil(highest / 5) * 5);
   const data = PILLARS.map((p) => ({ pillar: p, score: scores[p], gate: gate ?? 0 }));
@@ -37,7 +39,7 @@ export function LifeRadar({
     return (
       <g transform={`translate(${px + Math.sign(dx) * 4},${py + (dy < -8 ? -14 : dy > 8 ? 8 : -4)})`}>
         <text textAnchor={anchor} fill={muted ? "var(--text-muted)" : PILLAR_META[pillar].color} fontSize={12} fontWeight={600} dy={4}>
-          {PILLAR_META[pillar].short}
+          {t(PILLAR_META[pillar].short)}
         </text>
         <text textAnchor={anchor} fill={muted ? "var(--text-faint)" : "var(--text-muted)"} fontSize={11} dy={19} fontFamily="var(--font-mono)">
           {scores[pillar]}
@@ -70,15 +72,15 @@ export function LifeRadar({
         </ResponsiveContainer>
       </div>
       <figcaption className="sr-only">
-        Pillar scores out of 100: {PILLARS.map((p) => `${PILLAR_META[p].label} ${scores[p]}`).join(", ")}.
-        {gate ? ` The next level needs at least ${gate} in every pillar.` : ""}
+        {t("Pillar scores out of 100: {scores}.", { scores: PILLARS.map((p) => `${t(PILLAR_META[p].label)} ${scores[p]}`).join(", ") })}
+        {gate ? ` ${t("The next level needs at least {n} in every pillar.", { n: gate })}` : ""}
       </figcaption>
       {gate ? (
         <p className="mt-1 flex items-center justify-center gap-2 text-xs text-ink-faint">
           <svg width="22" height="4" aria-hidden>
             <line x1="0" y1="2" x2="22" y2="2" stroke="var(--text-faint)" strokeWidth="1.25" strokeDasharray="4 4" />
           </svg>
-          Next level needs {gate} in every pillar
+          {t("Next level needs {n} in every pillar", { n: gate })}
         </p>
       ) : null}
     </figure>

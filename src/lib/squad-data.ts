@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { getSession } from "./data";
+import type { T } from "./i18n/translate";
 import { isPillar, type Pillar } from "./pillars";
 
 export type MemberProfile = { id: string; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; level: number; xp: number; frame: number };
@@ -9,8 +10,9 @@ export type SquadMember = { user_id: string; role: "admin" | "member"; joined_at
 export type Squad = { id: string; name: string; description: string; invite_code: string; created_at: string };
 export type SquadContext = { squad: Squad; role: "admin" | "member"; members: SquadMember[]; profiles: Record<string, MemberProfile>; blocked: string[] };
 
-export function memberName(profile: MemberProfile | null | undefined): string {
-  return profile ? profile.display_name || profile.username : "Former member";
+/** Pass `t` to get the placeholder for someone who left in the person's language. */
+export function memberName(profile: MemberProfile | null | undefined, t?: T): string {
+  return profile ? profile.display_name || profile.username : t ? t("Former member") : "Former member";
 }
 
 /** The signed-in person's squad with its members, or null when they are not in one. */

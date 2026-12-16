@@ -2,6 +2,7 @@ import "server-only";
 
 import { getSession, getUserChallenges } from "@/lib/data";
 import { addDays, todayIso } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
 import { PILLAR_META, PILLARS, type Pillar } from "@/lib/pillars";
 import { getRhythm } from "@/lib/rhythm";
 
@@ -14,7 +15,17 @@ export type Insight = {
   action?: { label: string; href: string };
 };
 
-const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+// Whole sentences per weekday, so each can be translated naturally. Sunday first, as getUTCDay() counts.
+const STRONGEST_DAY = [
+  "Sundays are your strongest day",
+  "Mondays are your strongest day",
+  "Tuesdays are your strongest day",
+  "Wednesdays are your strongest day",
+  "Thursdays are your strongest day",
+  "Fridays are your strongest day",
+  "Saturdays are your strongest day",
+];
+const ON_WEEKDAY = ["on Sundays", "on Mondays", "on Tuesdays", "on Wednesdays", "on Thursdays", "on Fridays", "on Saturdays"];
 const WINDOW_DAYS = 56;
 
 type Log = { user_challenge_id: string; logged_on: string };
@@ -26,6 +37,7 @@ type Log = { user_challenge_id: string; logged_on: string };
  */
 export async function getInsights(): Promise<{ insights: Insight[]; sessions: number }> {
   const { supabase, user } = await getSession();
+  const t = await getT();
   const today = todayIso();
   const since = addDays(today, -(WINDOW_DAYS - 1));
   const [challenges, logsResult, verified, rhythm] = await Promise.all([
@@ -46,9 +58,13 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
     if (perDay[top] / logs.length >= 0.3) {
       insights.push({
         key: "best_day",
-        title: `${WEEKDAYS[top]} are your strongest day`,
-        detail: `${perDay[top]} of your ${logs.length} logged sessions landed on ${WEEKDAYS[top]}. If something keeps slipping, that is a good day to give it a slot.`,
-        basis: `Sessions you logged in the last ${WINDOW_DAYS / 7} weeks, counted by weekday.`,
+        title: t(STRONGEST_DAY[top]),
+        detail: t("{count} of your {total} logged sessions landed {weekday}. If something keeps slipping, that is a good day to give it a slot.", {
+          count: perDay[top],
+          total: logs.length,
+          weekday: t(ON_WEEKDAY[top]),
+        }),
+        basis: t("Sessions you logged in the last {n} weeks, counted by weekday.", { n: WINDOW_DAYS / 7 }),
       });
     }
   }
@@ -67,10 +83,12 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
       if (!running || (lastByPillar.get(p) ?? "") > cutoff) continue;
       insights.push({
         key: "quiet_pillar",
-        title: `${PILLAR_META[p].label} has gone quiet`,
-        detail: `Nothing has been logged on “${running.challenge.title}” for three weeks. If life is full right now, pausing it is a fair choice. If not, one small session restarts it.`,
-        basis: `Your running ${PILLAR_META[p].label} challenges and the dates of their logs.`,
-        action: { label: "Open the challenge", href: `/challenges/${running.id}` },
+        title: t("{pillar} has gone quiet", { pillar: t(PILLAR_META[p].label) }),
+        detail: t("Nothing has been logged on “{title}” for three weeks. If life is full right now, pausing it is a fair choice. If not, one small session restarts it.", {
+          title: running.challenge.title,
+        }),
+        basis: t("Your running {pillar} challenges and the dates of their logs.", { pillar: t(PILLAR_META[p].label) }),
+        action: { label: t("Open the challenge"), href: `/challenges/${running.id}` },
       });
       break;
     }
@@ -85,15 +103,17 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
     const shortRate = done(short) / short.length;
     const longRate = done(long) / long.length;
     if (Math.abs(shortRate - longRate) >= 0.25) {
-      const better = shortRate > longRate ? "two weeks or less" : "more than two weeks";
       insights.push({
         key: "finish_length",
-        title: `You finish challenges of ${better} more often`,
-        detail: `You completed ${done(short)} of ${short.length} challenges of two weeks or less, and ${done(long)} of ${long.length} longer ones. ${
-          shortRate > longRate ? "Breaking a long goal into two-week stages may suit you." : "Longer runs seem to give you room to settle in."
-        }`,
-        basis: "Every challenge you have completed or closed, grouped by its length.",
-        action: { label: "Create a challenge", href: "/challenges/new" },
+        title: shortRate > longRate ? t("You finish challenges of two weeks or less more often") : t("You finish challenges of more than two weeks more often"),
+        detail: `${t("You completed {shortDone} of {shortAll} challenges of two weeks or less, and {longDone} of {longAll} longer ones.", {
+          shortDone: done(short),
+          shortAll: short.length,
+          longDone: done(long),
+          longAll: long.length,
+        })} ${shortRate > longRate ? t("Breaking a long goal into two-week stages may suit you.") : t("Longer runs seem to give you room to settle in.")}`,
+        basis: t("Every challenge you have completed or closed, grouped by its length."),
+        action: { label: t("Create a challenge"), href: "/challenges/new" },
       });
     }
   }
@@ -106,12 +126,15 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
   if (recent + before >= 6 && recent !== before) {
     insights.push({
       key: "momentum",
-      title: recent > before ? "You are doing more than a fortnight ago" : "A lighter fortnight than the one before",
+      title: recent > before ? t("You are doing more than a fortnight ago") : t("A lighter fortnight than the one before"),
       detail:
         recent > before
-          ? `${recent} sessions in the last two weeks, up from ${before} in the two before.`
-          : `${recent} sessions in the last two weeks, after ${before} in the two before. Rest is part of training; if it was not planned, one session is enough to pick the thread back up.`,
-      basis: "Sessions you logged in the last four weeks.",
+          ? t("{recent} sessions in the last two weeks, up from {before} in the two before.", { recent, before })
+          : t("{recent} sessions in the last two weeks, after {before} in the two before. Rest is part of training; if it was not planned, one session is enough to pick the thread back up.", {
+              recent,
+              before,
+            }),
+      basis: t("Sessions you logged in the last four weeks."),
     });
   }
 
@@ -121,11 +144,11 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
     const strong = levels.filter((l) => l !== "self").length;
     insights.push({
       key: "proof",
-      title: strong * 2 >= levels.length ? "Most of your wins carry proof" : "Most of your wins are self-verified",
-      detail: `${strong} of your ${levels.length} verified challenges had proof or peer review. ${
-        strong * 2 >= levels.length ? "That is what earns full XP and two skill points each." : "Adding proof earns full XP and two skill points instead of one."
+      title: strong * 2 >= levels.length ? t("Most of your wins carry proof") : t("Most of your wins are self-verified"),
+      detail: `${t("{strong} of your {total} verified challenges had proof or peer review.", { strong, total: levels.length })} ${
+        strong * 2 >= levels.length ? t("That is what earns full XP and two skill points each.") : t("Adding proof earns full XP and two skill points instead of one.")
       }`,
-      basis: "How each of your verified challenges was verified.",
+      basis: t("How each of your verified challenges was verified."),
     });
   }
 

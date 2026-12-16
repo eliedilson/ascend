@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
+import { getT } from "@/lib/i18n/server";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getT();
   return {
     id: "/",
-    name: "ASCEND — The Human Potential Platform",
+    name: t("ASCEND — The Human Potential Platform"),
     short_name: "ASCEND",
-    description: "Turn your dreams into challenges, prove them, and level up with your friends.",
+    description: t("Turn your dreams into challenges, prove them, and level up with your friends."),
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
@@ -19,9 +21,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Challenges", url: "/challenges", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Squad", url: "/squad", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "ASCEND AI", url: "/coach", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: t("Challenges"), url: "/challenges", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: t("Squad"), url: "/squad", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: t("ASCEND AI"), url: "/coach", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

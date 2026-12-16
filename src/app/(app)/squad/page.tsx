@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
 import { SquadAchievements } from "@/components/squad-achievements";
 import { getSquadAchievements } from "@/lib/season-data";
 import { getDuels, getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
@@ -19,7 +20,10 @@ import { Missions } from "./missions";
 import { NoSquad } from "./no-squad";
 import { Partner } from "./partner";
 
-export const metadata: Metadata = { title: "Squad" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Squad") };
+}
 
 const TABS = [
   { id: "feed", label: "Feed" },
@@ -33,36 +37,36 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default async function SquadPage({ searchParams }: { searchParams: Promise<{ tab?: string; period?: string }> }) {
-  const [{ user }, ctx, params] = await Promise.all([getSession(), getSquad(), searchParams]);
+  const [{ user }, ctx, params, t] = await Promise.all([getSession(), getSquad(), searchParams, getT()]);
 
   if (!ctx) {
     return (
       <div className="rise-in">
-        <PageHeader eyebrow="Community" title="Squad" description="A private group of friends who hold each other accountable. You’re not in one yet." />
+        <PageHeader eyebrow={t("Community")} title={t("Squad")} description={t("A private group of friends who hold each other accountable. You’re not in one yet.")} />
         <NoSquad />
       </div>
     );
   }
 
-  const tab: Tab = TABS.some((t) => t.id === params.tab) ? (params.tab as Tab) : "feed";
+  const tab: Tab = TABS.some((x) => x.id === params.tab) ? (params.tab as Tab) : "feed";
   const isAdmin = ctx.role === "admin";
 
   return (
     <div className="rise-in">
-      <PageHeader eyebrow="Squad" title={ctx.squad.name} description={ctx.squad.description || `${ctx.members.length} member${ctx.members.length === 1 ? "" : "s"}`} />
+      <PageHeader eyebrow={t("Squad")} title={ctx.squad.name} description={ctx.squad.description || t.n(ctx.members.length, "{n} member", "{n} members")} />
 
-      <nav aria-label="Squad sections" className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((t) => (
+      <nav aria-label={t("Squad sections")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((item) => (
           <Link
-            key={t.id}
-            href={t.id === "feed" ? "/squad" : `/squad?tab=${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
+            key={item.id}
+            href={item.id === "feed" ? "/squad" : `/squad?tab=${item.id}`}
+            aria-current={tab === item.id ? "page" : undefined}
             className={cn(
               "-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
-              tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
             )}
           >
-            {t.label}
+            {t(item.label)}
           </Link>
         ))}
       </nav>
@@ -123,13 +127,13 @@ const PERIODS = [
 ] as const;
 
 async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string; period: "week" | "month" | "all" }) {
-  const rows = await getLeaderboard();
+  const [rows, t] = await Promise.all([getLeaderboard(), getT()]);
   const xp = (r: (typeof rows)[number]) => (period === "week" ? r.xp_week : period === "month" ? r.xp_month : r.xp_total);
   const ranked = [...rows].sort((a, b) => xp(b) - xp(a) || b.streak_weeks - a.streak_weeks);
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-4 flex gap-2" role="group" aria-label="Period">
+      <div className="mb-4 flex gap-2" role="group" aria-label={t("Period")}>
         {PERIODS.map((p) => (
           <Link
             key={p.id}
@@ -137,7 +141,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
             aria-current={period === p.id ? "true" : undefined}
             className={cn("inline-flex h-9 items-center rounded-full border px-3.5 text-sm", period === p.id ? "border-line-strong bg-surface-3 text-ink" : "border-line text-ink-muted hover:text-ink")}
           >
-            {p.label}
+            {t(p.label)}
           </Link>
         ))}
       </div>
@@ -148,25 +152,25 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
             return (
               <li key={r.user_id} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 sm:px-5", r.user_id === me && "bg-primary-soft/40")}>
                 <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-faint">{i + 1}</span>
-                <Avatar url={profile?.avatar_url ?? null} name={memberName(profile)} size={36} frame={profile?.frame} />
+                <Avatar url={profile?.avatar_url ?? null} name={memberName(profile, t)} size={36} frame={profile?.frame} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">
-                    {memberName(profile)}
-                    {r.user_id === me ? <span className="font-normal text-ink-faint"> (you)</span> : null}
+                    {memberName(profile, t)}
+                    {r.user_id === me ? <span className="font-normal text-ink-faint"> {t("(you)")}</span> : null}
                   </p>
                   <p className="text-xs text-ink-faint">
-                    Level {r.level} · {r.streak_weeks}-week streak{period === "month" ? ` · ${r.verified_month} verified` : ""}
+                    {t("Level {n}", { n: r.level })} · {t("{n}-week streak", { n: r.streak_weeks })}{period === "month" ? ` · ${t("{n} verified", { n: r.verified_month })}` : ""}
                   </p>
                 </div>
                 <span className="shrink-0 font-mono text-sm tabular-nums text-ink">
-                  {xp(r).toLocaleString("en-US")} <span className="text-ink-faint">XP</span>
+                  {t.num(xp(r))} <span className="text-ink-faint">XP</span>
                 </span>
               </li>
             );
           })}
         </ol>
       </Card>
-      <p className="mt-3 text-xs text-ink-faint">Ranked by XP earned from verified challenges — effort and follow-through, never money.</p>
+      <p className="mt-3 text-xs text-ink-faint">{t("Ranked by XP earned from verified challenges — effort and follow-through, never money.")}</p>
     </div>
   );
 }

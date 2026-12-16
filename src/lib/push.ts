@@ -1,6 +1,9 @@
 import "server-only";
 
 import webpush from "web-push";
+import { translateNotification } from "@/lib/i18n/notifications";
+import { recipientLocales } from "@/lib/i18n/recipients";
+import { tFor } from "@/lib/i18n/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Push needs the two VAPID keys and the service-role key (to read device subscriptions). */
@@ -45,6 +48,7 @@ export async function dispatchPushes(limit = 50): Promise<{ sent: number; gone: 
 
     const subject = process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL || "https://ascend.app";
     const vapid = { subject: /^(mailto:|https:)/.test(subject) ? subject : "https://ascend.app", publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! };
+    const locales = await recipientLocales(admin, [...new Set(rows.map((r) => r.id))]);
     const ok: string[] = [];
     const gone: string[] = [];
     let failed = 0;
@@ -52,9 +56,10 @@ export async function dispatchPushes(limit = 50): Promise<{ sent: number; gone: 
       rows.map(async (r) => {
         if (!allowedPushEndpoint(r.endpoint)) return void gone.push(r.endpoint);
         try {
+          const said = translateNotification(tFor(locales.get(r.id) ?? "en"), r.title, r.body);
           await webpush.sendNotification(
             { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
-            JSON.stringify({ title: r.title, body: r.body, link: r.link ?? "/notifications", tag: r.id }),
+            JSON.stringify({ title: said.title, body: said.body ?? "", link: r.link ?? "/notifications", tag: r.id }),
             { vapidDetails: vapid, TTL: 60 * 60 * 12, urgency: "normal", timeout: 8000 },
           );
           ok.push(r.endpoint);

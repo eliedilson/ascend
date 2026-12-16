@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; notice?: string; email?: string };
@@ -35,11 +36,12 @@ function friendly(message: string): string {
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = credentials.safeParse({ email: formData.get("email"), password: formData.get("password") });
   const email = String(formData.get("email") ?? "");
-  if (!parsed.success) return { error: parsed.error.issues[0].message, email };
+  const t = await getT();
+  if (!parsed.success) return { error: t(parsed.error.issues[0].message), email };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: friendly(error.message), email };
+  if (error) return { error: t(friendly(error.message)), email };
 
   redirect(safeNext(formData.get("next")));
 }
@@ -47,19 +49,20 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = credentials.safeParse({ email: formData.get("email"), password: formData.get("password") });
   const email = String(formData.get("email") ?? "");
-  if (!parsed.success) return { error: parsed.error.issues[0].message, email };
+  const t = await getT();
+  if (!parsed.success) return { error: t(parsed.error.issues[0].message), email };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
     options: { emailRedirectTo: `${await siteOrigin()}/auth/callback?next=/onboarding` },
   });
-  if (error) return { error: friendly(error.message), email };
+  if (error) return { error: t(friendly(error.message)), email };
 
   // With email confirmation on, Supabase returns no session (and, for an address that is
   // already registered, an obfuscated user) — in both cases the next step is the inbox.
   if (!data.session) {
-    return { notice: "Check your inbox — we sent a link to confirm your email.", email };
+    return { notice: t("Check your inbox — we sent a link to confirm your email."), email };
   }
   redirect("/onboarding");
 }
