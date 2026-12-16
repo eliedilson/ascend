@@ -107,7 +107,7 @@ function focusAdvice(s: Snapshot, t: T): string {
           ),
     );
   }
-  if (s.streakWeeks > 0 && !s.verifiedThisWeek) lines.push(t("Your {weeks}-week streak needs one verified challenge before Sunday night to keep its XP bonus.", { weeks: s.streakWeeks }));
+  if (s.streakWeeks > 0 && !s.verifiedThisWeek) lines.push(t("One verified challenge before Sunday night keeps your {weeks}-week streak going. A missed week only lowers the XP bonus by one step.", { weeks: s.streakWeeks }));
   const focus = s.blockingPillars.length ? s.blockingPillars.reduce((low, p) => (s.scores[p] < s.scores[low] ? p : low), s.blockingPillars[0]) : s.weakest;
   const covered = s.active.some((c) => c.pillars.includes(focus));
   if (s.blockingPillars.length && s.next) {
@@ -377,7 +377,7 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
   if (failedPillars.size) patterns.push(t("Missed challenges were in {pillars}. Consider a smaller version there.", { pillars: [...failedPillars].map(label).join(", ") }));
   if (stats.completed.length && stats.completed.every((c) => c.level === "self")) patterns.push(t("Everything verified was self-verified, which earns half XP. A challenge with proof or peer verification is worth more."));
   if (stats.active_days >= Math.ceil(stats.days * 0.7)) patterns.push(t("You showed up on {active} of {days} days. Consistency is your strength right now.", activity));
-  if (stats.streak_weeks >= 2) patterns.push(t("Your streak stands at {weeks} weeks, adding {pct}% XP to each verified challenge.", { weeks: stats.streak_weeks, pct: Math.min(50, stats.streak_weeks * 10) }));
+  if (stats.streak_weeks >= 2) patterns.push(t("Your streak stands at {weeks} weeks, which adds to the XP of each verified challenge.", { weeks: stats.streak_weeks }));
 
   const next = priorities(stats, s, t);
   if (weekly) return weeklyNarrativeSchema.parse({ summary, patterns: patterns.slice(0, 3), priorities: next.slice(0, 3) });

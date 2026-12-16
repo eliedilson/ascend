@@ -148,7 +148,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             <CardHeader title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
             <p className="text-sm text-ink-muted">
               {t("{xp} base XP", { xp: t.num(verification.base_xp) })}
-              {verification.streak_bonus_pct > 0 ? ` + ${t("{pct}% streak bonus ({weeks} weeks)", { pct: verification.streak_bonus_pct, weeks: verification.streak_weeks })}` : ""}
+              {verification.streak_bonus_pct > 0 ? ` + ${verification.streak_weeks > 0 ? t("{pct}% streak bonus ({weeks} weeks)", { pct: verification.streak_bonus_pct, weeks: verification.streak_weeks }) : t("{pct}% streak bonus", { pct: verification.streak_bonus_pct })}` : ""}
               {verification.peer_bonus_pct > 0 ? ` + ${t("{pct}% peer bonus", { pct: verification.peer_bonus_pct })}` : ""} ·{" "}
               {t.n(verification.pillar_points, "+{n} pillar point", "+{n} pillar points", { n: String(verification.pillar_points) })} ·{" "}
               {verification.level === "self"

@@ -5,6 +5,7 @@ const notifications: Messages = {
   "Badge earned: {name}": "Emblema conquistado: {name}",
   "Level {n} reached: {name}": "Nível {n} alcançado: {name}",
   "Your {n}-week streak is at risk": "A tua sequência de {n} semanas está em risco",
+  "Your {n}-week streak: one verified challenge keeps it going": "A tua sequência de {n} semanas: um desafio verificado mantém-na viva",
   "{name} asks you to verify a challenge": "{name} pede-te para verificares um desafio",
   "{name} posted in your squad": "{name} publicou na tua equipa",
   "{name} commented on your post": "{name} comentou a tua publicação",
@@ -44,6 +45,8 @@ const notifications: Messages = {
   "You can see each other’s daily check-ins.": "Podem ver os check-ins diários um do outro.",
   "Log your progress and add your proof before the deadline.": "Regista o teu progresso e junta a tua prova antes do prazo.",
   "Verify one challenge before Sunday night to keep your XP bonus.": "Verifica um desafio até domingo à noite para manteres o teu bónus de XP.",
+  "Verify one challenge before Sunday night. A missed week lowers your XP bonus by one step; it never resets.":
+    "Verifica um desafio até domingo à noite. Uma semana falhada baixa o teu bónus de XP um degrau; nunca volta a zero.",
   "A short message from you can make the difference.": "Uma mensagem curta tua pode fazer a diferença.",
   "Your weekly report is ready": "O teu relatório semanal está pronto",
   "See what you completed last week and your three priorities for this one.": "Vê o que concluíste na semana passada e as tuas três prioridades para esta.",

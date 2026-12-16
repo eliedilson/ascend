@@ -627,6 +627,10 @@ const work: Messages = {
   "{n} years": "{n} anos",
   "{pct}% for a {weeks}-week streak": "{pct}% por uma sequência de {weeks} semanas",
   "{pct}% peer bonus": "{pct}% de bónus de colegas",
+  "{pct}% streak bonus": "{pct}% de bónus de sequência",
+  "One verified challenge before Sunday night keeps your {weeks}-week streak going. A missed week only lowers the XP bonus by one step.":
+    "Um desafio verificado antes de domingo à noite mantém viva a tua sequência de {weeks} semanas. Uma semana falhada só baixa o bónus de XP um degrau.",
+  "Your streak stands at {weeks} weeks, which adds to the XP of each verified challenge.": "A tua sequência vai em {weeks} semanas, o que acrescenta XP a cada desafio verificado.",
   "{pct}% streak bonus ({weeks} weeks)": "{pct}% de bónus de sequência ({weeks} semanas)",
   "{percent}% milestone": "Marco dos {percent}%",
   "{percent}% milestone: ": "Marco dos {percent}%: ",

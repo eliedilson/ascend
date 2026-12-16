@@ -17,7 +17,7 @@ import { levelState, weakestPillar } from "@/lib/levels";
 import { getFeed, getSquad, memberName } from "@/lib/squad-data";
 import { getRhythm } from "@/lib/rhythm";
 import { getToday } from "@/lib/today";
-import { weeklyStreak } from "@/lib/streak";
+import { streakBonusPct, weeklyStreak } from "@/lib/streak";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -43,6 +43,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const active = challenges.filter((c) => c.status === "active");
   const completed = challenges.filter((c) => c.status === "completed" && c.completed_at);
   const streak = weeklyStreak(completed.map((c) => c.completed_at as string), new Date(), rhythm.held);
+  const streakBonus = streakBonusPct(completed.map((c) => c.completed_at as string), new Date(), rhythm.held);
   const deadlines = rhythm.onBreak ? [] : active.filter((c) => c.deadline && !rhythm.paused[c.id]).slice(0, 4);
   const drafts = challenges.filter((c) => c.status === "draft").length;
 
@@ -137,7 +138,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <CardHeader title={t("Streak")} />
             <div className="flex items-center gap-3">
               <Flame size={22} className={streak > 0 ? "text-ink-muted" : "text-ink-faint"} aria-hidden />
-              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink" data-streak>
+              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink" data-streak data-streak-bonus={streakBonus}>
                 {streak}
                 <span className="ml-2 text-sm font-normal text-ink-muted">{t.n(streak, "week", "weeks")}</span>
               </p>
@@ -145,9 +146,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <p className="mt-2 text-sm text-ink-muted">
               {rhythm.onBreak && streak > 0
                 ? t("Held while you are on a break.")
-                : streak > 0
-                ? t("+{n}% XP bonus on your next verified challenge.", { n: Math.min(50, streak * 10) })
-                : t("Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%.")}
+                : streakBonus > 0 && streak > 0
+                ? t("+{n}% XP bonus on your next verified challenge.", { n: streakBonus })
+                : streakBonus > 0
+                ? t("A missed week only took one step off your bonus: +{n}% XP on your next verified challenge.", { n: streakBonus })
+                : t("Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%, and a missed week only takes one step back.")}
             </p>
           </Card>
 

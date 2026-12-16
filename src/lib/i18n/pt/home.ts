@@ -159,6 +159,10 @@ const home: Messages = {
   weeks: "semanas",
   "Held while you are on a break.": "Guardada enquanto estás em descanso.",
   "+{n}% XP bonus on your next verified challenge.": "Bónus de +{n}% de XP no teu próximo desafio verificado.",
+  "A missed week only took one step off your bonus: +{n}% XP on your next verified challenge.":
+    "Uma semana falhada só tirou um degrau ao teu bónus: +{n}% de XP no teu próximo desafio verificado.",
+  "Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%, and a missed week only takes one step back.":
+    "Verifica um desafio numa semana para começar uma sequência. Cada semana acrescenta +10% de XP, até +50%, e uma semana falhada só recua um degrau.",
   "Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%.":
     "Verifica um desafio numa semana para começar uma sequência. Cada semana acrescenta +10% de XP, até +50%.",
   Calendar: "Calendário",

@@ -137,6 +137,30 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await open();
   check('Mission Control shows the same held streak', (await text('[data-streak]')).replace(/\s+/g, '') === '1week', await text('[data-streak]'));
 
+  // ───────────── kinder streaks: a missed week lowers the bonus one step, it does not reset it
+  psql(`delete from breaks where user_id='${U}'`);
+  await open();
+  check('Mission Control says a missed week only takes one step back', /a missed week only takes one step back/.test(await page.locator('main').innerText()));
+  const bonus = (at = 'now()') => psql(`select streak_bonus_pct('${U}', ${at})`);
+  check('one verified week two weeks ago, then a missed week: the single step is gone', bonus() === '0' && bonus(`now() - interval '14 days'`) === '10' && bonus(`now() - interval '7 days'`) === '10');
+  // six more verified weeks before it: weeks -8 to -2 verified, week -1 missed, nothing yet this week
+  psql(`set session_replication_role = replica; insert into verifications (user_challenge_id, user_id, level, base_xp, streak_weeks, streak_bonus_pct, xp_awarded, pillar_points, verified_at) select gen_random_uuid(), user_id, level, base_xp, 0, 0, xp_awarded, pillar_points, verified_at - (n || ' weeks')::interval from verifications, generate_series(1, 6) n where user_challenge_id='${done}';`);
+  check('the streak itself still counts weeks in a row', psql(`select weekly_streak('${U}')`) === '0' && psql(`select weekly_streak('${U}', now() - interval '14 days')`) === '7');
+  check('after seven verified weeks, one missed week leaves +40%, not zero', bonus() === '40', bonus());
+  check('never missing a week gives the same bonus as before', bonus(`now() - interval '14 days'`) === '50' && bonus(`now() - interval '42 days'`) === '30');
+  check('each further missed week takes one more step, down to zero', bonus(`now() + interval '14 days'`) === '20' && bonus(`now() + interval '70 days'`) === '0');
+  psql(`insert into breaks (user_id, kind, started_on, until_on, ended_on, days_moved) values ('${U}', 'break', '${day(-9)}', '${day(-5)}', '${day(-5)}', 0)`);
+  check('a planned break over the missed week keeps the full bonus', bonus() === '50', bonus());
+  psql(`delete from breaks where user_id='${U}'`);
+  const again = await challenge('One easy walk', { target: 1, unit: 'walks' });
+  psql(`insert into progress_logs (user_challenge_id, user_id, amount, logged_on) values ('${again}', '${U}', 1, '${day(0)}')`);
+  r = await rpc(tok, 'complete_challenge', { p_user_challenge_id: again });
+  check('the next verified challenge really earns the stepped-down bonus', r.status < 300 && psql(`select streak_bonus_pct || '|' || streak_weeks from verifications where user_challenge_id='${again}'`) === '40|0', r.text.slice(0, 200));
+  check('and that week raises the bonus back to +50%', bonus() === '50');
+  r = await rpc(tok, 'streak_bonus_pct', { p_user_id: U }); check('the bonus function is not callable from the browser', r.status >= 400);
+  psql(`delete from verifications where user_id='${U}' and user_challenge_id not in ('${done}', '${again}'); update verifications set verified_at = now() - interval '14 days' where user_challenge_id='${again}'; update user_challenges set completed_at = now() - interval '14 days' where id='${again}';`);
+  psql(`insert into breaks (user_id, kind, started_on, until_on, ended_on, days_moved) values ('${U}', 'break', '${day(-9)}', '${day(-5)}', '${day(-5)}', 4)`);
+
   // ───────────── coming back after time away
   psql(`delete from breaks where user_id='${U}'; update progress_logs set logged_on = logged_on - 12 where user_id='${U}'; update user_challenges set created_at = created_at - interval '12 days' where user_id='${U}'; update verifications set verified_at = verified_at - interval '12 days' where user_id='${U}';`);
   shift(`update user_challenges set start_date = '${day(-20)}', deadline = '${day(-3)}' where id='${read}'; update user_challenges set deadline = '${day(4)}' where id='${walk}'`);

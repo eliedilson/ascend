@@ -27,3 +27,24 @@ export function weeklyStreak(completedAt: string[], now: Date = new Date(), held
   }
   return streak;
 }
+
+/**
+ * The XP bonus the next verified challenge earns, in percent. A verified week raises it
+ * one step (+10%, up to +50%), a week held by a planned break leaves it alone, and any
+ * other week lowers it one step: a missed week never resets it. This mirrors
+ * `streak_bonus_pct` in the database, which is the one that decides the XP.
+ */
+export function streakBonusPct(completedAt: string[], now: Date = new Date(), held: { from: string; to: string }[] = []): number {
+  if (!completedAt.length) return 0;
+  const weeks = new Set(completedAt.map((iso) => weekStart(new Date(iso))));
+  const ranges = held.map((h) => [Date.parse(`${h.from}T00:00:00Z`), Date.parse(`${h.to}T00:00:00Z`)] as const);
+  const isHeld = (week: number) => ranges.some(([from, to]) => from <= week + 6 * 86_400_000 && to >= week);
+  let last = weekStart(now);
+  if (!weeks.has(last)) last -= WEEK_MS;
+  let steps = 0;
+  for (let cursor = Math.max(Math.min(...weeks), last - 520 * WEEK_MS); cursor <= last; cursor += WEEK_MS) {
+    if (weeks.has(cursor)) steps = Math.min(5, steps + 1);
+    else if (!isHeld(cursor)) steps = Math.max(0, steps - 1);
+  }
+  return steps * 10;
+}

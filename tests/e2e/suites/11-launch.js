@@ -60,7 +60,7 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   // ── admin: the launch page
   await page.goto(B + '/admin/launch'); await page.waitForSelector('[data-verdict]');
   t = await page.locator('main').innerText();
-  check('all sixteen database files are reported as run', /All 20 database files have been run/.test(t));
+  check('all sixteen database files are reported as run', /All 21 database files have been run/.test(t));
   check('content, storage, table protection, request check and admin count are reported', /10 levels/.test(t) && /File storage is ready/.test(t) && /Every table is protected/.test(t) && /Suspended accounts are locked out of every request/.test(t) && /1 admin account/.test(t));
   check('a schedule that never ran is flagged, not hidden', /The schedule has not run yet/.test(t));
   check('the local site address is called out as not launch-ready', /developer machine|does not use https/.test(t), t.match(/site address[^\n]*/i));

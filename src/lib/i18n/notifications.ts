@@ -35,6 +35,8 @@ function title(t: T, text: string): string {
   if (m) return t("Level {n} reached: {name}", { n: m[1], name: t(m[2]) });
   m = /^Your (\d+)-week streak is at risk$/.exec(text);
   if (m) return t("Your {n}-week streak is at risk", { n: m[1] });
+  m = /^Your (\d+)-week streak: one verified challenge keeps it going$/.exec(text);
+  if (m) return t("Your {n}-week streak: one verified challenge keeps it going", { n: m[1] });
   for (const tail of AFTER_NAME) if (text.endsWith(tail) && text.length > tail.length) return t(`{name}${tail}`, { name: text.slice(0, -tail.length) });
   for (const head of BEFORE_TITLE) if (text.startsWith(head) && text.length > head.length) return t(`${head}{title}`, { title: text.slice(head.length) });
   return t(text);
@@ -63,6 +65,7 @@ export const NOTIFICATION_SENTENCES: string[] = [
   "Badge earned: {name}",
   "Level {n} reached: {name}",
   "Your {n}-week streak is at risk",
+  "Your {n}-week streak: one verified challenge keeps it going",
   ...AFTER_NAME.map((tail) => `{name}${tail}`),
   ...BEFORE_TITLE.map((head) => `${head}{title}`),
   ...REPORTED_THINGS.map((thing) => `A ${thing} was reported. Review it under Members.`),
@@ -77,6 +80,7 @@ export const NOTIFICATION_SENTENCES: string[] = [
   "You can see each other’s daily check-ins.",
   "Log your progress and add your proof before the deadline.",
   "Verify one challenge before Sunday night to keep your XP bonus.",
+  "Verify one challenge before Sunday night. A missed week lowers your XP bonus by one step; it never resets.",
   "A short message from you can make the difference.",
   "Your weekly report is ready",
   "See what you completed last week and your three priorities for this one.",

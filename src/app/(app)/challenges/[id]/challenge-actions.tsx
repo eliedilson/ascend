@@ -220,7 +220,7 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
       <ul className="mt-3 space-y-1 text-sm text-ink-muted">
         <li>
           {t("{xp} base XP", { xp: t.num(result.base_xp) })}
-          {result.streak_bonus_pct > 0 ? ` + ${t("{pct}% for a {weeks}-week streak", { pct: result.streak_bonus_pct, weeks: result.streak_weeks })}` : ""}
+          {result.streak_bonus_pct > 0 ? ` + ${result.streak_weeks > 0 ? t("{pct}% for a {weeks}-week streak", { pct: result.streak_bonus_pct, weeks: result.streak_weeks }) : t("{pct}% streak bonus", { pct: result.streak_bonus_pct })}` : ""}
         </li>
         <li>
           {t.n(result.pillar_points, "+{n} point in {pillars}", "+{n} points in {pillars}", { n: String(result.pillar_points), pillars: pillars.map((p) => t(PILLAR_META[p].label)).join(", ") })}
