@@ -21,12 +21,17 @@
   --success: #3ddc97;
   --warning: #f5b544;
 
-  --pillar-wealth: #f2b84b;
-  --pillar-body: #ff7a66;
-  --pillar-mind: #a48bff;
-  --pillar-spirit: #4fd1e8;
-  --pillar-heart: #ff7eb6;
-  --pillar-freedom: #4ade80;
+  /*
+   * The six pillars share the muted text colour, so the app has one accent (blue).
+   * To bring back a colour per pillar, restore: wealth #f2b84b, body #ff7a66,
+   * mind #a48bff, spirit #4fd1e8, heart #ff7eb6, freedom #4ade80.
+   */
+  --pillar-wealth: var(--text-muted);
+  --pillar-body: var(--text-muted);
+  --pillar-mind: var(--text-muted);
+  --pillar-spirit: var(--text-muted);
+  --pillar-heart: var(--text-muted);
+  --pillar-freedom: var(--text-muted);
 }
 
 @theme inline {
