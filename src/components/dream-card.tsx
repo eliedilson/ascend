@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/dates";
 import type { Dream } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 
-export function DreamProgress({ value, label }: { value: number; label: string }) {
+export function DreamProgress({ value, label, muted = false }: { value: number; label: string; muted?: boolean }) {
   return (
     <div
       role="progressbar"
@@ -15,7 +15,7 @@ export function DreamProgress({ value, label }: { value: number; label: string }
       aria-valuenow={value}
       className="h-2 w-full overflow-hidden rounded-full bg-surface-3"
     >
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${value}%`, background: "var(--pillar-freedom)" }} />
+      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${value}%`, background: muted ? "var(--text-muted)" : "var(--pillar-freedom)" }} />
     </div>
   );
 }

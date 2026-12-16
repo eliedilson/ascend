@@ -66,7 +66,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <LevelCard state={state} xp={profile.xp} scores={scores} />
+          <LevelCard state={state} xp={profile.xp} scores={scores} muted />
 
           {overdue.length ? (
             <Notice tone="info">
@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {active.length ? (
               <div className="space-y-3">
                 {active.slice(0, 4).map((row) => (
-                  <ChallengeItem key={row.id} row={row} />
+                  <ChallengeItem key={row.id} row={row} muted />
                 ))}
               </div>
             ) : (
@@ -129,14 +129,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader eyebrow="Balance" title="Life Radar" />
-            <LifeRadar scores={scores} gate={state.next && state.next.min_pillar_score > 0 ? state.next.min_pillar_score : nextGate(levels, profile.level)} />
+            <LifeRadar muted scores={scores} gate={state.next && state.next.min_pillar_score > 0 ? state.next.min_pillar_score : nextGate(levels, profile.level)} />
           </Card>
 
           <Card>
             <CardHeader eyebrow="Focus" title="Your next best move" />
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2">
-                <PillarIcon pillar={focus} size={17} />
+                <PillarIcon pillar={focus} size={17} muted />
               </span>
               <p className="text-sm leading-relaxed text-ink-muted">
                 <span className="font-medium text-ink">{PILLAR_META[focus].label}</span> is your lowest pillar at{" "}
@@ -162,7 +162,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Card>
             <CardHeader eyebrow="Consistency" title="Streak" />
             <div className="flex items-center gap-3">
-              <Flame size={22} className={streak > 0 ? "text-warning" : "text-ink-faint"} aria-hidden />
+              <Flame size={22} className={streak > 0 ? "text-ink-muted" : "text-ink-faint"} aria-hidden />
               <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink">
                 {streak}
                 <span className="ml-2 text-sm font-normal text-ink-muted">week{streak === 1 ? "" : "s"}</span>
@@ -210,7 +210,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                         <span className="truncate text-sm font-medium text-ink group-hover:underline">{d.title}</span>
                         <span className="shrink-0 text-sm tabular-nums text-ink-muted">{d.progress}%</span>
                       </div>
-                      <DreamProgress value={d.progress} label={`Progress on ${d.title}`} />
+                      <DreamProgress muted value={d.progress} label={`Progress on ${d.title}`} />
                     </Link>
                   </li>
                 ))}

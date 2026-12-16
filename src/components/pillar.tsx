@@ -28,8 +28,16 @@ export function PillarIcon({
   return <Icon size={size} className={className} style={{ color: PILLAR_META[pillar].color }} aria-hidden />;
 }
 
-export function PillarChip({ pillar, className }: { pillar: Pillar; className?: string }) {
+export function PillarChip({ pillar, className, muted = false }: { pillar: Pillar; className?: string; muted?: boolean }) {
   const meta = PILLAR_META[pillar];
+  if (muted) {
+    return (
+      <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-muted", className)}>
+        <PillarIcon pillar={pillar} size={13} muted />
+        {meta.label}
+      </span>
+    );
+  }
   return (
     <span
       className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", className)}

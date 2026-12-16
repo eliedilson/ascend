@@ -12,7 +12,18 @@ const STATUS_LABEL: Record<string, { text: string; className: string }> = {
   abandoned: { text: "Abandoned", className: "text-ink-faint" },
 };
 
-export function ChallengeItem({ row, detailed = false, locked = false }: { row: ChallengeRow; detailed?: boolean; locked?: boolean }) {
+export function ChallengeItem({
+  row,
+  detailed = false,
+  locked = false,
+  muted = false,
+}: {
+  row: ChallengeRow;
+  detailed?: boolean;
+  locked?: boolean;
+  /** Draw the pillar chips in the muted text colour. */
+  muted?: boolean;
+}) {
   const c = row.challenge;
   const target = Number(c.target_value);
   const progress = Number(row.progress);
@@ -26,7 +37,7 @@ export function ChallengeItem({ row, detailed = false, locked = false }: { row: 
     <article className="relative min-w-0 rounded-[12px] border border-line bg-surface-2/60 p-4 transition-colors hover:border-line-strong">
       <div className="flex flex-wrap items-center gap-2">
         {c.pillars.map((p) => (
-          <PillarChip key={p} pillar={p} />
+          <PillarChip key={p} pillar={p} muted={muted} />
         ))}
         <span className={cn("ml-auto flex items-center gap-1.5 font-mono text-xs tabular-nums", overdue ? "text-danger" : urgent ? "text-warning" : "text-ink-muted")}>
           {locked ? (

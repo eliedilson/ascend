@@ -3,7 +3,18 @@ import type { LevelState, PillarScores } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
 import { PillarIcon } from "./pillar";
 
-export function LevelCard({ state, xp, scores }: { state: LevelState; xp: number; scores: PillarScores }) {
+export function LevelCard({
+  state,
+  xp,
+  scores,
+  muted = false,
+}: {
+  state: LevelState;
+  xp: number;
+  scores: PillarScores;
+  /** Draw the pillar icons in the muted text colour. */
+  muted?: boolean;
+}) {
   const { current, next } = state;
   return (
     <Card>
@@ -50,7 +61,7 @@ export function LevelCard({ state, xp, scores }: { state: LevelState; xp: number
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
             {state.blockingPillars.map((p) => (
               <li key={p} className="flex items-center gap-1.5 text-sm text-ink-muted">
-                <PillarIcon pillar={p} size={14} />
+                <PillarIcon pillar={p} size={14} muted={muted} />
                 {PILLAR_META[p].label}
                 <span className="font-mono tabular-nums text-ink">
                   {scores[p]}/{next.min_pillar_score}

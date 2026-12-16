@@ -11,7 +11,18 @@ type TickProps = { x?: number | string; y?: number | string; cx?: number | strin
  * needs for the next level (the balance rule); the scale stretches to fit it so
  * early progress is readable instead of a dot in the middle of a 0–100 chart.
  */
-export function LifeRadar({ scores, gate, height = 300 }: { scores: PillarScores; gate: number | null; height?: number }) {
+export function LifeRadar({
+  scores,
+  gate,
+  height = 300,
+  muted = false,
+}: {
+  scores: PillarScores;
+  gate: number | null;
+  height?: number;
+  /** Draw the pillar names in the muted text colour. */
+  muted?: boolean;
+}) {
   const highest = Math.max(...PILLARS.map((p) => scores[p]), gate ?? 0, 10);
   const max = Math.min(100, Math.ceil(highest / 5) * 5);
   const data = PILLARS.map((p) => ({ pillar: p, score: scores[p], gate: gate ?? 0 }));
@@ -25,10 +36,10 @@ export function LifeRadar({ scores, gate, height = 300 }: { scores: PillarScores
     const anchor = Math.abs(dx) < 8 ? "middle" : dx > 0 ? "start" : "end";
     return (
       <g transform={`translate(${px + Math.sign(dx) * 4},${py + (dy < -8 ? -14 : dy > 8 ? 8 : -4)})`}>
-        <text textAnchor={anchor} fill={PILLAR_META[pillar].color} fontSize={12} fontWeight={600} dy={4}>
+        <text textAnchor={anchor} fill={muted ? "var(--text-muted)" : PILLAR_META[pillar].color} fontSize={12} fontWeight={600} dy={4}>
           {PILLAR_META[pillar].label}
         </text>
-        <text textAnchor={anchor} fill="var(--text-muted)" fontSize={11} dy={19} fontFamily="var(--font-mono)">
+        <text textAnchor={anchor} fill={muted ? "var(--text-faint)" : "var(--text-muted)"} fontSize={11} dy={19} fontFamily="var(--font-mono)">
           {scores[pillar]}
         </text>
       </g>
