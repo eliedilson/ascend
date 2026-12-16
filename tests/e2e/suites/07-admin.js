@@ -188,6 +188,23 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('settings show presence only, never values', sys.includes('AI provider key: set') && sys.includes('CRON_SECRET): not set') && !sys.includes('sk-') && !(await page.content()).includes(process.env.LEAK || 'sk-proj'));
   await page.click('button:has-text("Test the AI connection")'); await page.waitForSelector('main div[role=alert], main div[role=status]:has-text("answered")', { timeout: 120000 });
   check('AI test reports the failure plainly', (await page.locator('main div[role=alert]').innerText()).includes('ASCEND AI'));
+  // ── AI provider choice
+  const pick = page.locator('[data-ai-provider]');
+  check('the provider picker starts on Automatic and names who answers', (await pick.getAttribute('data-ai-provider')) === 'auto' && /answered by OpenAI right now/.test(await pick.innerText()));
+  check('a provider with no key on the server cannot be picked', await pick.locator('[data-provider-option=anthropic]').isDisabled() && !(await pick.locator('[data-provider-option=openai]').isDisabled()));
+  await pick.locator('[data-provider-option=openai]').click(); await page.waitForSelector('[data-ai-provider=openai]');
+  check('picking OpenAI is stored and logged', psql(`select value from app_settings where key='ai_provider'`) === 'openai' && psql(`select detail from admin_actions where action='ai_provider' order by created_at desc limit 1`) === 'openai');
+  const ta = await token(a.email);
+  r = await rest(tc, 'POST', 'rpc/set_ai_provider', { p_provider: 'auto' }); check('a normal account cannot change the provider', r.status >= 400 && psql(`select value from app_settings where key='ai_provider'`) === 'openai', r.status + ' ' + r.text.slice(0, 80));
+  r = await rest(ANON, 'POST', 'rpc/set_ai_provider', { p_provider: 'auto' }); check('nobody signed out can change it', r.status >= 400);
+  r = await rest(ANON, 'POST', 'rpc/ai_provider_choice', {}); check('nobody signed out can read it', r.status >= 400);
+  r = await rest(tc, 'GET', 'app_settings?select=*'); check('the settings table itself is closed', r.status >= 400 || r.text === '[]', r.status + ' ' + r.text.slice(0, 60));
+  r = await rest(ta, 'POST', 'rpc/set_ai_provider', { p_provider: 'gemini' }); check('an unknown provider is refused', r.status >= 400 && /Anthropic or OpenAI/.test(r.text), r.text.slice(0, 100));
+  r = await rest(ta, 'POST', 'rpc/set_ai_provider', { p_provider: 'anthropic' }); await page.reload(); await page.waitForSelector('[data-ai-provider=anthropic]');
+  check('a stored choice whose key is missing is skipped, so the AI keeps working', /answered by OpenAI right now/.test(await page.locator('[data-ai-provider]').innerText()));
+  await page.locator('[data-provider-option=auto]').click(); await page.waitForSelector('[data-ai-provider=auto]');
+  check('back to Automatic', psql(`select value from app_settings where key='ai_provider'`) === 'auto');
+  await page.screenshot({ path: OUT + '07-ai-provider.png', fullPage: true });
   await page.fill('#a-title', 'New: cook-at-home mission'); await page.fill('#a-body', 'short'); await page.fill('#a-link', '/challenges?tab=library');
   await page.fill('#a-body', 'A new special mission is in the library for everyone at level 3 and above.');
   await page.click('button:has-text("Send announcement…")'); await page.waitForSelector('text=cannot be taken back');
@@ -196,7 +213,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('everyone got exactly one', psql(`select count(*)||'|'||count(distinct user_id) from notifications where type='announcement'`) === '3|3');
   await page.waitForSelector('text=Sent an announcement');
   const log = await page.locator('main').last().innerText();
-  check('activity log covers the session', ['Sent an announcement', 'Removed a member', 'Restored a template', 'Retired a template', 'Edited a template', 'Created a template', 'Dismissed a report', 'Removed reported content', 'Suspended an account'].every(t => log.includes(t)), log.replace(/\n+/g, ' / ').slice(0, 200));
+  check('activity log covers the session', ['Changed the AI provider', 'Sent an announcement', 'Removed a member', 'Restored a template', 'Retired a template', 'Edited a template', 'Created a template', 'Dismissed a report', 'Removed reported content', 'Suspended an account'].every(t => log.includes(t)), log.replace(/\n+/g, ' / ').slice(0, 200));
   await page.screenshot({ path: OUT + '07-system.png', fullPage: true });
   await c.page.goto(B + '/notifications'); await c.page.waitForSelector('text=New: cook-at-home mission'); check('member sees the announcement', true);
   await c.page.goto(B + '/profile'); await c.page.waitForSelector('text=ASCEND announcements'); check('announcements can be turned off in settings', true);

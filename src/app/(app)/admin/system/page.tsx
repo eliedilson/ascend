@@ -1,6 +1,9 @@
 import { Check, X } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ACTION_LABELS, getAdminIntegrations, getAdminLog, requireAdmin } from "@/lib/admin-data";
+import { aiChoice } from "@/lib/ai/choice";
+import { aiKeys, aiProvider } from "@/lib/ai/client";
+import { AiProviderPicker } from "./ai-provider";
 import { AiTest } from "./ai-test";
 import { AnnounceForm } from "./announce-form";
 
@@ -13,7 +16,15 @@ export default async function AdminSystemPage() {
   const [log, apps] = await Promise.all([getAdminLog(50), getAdminIntegrations()]);
   // Only whether each setting is present is shown; values never leave the server.
   const has = (...names: string[]) => names.some((n) => Boolean(process.env[n]));
-  const provider = has("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") && process.env.AI_PROVIDER?.toLowerCase() !== "openai" ? "Anthropic" : has("OPENAI_API_KEY") ? "OpenAI" : has("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") ? "Anthropic" : null;
+  const keys = aiKeys();
+  const choice = await aiChoice();
+  let using: string | null = null;
+  try {
+    using = aiProvider(choice) === "openai" ? "OpenAI" : "Anthropic";
+  } catch {
+    using = null; // no key at all
+  }
+  const provider = using;
   const checks = [
     { label: "AI provider key", ok: provider !== null, note: provider ? `Using ${provider}.` : "Not set. ASCEND uses its built-in fallbacks for every AI feature." },
     { label: "Scheduled job key (SUPABASE_SERVICE_ROLE_KEY)", ok: has("SUPABASE_SERVICE_ROLE_KEY"), note: "Needed for daily reminders and emails to run without anyone signed in." },
@@ -49,7 +60,8 @@ export default async function AdminSystemPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-5 border-t border-line pt-4">
+          <div className="mt-5 space-y-4 border-t border-line pt-4">
+            <AiProviderPicker choice={choice} keys={keys} using={using} />
             <AiTest />
           </div>
         </Card>

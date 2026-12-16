@@ -21,14 +21,23 @@ export class AiHttpError extends Error {
 
 export type AiProvider = "anthropic" | "openai";
 
+export type AiChoice = "auto" | AiProvider;
+
+/** Which provider keys this server holds. Only whether each is present; never the values. */
+export function aiKeys(): Record<AiProvider, boolean> {
+  return { anthropic: Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN), openai: Boolean(process.env.OPENAI_API_KEY) };
+}
+
 /**
- * Which provider serves ASCEND AI. AI_PROVIDER forces one; otherwise Anthropic is
- * used when its key is present, then OpenAI.
+ * Which provider serves ASCEND AI. An admin's choice (Admin, System) comes first, then
+ * AI_PROVIDER; a choice whose key is missing is skipped. Otherwise Anthropic is used
+ * when its key is present, then OpenAI.
  */
-export function aiProvider(): AiProvider {
-  const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-  const hasOpenAi = Boolean(process.env.OPENAI_API_KEY);
-  const forced = process.env.AI_PROVIDER?.toLowerCase();
+export function aiProvider(choice: AiChoice = "auto"): AiProvider {
+  const { anthropic: hasAnthropic, openai: hasOpenAi } = aiKeys();
+  if (choice === "openai" && hasOpenAi) return "openai";
+  if (choice === "anthropic" && hasAnthropic) return "anthropic";
+  const forced = process.env.AI_PROVIDER?.trim().toLowerCase();
   if (forced === "openai" && hasOpenAi) return "openai";
   if (forced === "anthropic" && hasAnthropic) return "anthropic";
   if (hasAnthropic) return "anthropic";

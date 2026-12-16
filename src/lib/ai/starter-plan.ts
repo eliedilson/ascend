@@ -6,7 +6,8 @@ import { AI_PROOF_TYPES, CADENCES, PLAN_VERIFICATION_LEVELS, planChallengeSchema
 import type { Answers, Plan, PlanChallenge } from "../plan";
 import { getLocale } from "../i18n/server";
 import { PILLARS } from "../pillars";
-import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, aiProvider, anthropic } from "./client";
+import { currentAiProvider } from "./choice";
+import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, anthropic } from "./client";
 
 export class PlanGenerationError extends Error {}
 
@@ -151,7 +152,7 @@ export async function ask<T extends z.ZodType>(schema: T, user: string, system: 
   // Outside a request (no cookies to read) there is no language to follow: stay with English.
   const locale = await getLocale().catch(() => "en" as const);
   if (locale === "pt") system = `${system}\n\n${ANSWER_IN_PORTUGUESE}`;
-  if (aiProvider() === "openai") return askOpenAi(schema, user, system);
+  if ((await currentAiProvider()) === "openai") return askOpenAi(schema, user, system);
 
   const response = await anthropic().messages.parse({
     model: AI_MODEL,

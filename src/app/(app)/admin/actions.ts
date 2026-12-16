@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ask } from "@/lib/ai/starter-plan";
-import { aiProvider, describeAiError, rawAiError } from "@/lib/ai/client";
+import { currentAiProvider } from "@/lib/ai/choice";
+import { aiKeys, describeAiError, rawAiError } from "@/lib/ai/client";
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
@@ -140,6 +141,19 @@ export async function announce(input: unknown): Promise<AdminResult<{ sent: numb
   return result.ok ? { ok: true, sent: Number(result.data) } : result;
 }
 
+/** Picks which provider answers ASCEND AI. The keys stay in the server's settings; only the choice is stored. */
+export async function setAiProvider(choice: unknown): Promise<AdminResult> {
+  const parsed = z.enum(["auto", "anthropic", "openai"]).safeParse(choice);
+  if (!parsed.success) return { ok: false, error: "Choose automatic, Anthropic or OpenAI." };
+  if (parsed.data !== "auto" && !aiKeys()[parsed.data]) {
+    return { ok: false, error: `This server has no ${parsed.data === "openai" ? "OpenAI" : "Anthropic"} key yet. Add it in the hosting settings and redeploy first.` };
+  }
+  const result = await call("set_ai_provider", { p_provider: parsed.data }, "The AI provider could not be changed. If the newest database file has not been run yet, run it first.");
+  if (!result.ok) return result;
+  revalidatePath("/admin/system");
+  return { ok: true };
+}
+
 /** Sends one tiny request to the AI provider so an admin can see whether it answers. */
 export async function testAi(): Promise<AdminResult<{ provider: string; ms: number }>> {
   const supabase = await createClient();
@@ -147,7 +161,7 @@ export async function testAi(): Promise<AdminResult<{ provider: string; ms: numb
   if (isAdmin !== true) return { ok: false, error: "Only ASCEND admins can do that." };
   const started = Date.now();
   try {
-    const provider = aiProvider();
+    const provider = await currentAiProvider();
     await ask(z.object({ ok: z.boolean() }), "Reply with ok set to true.", "You are a health check. Answer exactly as asked.");
     return { ok: true, provider, ms: Date.now() - started };
   } catch (error) {

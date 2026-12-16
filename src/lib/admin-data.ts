@@ -171,6 +171,7 @@ export const ACTION_LABELS: Record<string, string> = {
   template_restored: "Restored a template",
   template_removed: "Removed a member's template",
   announcement: "Sent an announcement",
+  ai_provider: "Changed the AI provider",
   community_hide: "Removed a profile from the community",
   community_unhide: "Restored a profile to the community",
 };
