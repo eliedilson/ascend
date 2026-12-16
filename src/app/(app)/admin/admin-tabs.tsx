@@ -11,6 +11,7 @@ const TABS = [
   { href: "/admin/library", label: "Library" },
   { href: "/admin/squads", label: "Squads" },
   { href: "/admin/system", label: "System" },
+  { href: "/admin/launch", label: "Launch check" },
 ];
 
 export function AdminTabs() {

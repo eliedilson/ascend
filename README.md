@@ -21,6 +21,7 @@ A community platform where friends turn dreams into structured challenges across
 | Integrations | Strava and Fitbit workouts, Fitbit sleep and Open Library finished books logged automatically on matching challenges; Open Library book search | **Built** |
 | Public community | Opt-in community of all members: public feed, follows, member directory, XP leaderboard, public profiles, templates shared with everyone, reports to the platform admins | **Built** |
 | Installable app | Add-to-home-screen app (manifest, icons, full-screen layout, offline page) and push notifications per device with a per-kind Push switch | **Built** |
+| Launch readiness | Admin “Launch check” page that verifies the live database and deployment, daily-job history with run-now, test email, setup addresses for Supabase Auth, Strava and Fitbit, security headers, health endpoint, tightened database permissions | **Built** |
 
 ## Setup
 
@@ -268,6 +269,27 @@ Migration `20261223000001_push.sql`.
 - **Setup**: create the key pair once with `npx web-push generate-vapid-keys` and set
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (plus `SUPABASE_SERVICE_ROLE_KEY`, already
   used by the scheduled job). Without them the app still installs and notifications stay in the app.
+
+### Launch readiness
+
+Migration `20261224000001_launch.sql`. Open **Admin → Launch check** on the live site: it checks that
+deployment and its database each time and says what is ready, what to check and what to fix.
+
+- **Database**: every migration file has been run, starting content is loaded, storage buckets
+  exist, every table has row-level security, the suspended-account request check is installed.
+- **Site address and sign-in**: `NEXT_PUBLIC_SITE_URL` is a public https address; the exact Site URL
+  and Redirect URL to paste into Supabase Auth, and the Google redirect URI.
+- **Daily job**: each run is recorded in `job_runs`. The page shows when the schedule last ran,
+  flags it when it has not run for 36 hours, and has a "Run the daily job now" button.
+- **Email**: "Send me a test email" sends to the admin's own address and shows the provider's
+  reason when it refuses (for example an unverified domain).
+- **Push, AI, Strava, Fitbit**: whether each is set up, how to test it, and the steps and addresses
+  to register with Strava and Fitbit.
+- **Hardening**: signed-out visitors hold no table permissions except reading levels, and no
+  function except the request check; members no longer hold TRUNCATE. Every response carries
+  `X-Frame-Options: DENY`, `nosniff`, a referrer policy, HSTS and a permissions policy.
+- **`/api/health`** answers `{ ok, app, database }` for an uptime monitor. `robots.txt` keeps search
+  engines out of everything behind sign-in.
 
 ## Local database without the Supabase images
 

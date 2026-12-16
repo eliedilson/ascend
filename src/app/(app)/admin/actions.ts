@@ -7,6 +7,10 @@ import { aiProvider, describeAiError } from "@/lib/ai/client";
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
+import { sendTestEmail } from "@/lib/email";
+import { runDailyJob } from "@/lib/jobs";
+import { siteOrigin } from "@/lib/origin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 type Fail = { ok: false; error: string };
@@ -150,4 +154,37 @@ export async function testAi(): Promise<AdminResult<{ provider: string; ms: numb
     const { status, message } = describeAiError(error);
     return { ok: false, error: status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message };
   }
+}
+
+async function adminSession() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase.rpc("is_platform_admin");
+  return data === true ? user : null;
+}
+
+/** Runs the daily job now, exactly as the schedule would, and records it as started by an admin. */
+export async function runJobNow(): Promise<AdminResult<{ summary: string }>> {
+  if (!(await adminSession())) return { ok: false, error: "Only ASCEND admins can do that." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY is not set on the server, so the job cannot run." };
+  const { ok, summary } = await runDailyJob(admin, await siteOrigin(), "admin");
+  revalidatePath("/admin", "layout");
+  if (!ok) return { ok: false, error: summary.error ?? "The job failed." };
+  const parts = [`reminders checked for ${summary.people ?? 0} ${summary.people === 1 ? "person" : "people"}`, `${summary.imported ?? 0} app imports`];
+  parts.push(summary.pushed === "not configured" ? "push not set up" : `${summary.pushed ?? 0} pushes`);
+  parts.push(summary.emails === "not configured" ? "email not set up" : `${summary.sent ?? 0} emails sent, ${summary.failed ?? 0} failed`);
+  return { ok: true, summary: parts.join(" · ") };
+}
+
+/** Sends a test email to the admin's own sign-in address. */
+export async function sendTestEmailToMe(): Promise<AdminResult<{ detail: string }>> {
+  const user = await adminSession();
+  if (!user) return { ok: false, error: "Only ASCEND admins can do that." };
+  if (!user.email) return { ok: false, error: "Your account has no email address." };
+  const result = await sendTestEmail(user.email, await siteOrigin());
+  return result.ok ? { ok: true, detail: `${result.detail} Check the inbox for ${user.email}.` } : { ok: false, error: result.detail };
 }

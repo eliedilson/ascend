@@ -31,3 +31,24 @@ export async function sendNotificationEmail(to: string, n: { title: string; body
   }).catch(() => null);
   return !!response?.ok;
 }
+
+/** Sends one plain message and reports what the email provider answered, for the admin's launch check. */
+export async function sendTestEmail(to: string, origin: string): Promise<{ ok: boolean; detail: string }> {
+  if (!emailConfigured()) return { ok: false, detail: "RESEND_API_KEY or EMAIL_FROM is not set." };
+  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM,
+      to: [to],
+      subject: "ASCEND email is working",
+      text: `This is a test from the ASCEND admin dashboard at ${origin}. If you are reading it, notification emails can be delivered.`,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!response) return { ok: false, detail: "The email provider could not be reached." };
+  if (response.ok) return { ok: true, detail: "Accepted by the email provider." };
+  // The provider's own explanation (for example an unverified sending domain), never the key.
+  const body = (await response.json().catch(() => null)) as { message?: string } | null;
+  return { ok: false, detail: `The email provider refused it (${response.status})${body?.message ? `: ${String(body.message).slice(0, 200)}` : "."}` };
+}

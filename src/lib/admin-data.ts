@@ -160,3 +160,23 @@ export function shortDate(iso: string | null): string {
 
 export type CommunityState = { visibility: "private" | "squad" | "public"; hidden_at: string | null; hidden_reason: string | null; posts: number; followers: number };
 export const getCommunityState = (userId: string) => load<CommunityState | null>("admin_community_state", { p_user: userId });
+
+export type LaunchCheck = {
+  migrations: { file: string; label: string; ok: boolean }[];
+  seed: { levels: number; badges: number; templates: number };
+  buckets: { id: string; ok: boolean }[];
+  request_check: boolean;
+  tables_without_rls: string[];
+  visitor_table_access: string[];
+  admins: number;
+  people: number;
+  job: { last: { ran_at: string; ok: boolean; trigger: "schedule" | "admin"; summary: Record<string, unknown> } | null; last_scheduled: string | null; runs_7d: number; failed_7d: number };
+  email: { pending: number; sent_7d: number; failed_7d: number };
+  push: { devices: number; pending: number; sent_7d: number };
+};
+/** `null` when the launch migration has not been run on this database yet. */
+export async function getLaunchCheck(): Promise<LaunchCheck | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_launch_check");
+  return error ? null : (data as LaunchCheck);
+}

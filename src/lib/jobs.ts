@@ -1,0 +1,53 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { emailConfigured, sendNotificationEmail } from "@/lib/email";
+import type { Provider } from "@/lib/integrations/providers";
+import { syncProvider } from "@/lib/integrations/sync";
+import { dispatchPushes } from "@/lib/push";
+
+export type JobSummary = { people?: number; imported?: number; pushed?: number | "not configured"; emails?: "not configured"; sent?: number; failed?: number; error?: string };
+type Pending = { id: string; email: string; title: string; body: string; link: string | null };
+
+/**
+ * The daily job: creates everyone's due reminders, imports from connected apps, and sends the
+ * pushes and emails people opted into. Every run is recorded so an admin can see it happened.
+ */
+export async function runDailyJob(admin: SupabaseClient, origin: string, trigger: "schedule" | "admin"): Promise<{ ok: boolean; summary: JobSummary }> {
+  const finish = async (ok: boolean, summary: JobSummary) => {
+    await admin.rpc("record_job_run", { p_job: "daily", p_trigger: trigger, p_ok: ok, p_summary: summary });
+    return { ok, summary };
+  };
+  try {
+    const { data: people, error } = await admin.rpc("run_scheduled_notifications");
+    if (error) {
+      console.error("[job/daily]", error.message);
+      return finish(false, { error: "The reminders could not be generated." });
+    }
+    // Connected apps: refresh the connections that have not been imported for a while.
+    let imported = 0;
+    const { data: due } = await admin.rpc("integrations_due", { p_limit: 40 });
+    const deadline = Date.now() + 60_000;
+    for (const d of (due ?? []) as { user_id: string; provider: Provider }[]) {
+      if (Date.now() > deadline) break;
+      const outcome = await syncProvider(admin, d.user_id, d.provider).catch(() => null);
+      if (outcome?.status === "synced") imported++;
+    }
+    const pushed = (await dispatchPushes(200))?.sent ?? "not configured";
+    const summary: JobSummary = { people: Number(people ?? 0), imported, pushed };
+    if (!emailConfigured()) return finish(true, { ...summary, emails: "not configured" });
+
+    const { data: pending } = await admin.rpc("pending_notification_emails", { p_limit: 100 });
+    const sent: string[] = [];
+    const failed: string[] = [];
+    for (const n of (pending ?? []) as Pending[]) {
+      ((await sendNotificationEmail(n.email, n, origin)) ? sent : failed).push(n.id);
+    }
+    if (sent.length) await admin.rpc("mark_notification_emails", { p_ids: sent, p_status: "sent" });
+    if (failed.length) await admin.rpc("mark_notification_emails", { p_ids: failed, p_status: "failed" });
+    return finish(true, { ...summary, sent: sent.length, failed: failed.length });
+  } catch (e) {
+    console.error("[job/daily]", e instanceof Error ? e.message : e);
+    return finish(false, { error: "The job stopped unexpectedly." }).catch(() => ({ ok: false, summary: { error: "The job stopped unexpectedly." } }));
+  }
+}
