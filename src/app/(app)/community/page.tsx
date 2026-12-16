@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
 import { SeasonCard } from "@/components/season-card";
-import { getSeason } from "@/lib/season-data";
+import { SeasonSquadBoard } from "@/components/season-squad-board";
+import { getSeason, getSquadBoard } from "@/lib/season-data";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
@@ -38,6 +39,8 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const tab: Tab = TABS.some((x) => x.id === sp.tab) ? (sp.tab as Tab) : "feed";
   const [membership, season, t] = await Promise.all([getMembership(), getSeason(), getT()]);
+  // Only for a season that has started, and only if the board belongs to the season on show.
+  const squadBoard = season && tab === "feed" && season.phase !== "upcoming" ? await getSquadBoard() : null;
 
   return (
     <>
@@ -63,6 +66,11 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       {season && tab === "feed" ? (
         <div className="mb-6">
           <SeasonCard season={season} />
+          {squadBoard && squadBoard.season_id === season.id ? (
+            <div className="mt-4">
+              <SeasonSquadBoard board={squadBoard} />
+            </div>
+          ) : null}
         </div>
       ) : null}
 

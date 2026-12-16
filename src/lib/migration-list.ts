@@ -12,6 +12,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270101000001_language.sql", label: "Language" },
   { file: "20270102000001_ai_provider.sql", label: "AI provider choice" },
   { file: "20270103000001_kinder_streaks.sql", label: "Kinder streaks" },
+  { file: "20270104000001_squad_seasons.sql", label: "Squad season board" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

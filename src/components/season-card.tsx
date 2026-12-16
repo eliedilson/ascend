@@ -108,7 +108,7 @@ export async function SeasonCard({ season }: { season: Season }) {
         ) : season.phase === "ended" ? (
           t("This one ended before the target was reached. What each person verified still counts for them.")
         ) : season.joined ? (
-          t("Every challenge you verify from now until it ends counts here. There is no ranking and nothing is lost if the target is not reached.")
+          t("Every challenge you verify from now until it ends counts here. No person is ranked and nothing is lost if the target is not reached.")
         ) : (
           t("Joining is optional. If you do, each challenge you verify from then on adds one. Nobody is ranked, and no money is ever counted.")
         )}

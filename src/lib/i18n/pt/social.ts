@@ -483,11 +483,25 @@ const social: Messages = {
   "Everyone who added to it holds the <icon></icon> <name></name> badge.": "Todos os que contribuíram têm o emblema <icon></icon> <name></name>.",
   "This one ended before the target was reached. What each person verified still counts for them.":
     "Esta terminou antes de a meta ser atingida. O que cada pessoa verificou continua a contar para ela.",
-  "Every challenge you verify from now until it ends counts here. There is no ranking and nothing is lost if the target is not reached.":
-    "Cada desafio que verificares a partir de agora e até ao fim conta aqui. Não há classificação e nada se perde se a meta não for atingida.",
+  "Every challenge you verify from now until it ends counts here. No person is ranked and nothing is lost if the target is not reached.":
+    "Cada desafio que verificares a partir de agora e até ao fim conta aqui. Nenhuma pessoa é classificada e nada se perde se a meta não for atingida.",
   "Joining is optional. If you do, each challenge you verify from then on adds one. Nobody is ranked, and no money is ever counted.":
     "Entrar é opcional. Se entrares, cada desafio que verificares a partir daí acrescenta um. Ninguém é classificado e nunca se conta dinheiro.",
   "Leave this mission": "Sair desta missão",
   "Count me in": "Contem comigo",
+
+  // ── Squads in a season ──
+  "Squads in this mission": "Equipas nesta missão",
+  "Ranked by verified challenges per member taking part, so a small squad stands level with a large one. Only squads are shown, and money is never counted.":
+    "Ordenadas por desafios verificados por membro participante, para que uma equipa pequena fique em pé de igualdade com uma grande. Só aparecem equipas, e nunca se conta dinheiro.",
+  "your squad": "a tua equipa",
+  "{members} taking part · {total} verified": "{members} a participar · {total} verificados",
+  "per member": "por membro",
+  "No squad has a place yet": "Ainda nenhuma equipa tem lugar",
+  "A squad gets a place once two of its members have joined the mission and one of them verifies a challenge.":
+    "Uma equipa ganha um lugar quando dois dos seus membros tiverem entrado na missão e um deles verificar um desafio.",
+  "Your squad gets a place once two of you have joined the mission.": "A tua equipa ganha um lugar quando dois de vocês tiverem entrado na missão.",
+  "Your squad gets a place with its first verified challenge in this mission.": "A tua equipa ganha um lugar com o primeiro desafio verificado nesta missão.",
+  "You are not in a squad. <a>Start or join one</a> to take part together.": "Não estás numa equipa. <a>Cria uma ou entra numa</a> para participarem em conjunto.",
 };
 export default social;

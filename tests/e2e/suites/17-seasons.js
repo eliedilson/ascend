@@ -149,12 +149,89 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   r = await fetch(`${API}/rest/v1/rpc/current_season`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: '{}' });
   check('signed-out visitors get nothing', r.status >= 400, r.status);
 
+  // ───────────── squads side by side in a season
+  // A fresh season, so nothing above changes: the first one moves into the past.
+  psql(`update seasons set starts_on = current_date - 40, ends_on = current_date - 30 where id='${S}'`);
+  r = await rpc(admin.tok, 'admin_create_season', { p_title: 'Squads together', p_description: '', p_pillar: null, p_starts_on: day(0), p_ends_on: day(20), p_target: 50 });
+  const S3 = r.json;
+  check('a new season can be created for the squad board', r.status === 200 && /^[0-9a-f-]{36}$/.test(String(S3)), r.text);
+  const dee = await mk('Dee', `p17d_${stamp}@example.com`);
+  const eli = await mk('Eli', `p17e_${stamp}@example.com`);
+  const fay = await mk('Fay', `p17f_${stamp}@example.com`);
+  const gus = await mk('Gus', `p17g_${stamp}@example.com`);
+  // Climbers: Ben, Cy, Fay. Summit: Dee, Eli. Solo: Gus alone.
+  psql(`insert into squad_members (squad_id, user_id, joined_at) select id, '${fay.id}', now() - interval '1 hour' from squads where name='Climbers';
+    insert into squads (name, created_by) values ('Summit', '${dee.id}'), ('Solo', '${gus.id}');
+    insert into squad_members (squad_id, user_id, role, joined_at) select id, '${dee.id}', 'admin', now() - interval '1 hour' from squads where name='Summit';
+    insert into squad_members (squad_id, user_id, joined_at) select id, '${eli.id}', now() - interval '1 hour' from squads where name='Summit';
+    insert into squad_members (squad_id, user_id, role, joined_at) select id, '${gus.id}', 'admin', now() - interval '1 hour' from squads where name='Solo';`);
+  const board = async (u, args) => (await rpc(u.tok, 'season_squad_board', args)).json;
+  const row = (b, name) => (b && b.rows ? b.rows.find(x => x.name === name) : undefined);
+
+  let b = await board(ben);
+  check('before anyone joins no squad has a place', b && b.season_id === S3 && b.phase === 'running' && b.rows.length === 0 && b.squads === 0 && b.has_squad === true && b.own && b.own.name === 'Climbers' && b.own.rank === null && b.own.total === 0 && b.own.members === 0, JSON.stringify(b));
+  await ben.page.goto(B + '/community'); await ben.page.waitForSelector('[data-squad-board]');
+  check('the board says so plainly', (await ben.page.locator('[data-squad-empty]').count()) === 1 && /No squad has a place yet/.test(await text(ben.page, '[data-squad-board]')) && (await ben.page.locator('[data-squad-row][data-own="true"]').count()) === 1);
+
+  for (const u of [ben, cy, fay, dee, eli, gus]) { r = await rpc(u.tok, 'join_season', { p_season: S3 }); if (r.status >= 300) throw new Error('join ' + r.text); }
+  await verify(ben, 'Board one'); await verify(ben, 'Board two'); await verify(cy, 'Board three'); await verify(fay, 'Board four');
+  await verify(dee, 'Board five'); await verify(dee, 'Board six'); await verify(dee, 'Board seven');
+  const early = await verify(dee, 'Board eight');
+  await verify(gus, 'Board nine');
+  b = await board(ben);
+  check('each squad adds up what its members verified in the season', row(b, 'Climbers') && row(b, 'Climbers').total === 4 && row(b, 'Climbers').members === 3 && row(b, 'Summit') && row(b, 'Summit').total === 4 && row(b, 'Summit').members === 2 && Number(row(b, 'Summit').per_member) === 2, JSON.stringify(b));
+
+  // The same verification, moved to two days before the season began (Dee had "joined" before that).
+  psql(`update season_members set joined_at = now() - interval '5 days' where season_id='${S3}' and user_id='${dee.id}';
+    update verifications set verified_at = now() - interval '2 days' where user_challenge_id='${early}';`);
+  b = await board(ben);
+  check('progress outside the season’s dates does not count', row(b, 'Summit') && row(b, 'Summit').total === 3 && Number(row(b, 'Summit').per_member) === 1.5, JSON.stringify(row(b, 'Summit')));
+  check('squads are ranked by verified challenges per member, not by size or total', b.rows.length === 2 && b.rows[0].name === 'Summit' && b.rows[0].rank === 1 && b.rows[0].total === 3 && b.rows[1].name === 'Climbers' && b.rows[1].rank === 2 && b.rows[1].total === 4 && Number(b.rows[1].per_member) === 1.3 && b.squads === 2, JSON.stringify(b.rows));
+  check('the caller’s own squad is marked and returned with its place', b.rows[1].is_own === true && b.rows[0].is_own === false && b.own.name === 'Climbers' && b.own.rank === 2 && b.own.total === 4 && b.own.members === 3, JSON.stringify(b.own));
+  const raw = JSON.stringify(b);
+  check('a row is a squad and nothing else', b.rows.every(x => Object.keys(x).sort().join(',') === 'is_own,members,name,per_member,rank,total') && Object.keys(b.own).sort().join(',') === 'members,name,per_member,rank,total' && Object.keys(b).sort().join(',') === 'has_squad,own,phase,rows,season_id,squads', raw);
+  check('no person and no money is in it', !/Ben|Cy|Dee|Eli|Fay|Gus/.test(raw) && ![ben, cy, fay, dee, eli, gus].some(u => raw.includes(u.id)) && !/money|amount|income|saving|balance|net_worth|xp|€|\$/i.test(raw), raw);
+  check('a squad with one person taking part is not shown to others', !row(b, 'Solo'));
+  b = await board(gus);
+  check('but its own member sees it, without a place', b.own && b.own.name === 'Solo' && b.own.rank === null && b.own.total === 1 && b.own.members === 1 && b.rows.length === 2 && !b.rows.some(x => x.is_own), JSON.stringify(b));
+  b = await board(dee);
+  check('every squad sees the same places', b.rows[0].name === 'Summit' && b.rows[0].is_own === true && b.own.rank === 1 && b.rows[1].name === 'Climbers' && b.rows[1].rank === 2, JSON.stringify(b.rows));
+  b = await board(admin);
+  check('someone outside a squad sees the board and has no squad on it', b.has_squad === false && b.own === null && b.rows.length === 2 && !b.rows.some(x => x.is_own), JSON.stringify(b));
+  b = await board(ben, { p_season: S3 });
+  check('the board can be asked for by season', b && b.season_id === S3 && b.rows.length === 2, JSON.stringify(b));
+  r = await rpc(ben.tok, 'season_squad_board', { p_season: '00000000-0000-4000-8000-000000000000' });
+  check('an unknown season is refused in plain words', r.status >= 400 && /that season was not found/.test(r.text), r.text);
+  r = await fetch(`${API}/rest/v1/rpc/season_squad_board`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: '{}' });
+  check('signed-out visitors cannot ask for the board', r.status >= 400, r.status);
+  psql(`update profiles set suspended_at = now() where id='${cy.id}'`);
+  b = await board(ben);
+  check('a suspended member is left out, as on the other boards', row(b, 'Climbers') && row(b, 'Climbers').members === 2 && row(b, 'Climbers').total === 3, JSON.stringify(row(b, 'Climbers')));
+  psql(`update profiles set suspended_at = null where id='${cy.id}'`);
+
+  await ben.page.goto(B + '/community'); await ben.page.waitForSelector('[data-squad-board] [data-squad-row]');
+  t = await text(ben.page, '[data-squad-board]');
+  check('the board lists the squads in order', (await ben.page.locator('[data-squad-row]').count()) === 2 && (await text(ben.page, '[data-squad-row] >> nth=0 >> [data-squad-name]')) === 'Summit' && (await ben.page.getAttribute('[data-squad-row] >> nth=0', 'data-squad-rank')) === '1', t.replace(/\n+/g, ' / ').slice(0, 260));
+  const mine = ben.page.locator('[data-squad-row][data-own="true"]');
+  check('the person’s own squad is highlighted', (await mine.count()) === 1 && /Climbers/.test(await mine.innerText()) && /your squad/.test(await mine.innerText()) && /bg-surface-2/.test(await mine.getAttribute('class')) && (await mine.getAttribute('data-squad-rank')) === '2' && (await ben.page.locator('[data-squad-row][data-own="false"]').count()) === 1);
+  check('it shows total, members taking part and the average', /3 taking part · 4 verified/.test(await mine.innerText()) && (await mine.locator('[data-squad-average]').innerText()) === '1.3', await mine.innerText());
+  check('it says in one sentence how the ranking works', /Ranked by verified challenges per member taking part/.test(await text(ben.page, '[data-squad-rule]')) && /money is never counted/.test(await text(ben.page, '[data-squad-rule]')));
+  check('the board names no person and no squad of one', !/Ben|Cy|Dee|Eli|Fay|Gus|Solo/.test(t) && (await ben.page.locator('[data-squad-hint]').count()) === 0, t.replace(/\n+/g, ' / ').slice(0, 260));
+  await ben.page.locator('[data-squad-board]').screenshot({ path: OUT + '17-squad-board.png' });
+  await gus.page.goto(B + '/community'); await gus.page.waitForSelector('[data-squad-board] [data-squad-row]');
+  check('a squad without a place is shown to its own member with a calm hint', (await gus.page.locator('[data-squad-row]').count()) === 3 && /Solo/.test(await gus.page.locator('[data-squad-row][data-own="true"]').innerText()) && (await gus.page.getAttribute('[data-squad-row][data-own="true"]', 'data-squad-rank')) === '' && /once two of you have joined the mission/.test(await text(gus.page, '[data-squad-hint="unranked"]')));
+  await admin.page.goto(B + '/community'); await admin.page.waitForSelector('[data-squad-board]');
+  check('someone with no squad sees a hint that links to Squad', (await admin.page.locator('[data-squad-hint="no-squad"]').count()) === 1 && /You are not in a squad/.test(await text(admin.page, '[data-squad-hint="no-squad"]')) && (await admin.page.getAttribute('[data-squad-hint="no-squad"] a', 'href')) === '/squad' && (await admin.page.locator('[data-squad-row][data-own="true"]').count()) === 0 && (await admin.page.locator('[data-squad-row]').count()) === 2);
+  check('the mission card no longer says there is no ranking at all', !/There is no ranking/.test(await text(ben.page, '[data-season-card]')) && /No person is ranked/.test(await text(ben.page, '[data-season-card]')));
+
   // ───────────── phone
   const mctx = await browser.newContext({ ...devices['iPhone 13'], storageState: await ben.ctx.storageState() }); const mp = await mctx.newPage();
   for (const path of ['/community', '/squad?tab=missions']) {
     await mp.goto(B + path); await mp.waitForSelector('main');
     check(`${path} fits a phone`, (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   }
+  await mp.goto(B + '/community'); await mp.waitForSelector('[data-squad-board] [data-squad-row]');
+  check('the squad board fits a phone', (await mp.locator('[data-squad-row]').count()) === 2 && (await mp.evaluate(() => { const el = document.querySelector('[data-squad-board]'); return el.scrollWidth - el.clientWidth; })) <= 0 && (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
