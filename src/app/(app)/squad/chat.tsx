@@ -92,10 +92,10 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
             return (
               <div key={m.id} className={cn("group flex items-end gap-2", mine && "flex-row-reverse")}>
                 {mine ? null : <Avatar url={author?.avatar_url ?? null} name={name} size={28} frame={author?.frame} />}
-                <div className={cn("min-w-0 max-w-[80%] rounded-[14px] px-3.5 py-2", mine ? "bg-primary text-white" : "bg-surface-2 text-ink")}>
+                <div className={cn("min-w-0 max-w-[80%] rounded-[14px] px-3.5 py-2", mine ? "bg-primary-fill text-white" : "bg-surface-2 text-ink")}>
                   {mine ? null : <p className="text-xs font-medium text-ink-muted">{name}</p>}
-                  <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.body}</p>
-                  <p className={cn("mt-0.5 text-[11px]", mine ? "text-white/70" : "text-ink-faint")}>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.body}</p>
+                  <p className={cn("mt-0.5 text-xs", mine ? "text-white/70" : "text-ink-faint")}>
                     {new Date(m.created_at).toLocaleTimeString(t.intl, { hour: "numeric", minute: "2-digit" })}
                   </p>
                 </div>

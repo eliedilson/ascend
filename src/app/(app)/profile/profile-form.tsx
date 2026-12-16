@@ -82,7 +82,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <form action={action} className="space-y-4" noValidate>
       <Card>
-        <CardHeader eyebrow={t("Identity")} title={t("Profile")} />
+        <CardHeader title={t("Profile")} />
         <div className="space-y-5">
           <AvatarUploader profile={profile} />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -100,7 +100,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       </Card>
 
       <Card>
-        <CardHeader eyebrow={t("Direction")} title={t("Mission and goals")} />
+        <CardHeader title={t("Mission and goals")} />
         <div className="space-y-5">
           <Field label={t("Personal mission statement")} htmlFor="mission_statement" error={fe.mission_statement}>
             <Textarea id="mission_statement" name="mission_statement" rows={4} maxLength={600} defaultValue={v("mission_statement")} />
@@ -130,7 +130,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       </Card>
 
       <Card>
-        <CardHeader eyebrow={t("Privacy")} title={t("Who sees what")} />
+        <CardHeader title={t("Who sees what")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Money amounts")} htmlFor="money_visibility" hint={t("Private by default. Leaderboards never rank by money.")}>
             <Select id="money_visibility" name="money_visibility" defaultValue={v("money_visibility")}>

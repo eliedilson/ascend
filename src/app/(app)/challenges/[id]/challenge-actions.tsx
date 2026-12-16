@@ -105,7 +105,7 @@ export function ChallengeActions(props: Props) {
       {error ? <Notice>{error}</Notice> : null}
 
       {panel === "extend" ? (
-        <div className="space-y-3 rounded-[12px] border border-line bg-surface-2/60 p-4">
+        <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4">
           <Field label={t("New deadline")} htmlFor="extend-date" hint={t("You can extend once, up to {date}.", { date: t.date(props.extendMax) })}>
             <Input id="extend-date" type="date" min={props.extendMin} max={props.extendMax} value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
@@ -119,7 +119,7 @@ export function ChallengeActions(props: Props) {
           </div>
         </div>
       ) : panel === "fail" ? (
-        <div className="space-y-3 rounded-[12px] border border-line bg-surface-2/60 p-4">
+        <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4">
           <p className="text-sm text-ink-muted">{t("Not finishing is normal — it tells you what size of step fits your life right now. Nothing is taken away.")}</p>
           <Field label={t("What got in the way? (optional)")} htmlFor="fail-note" hint={t("ASCEND AI uses this to suggest a smaller version.")}>
             <Textarea id="fail-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -190,7 +190,7 @@ export function ChallengeActions(props: Props) {
 function Confirm({ text, confirm, pending, onCancel, onConfirm }: { text: string; confirm: string; pending: boolean; onCancel: () => void; onConfirm: () => void }) {
   const t = useT();
   return (
-    <div className="space-y-3 rounded-[12px] border border-line bg-surface-2/60 p-4" role="group" aria-label={confirm}>
+    <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4" role="group" aria-label={confirm}>
       <p className="text-sm text-ink">{text}</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="danger" disabled={pending} onClick={onConfirm}>

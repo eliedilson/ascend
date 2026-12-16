@@ -4,17 +4,18 @@
  */
 export type Frame = { level: number; name: string; /** CSS for the ring around the avatar. */ ring: string; double?: boolean };
 
+/** One quiet ladder: greys, then the app's blue, then white, then gold. No frame mixes hues. */
 export const FRAMES: Frame[] = [
   { level: 1, name: "Plain", ring: "var(--border-strong)" },
-  { level: 2, name: "Ember", ring: "#c2410c" },
+  { level: 2, name: "Slate", ring: "#64748b" },
   { level: 3, name: "Steel", ring: "#94a3b8" },
-  { level: 4, name: "Verdant", ring: "#22c55e" },
-  { level: 5, name: "Azure", ring: "#3b82f6" },
-  { level: 6, name: "Violet", ring: "#a855f7" },
-  { level: 7, name: "Aurora", ring: "conic-gradient(from 140deg, #22d3ee, #a855f7, #22d3ee)" },
-  { level: 8, name: "Gold", ring: "conic-gradient(from 30deg, #f59e0b, #fde68a, #b45309, #f59e0b)" },
-  { level: 9, name: "Legacy", ring: "conic-gradient(from 0deg, #f8fafc, #94a3b8, #f8fafc, #64748b, #f8fafc)", double: true },
-  { level: 10, name: "Ascended", ring: "conic-gradient(from 0deg, #f59e0b, #ef4444, #a855f7, #3b82f6, #22c55e, #f59e0b)", double: true },
+  { level: 4, name: "Silver", ring: "#cbd5e1" },
+  { level: 5, name: "Azure", ring: "var(--primary)" },
+  { level: 6, name: "Cobalt", ring: "var(--primary)", double: true },
+  { level: 7, name: "Ice", ring: "#f1f5f9" },
+  { level: 8, name: "Gold", ring: "#d4a94a" },
+  { level: 9, name: "Legacy", ring: "#f1f5f9", double: true },
+  { level: 10, name: "Ascended", ring: "#d4a94a", double: true },
 ];
 
 export function frameOf(level: number | null | undefined): Frame {

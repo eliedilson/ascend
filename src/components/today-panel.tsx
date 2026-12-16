@@ -115,7 +115,7 @@ export async function TodayPanel({
   const dateLabel = new Date(`${today.date}T00:00:00Z`).toLocaleDateString(t.locale === "en" ? "en-GB" : t.intl, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
   return (
-    <section aria-labelledby="today-title" data-today className="rounded-[16px] border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby="today-title" data-today className="rounded-[14px] border border-line bg-surface p-5 sm:p-6">
       <p className="eyebrow">{t("Today · {date}", { date: dateLabel })}</p>
       <h2 id="today-title" className="mt-2 text-xl font-semibold tracking-tight text-ink sm:text-2xl" data-today-headline>
         {headline(today, hasActive, t)}
@@ -164,7 +164,7 @@ export async function TodayPanel({
             </div>
           ) : next ? (
             <div className="rounded-[14px] border border-primary/35 bg-primary/[0.06] p-4 sm:p-5" data-today-next={next.kind}>
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("Your next mission")}</p>
+              <p className="text-sm font-medium text-primary">{t("Your next mission")}</p>
               <Link href={`/challenges/${next.row.id}`} className="mt-2 block text-lg font-semibold leading-snug tracking-tight text-ink hover:underline">
                 {next.row.challenge.title}
               </Link>
@@ -218,7 +218,7 @@ export async function TodayPanel({
 
           {rest.length ? (
             <div>
-              <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("Also on your plate")}</h3>
+              <h3 className="text-sm font-medium text-ink-muted">{t("Also on your plate")}</h3>
               <ul className="mt-2 divide-y divide-line" data-today-list>
                 {rest.map((item) => {
                   const Icon = item.kind === "done_today" ? Check : item.kind === "waiting" ? Hourglass : Circle;
@@ -250,7 +250,7 @@ export async function TodayPanel({
           ) : null}
           {today.paused.length ? (
             <div data-today-paused>
-              <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("Paused")}</h3>
+              <h3 className="text-sm font-medium text-ink-muted">{t("Paused")}</h3>
               <ul className="mt-2 divide-y divide-line">
                 {today.paused.map(({ row, since }) => (
                   <li key={row.id} className="flex items-center gap-3 py-3">
@@ -270,13 +270,13 @@ export async function TodayPanel({
 
         <div className="min-w-0 space-y-5">
           <div data-today-week>
-            <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("This week so far")}</h3>
+            <h3 className="text-sm font-medium text-ink-muted">{t("This week so far")}</h3>
             <ol className="mt-3 flex gap-1.5" aria-label={t("Days this week with logged or verified work")}>
               {today.week.days.map((d, i) => (
                 <li key={d.date} className="flex flex-1 flex-col items-center gap-1.5">
                   <span
                     className={cn(
-                      "flex h-8 w-full max-w-9 items-center justify-center rounded-[9px] border text-[11px] font-medium",
+                      "flex h-8 w-full max-w-9 items-center justify-center rounded-[10px] border text-xs font-medium",
                       d.active ? "border-primary/50 bg-primary/20 text-ink" : d.future ? "border-line/60 text-ink-faint/60" : "border-line text-ink-faint",
                       d.today && "ring-2 ring-primary/50 ring-offset-2 ring-offset-surface",
                     )}
@@ -301,7 +301,7 @@ export async function TodayPanel({
                   <dd className="text-lg font-semibold tabular-nums tracking-tight text-ink" data-week={s.key}>
                     {s.value}
                   </dd>
-                  <dt className="text-[11px] text-ink-faint">{s.label}</dt>
+                  <dt className="text-xs text-ink-faint">{s.label}</dt>
                 </div>
               ))}
             </dl>
@@ -332,7 +332,7 @@ export async function TodayPanel({
 
           {today.attention.length ? (
             <div data-today-attention>
-              <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("Needs a decision")}</h3>
+              <h3 className="text-sm font-medium text-ink-muted">{t("Needs a decision")}</h3>
               <ul className="mt-2 space-y-2">
                 {today.attention.map((a) => (
                   <li key={a.key} className="flex items-start justify-between gap-3 rounded-[10px] border border-line bg-surface-2/60 px-3 py-2.5">
@@ -347,7 +347,7 @@ export async function TodayPanel({
           ) : null}
 
           <div data-today-balance>
-            <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("Balance")}</h3>
+            <h3 className="text-sm font-medium text-ink-muted">{t("Balance")}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               {t.rich(
                 "<b>{pillar}</b> is your lowest pillar at <n>{score}</n>.",

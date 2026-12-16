@@ -11,10 +11,13 @@
   --border-strong: #2b3a5a;
   --text: #e8edf7;
   --text-muted: #94a1ba;
-  --text-faint: #7180a0;
+  --text-faint: #7c8bab;
 
   --primary: #2f7bff;
   --primary-hover: #4d8fff;
+  /* Behind white text: a shade darker, so the text passes WCAG AA (4.6:1). */
+  --primary-fill: #2a6fe8;
+  --primary-fill-hover: #2563eb;
   --primary-soft: rgba(47, 123, 255, 0.14);
   --danger: #ff6b6b;
   --danger-soft: rgba(255, 107, 107, 0.12);
@@ -46,6 +49,8 @@
   --color-ink-faint: var(--text-faint);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-fill: var(--primary-fill);
+  --color-primary-fill-hover: var(--primary-fill-hover);
   --color-primary-soft: var(--primary-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -53,7 +58,6 @@
   --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --radius-card: 14px;
 }
 
 html {
@@ -280,9 +284,6 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* Landing-page app preview */
-.hero-stage {
-  perspective: 1100px;
-}
 @keyframes preview-pop {
   0% {
     opacity: 0;

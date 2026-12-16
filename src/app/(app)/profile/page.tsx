@@ -40,7 +40,7 @@ export default async function ProfilePage() {
       <ProfileForm profile={profile} />
 
       <Card className="mt-4 scroll-mt-24" id="frame">
-        <CardHeader eyebrow={t("Profile frame")} title={t("How your photo appears")} />
+        <CardHeader title={t("How your photo appears")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Each level you reach unlocks a frame. Your squad sees the one you wear.")}</p>
         <FramePicker
           key={profile.frame}
@@ -54,7 +54,6 @@ export default async function ProfilePage() {
 
       <Card className="mt-4">
         <CardHeader
-          eyebrow={t("Dreams")}
           title={t("What you’re building toward")}
           action={
             <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
@@ -93,7 +92,7 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("Connected apps")} title={t("Strava, Fitbit and Open Library")} />
+        <CardHeader title={t("Strava, Fitbit and Open Library")} />
         <p className="-mt-2 text-sm text-ink-muted">
           {connections.length
             ? t("Connected: {apps}. Your workouts, sleep and finished books are logged on matching challenges.", { apps: connections.map((c) => APPS[c.provider].name).join(", ") })
@@ -105,7 +104,7 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="app">
-        <CardHeader eyebrow={t("App")} title={t("ASCEND on your phone")} />
+        <CardHeader title={t("ASCEND on your phone")} />
         <div className="-mt-1 space-y-5">
           <InstallSection />
           <PushSection configured={pushConfigured()} vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
@@ -113,20 +112,20 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="notifications">
-        <CardHeader eyebrow={t("Notifications")} title={t("What ASCEND tells you about")} />
+        <CardHeader title={t("What ASCEND tells you about")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}</p>
         <NotificationSettings initial={prefs} />
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="language">
-        <CardHeader eyebrow={t("Settings")} title={t("Language")} />
+        <CardHeader title={t("Language")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
         <LanguageSwitch />
       </Card>
 
       {rhythm.ready ? (
         <Card className="mt-4 scroll-mt-24" id="rhythm">
-          <CardHeader eyebrow={t("Rhythm")} title={t("Breaks and quiet hours")} />
+          <CardHeader title={t("Breaks and quiet hours")} />
           <div className="-mt-1 space-y-6">
             <div data-break-state={rhythm.onBreak ? "on" : "off"}>
               <h3 className="text-sm font-medium text-ink">{t("Take a break")}</h3>
@@ -149,7 +148,7 @@ export default async function ProfilePage() {
       ) : null}
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("Onboarding")} title={t("Your answers")} />
+        <CardHeader title={t("Your answers")} />
         <p className="text-sm text-ink-muted">
           {t("Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.")}
         </p>
@@ -159,7 +158,7 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("Account")} title={t("Session")} />
+        <CardHeader title={t("Session")} />
         <form id="signout-form" action="/auth/signout" method="post">
           <SignOutCleanup formId="signout-form" />
           <button type="submit" className={buttonClass("danger", "sm")}>
@@ -178,7 +177,7 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="delete">
-        <CardHeader eyebrow={t("Account")} title={t("Delete account")} />
+        <CardHeader title={t("Delete account")} />
         <DeleteAccount />
       </Card>
     </div>

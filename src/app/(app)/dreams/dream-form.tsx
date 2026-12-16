@@ -83,7 +83,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Card>
-        <CardHeader eyebrow={t("The dream")} title={t("What do you want to make real?")} />
+        <CardHeader title={t("What do you want to make real?")} />
         <div className="space-y-4">
           <Field label={t("Name your dream")} htmlFor="title" error={errors.title}>
             <Input id="title" maxLength={120} placeholder={t("e.g. Buy my first home")} value={v.title} onChange={(e) => set("title", e.target.value)} />
@@ -109,7 +109,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
       </Card>
 
       <Card>
-        <CardHeader eyebrow={t("Private")} title={t("The money side")} />
+        <CardHeader title={t("The money side")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">
           {t("Optional, and only ever visible to you. These numbers are never shown to your squad, whatever the sharing setting below.")}
         </p>
@@ -130,7 +130,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
       </Card>
 
       <Card>
-        <CardHeader eyebrow={t("Sharing")} title={t("Who can see this dream")} />
+        <CardHeader title={t("Who can see this dream")} />
         <Field label={t("Visibility")} htmlFor="visibility" hint={t("Squad mates see the title and progress only. Costs, savings and the roadmap stay private.")}>
           <Select id="visibility" value={v.visibility} onChange={(e) => set("visibility", e.target.value as DreamFormValues["visibility"])}>
             <option value="private">{t("Private — only me")}</option>

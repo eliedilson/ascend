@@ -20,7 +20,7 @@ export function NotificationSettings({ initial }: { initial: NotificationPref[] 
   return (
     <div>
       <div role="table" aria-label={t("Notification settings")} className="text-sm">
-        <div role="row" className="flex items-center gap-3 border-b border-line pb-2 text-xs uppercase tracking-wide text-ink-faint">
+        <div role="row" className="flex items-center gap-3 border-b border-line pb-2 text-xs text-ink-faint">
           <span role="columnheader" className="flex-1">
             {t("Notify me about")}
           </span>

@@ -43,14 +43,14 @@ export function FramePicker({ level, current, name, avatarUrl, titles }: { level
                   });
                 }}
                 className={cn(
-                  "flex w-full flex-col items-center gap-2 rounded-[12px] border px-2 py-3 text-center transition-colors",
+                  "flex w-full flex-col items-center gap-2 rounded-[10px] border px-2 py-3 text-center transition-colors",
                   on ? "border-primary/60 bg-primary-soft" : "border-line hover:border-line-strong",
                   !unlocked && "cursor-not-allowed opacity-45 hover:border-line",
                 )}
               >
                 <Avatar url={avatarUrl} name={name} size={44} frame={f.level} />
                 <span className="text-xs font-medium text-ink">{t(f.name)}</span>
-                <span className="flex items-center gap-1 text-[11px] text-ink-faint">
+                <span className="flex items-center gap-1 text-xs text-ink-faint">
                   {unlocked ? null : <Lock size={10} aria-hidden />}
                   {f.level === 1 ? t("Everyone") : `${t("Level {n}", { n: f.level })}${titles[f.level] ? ` · ${t(titles[f.level])}` : ""}`}
                 </span>

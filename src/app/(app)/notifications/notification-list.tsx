@@ -83,7 +83,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
             </>
           );
           return (
-            <li key={n.id} className={`flex items-start gap-3 rounded-[12px] border px-4 py-3 ${n.read_at ? "border-line bg-surface" : "border-primary/30 bg-primary-soft"}`}>
+            <li key={n.id} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3 ${n.read_at ? "border-line bg-surface" : "border-primary/30 bg-primary-soft"}`}>
               <Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
               {n.link ? (
                 <Link href={n.link} className="min-w-0 flex-1" onClick={() => (!n.read_at ? run(() => markNotificationsRead([n.id])) : undefined)}>
@@ -97,7 +97,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
                 disabled={pending}
                 onClick={() => run(() => deleteNotification(n.id))}
                 aria-label={t("Remove notification: {title}", { title: shown.title })}
-                className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
+                className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-3 hover:text-ink"
               >
                 <X size={15} aria-hidden />
               </button>

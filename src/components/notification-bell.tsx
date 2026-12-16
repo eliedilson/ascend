@@ -6,7 +6,7 @@ export async function NotificationBell({ unread, wide = false }: { unread: numbe
   const t = await getT();
   const label = unread ? t("Notifications, {n} unread", { n: unread }) : t("Notifications");
   const dot = unread ? (
-    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-white">{unread > 99 ? "99+" : unread}</span>
+    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary-fill px-1 text-xs font-semibold tabular-nums text-white">{unread > 99 ? "99+" : unread}</span>
   ) : null;
 
   if (wide) {

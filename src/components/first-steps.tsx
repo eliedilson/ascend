@@ -53,7 +53,7 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
                 <span
                   className={
                     s.done
-                      ? "grid size-5 shrink-0 place-items-center rounded-full bg-primary text-white"
+                      ? "grid size-5 shrink-0 place-items-center rounded-full bg-primary-fill text-white"
                       : "grid size-5 shrink-0 place-items-center rounded-full border border-line"
                   }
                   aria-hidden

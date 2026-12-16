@@ -40,7 +40,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
         e.preventDefault();
         close();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-[18px] border border-line bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(92vw,26rem)] rounded-[14px] border border-line bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
       <div className="max-h-[85dvh] overflow-y-auto p-6 text-center sm:p-8">
         <p className="eyebrow">{count > 1 ? t("Achievements unlocked") : data.level ? t("Level up") : t("Badge earned")}</p>

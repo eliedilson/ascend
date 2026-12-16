@@ -89,7 +89,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader eyebrow={t("Balance")} title={t("Six pillars")} />
+          <CardHeader title={t("Six pillars")} />
           <ul className="space-y-3">
             {PILLARS.map((pillar) => {
               const score = p.pillars[pillar] ?? 0;
@@ -108,7 +108,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         </Card>
 
         <Card>
-          <CardHeader eyebrow={t("Earned")} title={`${t("Badges")}${p.badges.length ? ` · ${p.badges.length}` : ""}`} />
+          <CardHeader title={`${t("Badges")}${p.badges.length ? ` · ${p.badges.length}` : ""}`} />
           {p.badges.length ? (
             <ul className="grid grid-cols-2 gap-2">
               {p.badges.map((b) => (
@@ -125,7 +125,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       </div>
 
       <Card>
-        <CardHeader eyebrow={t("Shared publicly")} title={t("Challenges")} />
+        <CardHeader title={t("Challenges")} />
         {p.running.length || p.completed.length ? (
           <ul className="divide-y divide-line">
             {p.running.map((c, i) => (
@@ -164,7 +164,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
       {p.dreams.length ? (
         <Card>
-          <CardHeader eyebrow={t("Shared publicly")} title={t("Dreams")} />
+          <CardHeader title={t("Dreams")} />
           <ul className="grid gap-3 sm:grid-cols-2">
             {p.dreams.map((d, i) => (
               <li key={i} className="rounded-[10px] border border-line bg-surface-2/60 p-3">

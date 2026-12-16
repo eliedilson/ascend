@@ -51,7 +51,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
       {error ? <Notice>{error}</Notice> : null}
 
       <Card>
-        <CardHeader eyebrow={t("Invite")} title={t("Bring a friend in")} />
+        <CardHeader title={t("Bring a friend in")} />
         <p className="-mt-2 text-sm text-ink-muted">
           {t("Anyone with this link can join until the squad is full ({n}/15). Share it only with people you trust.", { n: members.length })}
         </p>
@@ -59,7 +59,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
           <label htmlFor="invite-link" className="sr-only">
             {t("Invite link")}
           </label>
-          <Input id="invite-link" readOnly value={link} className="min-w-0 flex-1 font-mono text-[13px]" onFocus={(e) => e.currentTarget.select()} />
+          <Input id="invite-link" readOnly value={link} className="min-w-0 flex-1 font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
           <Button
             variant="secondary"
             onClick={async () => {
@@ -83,7 +83,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
       </Card>
 
       <Card>
-        <CardHeader eyebrow={t("Members")} title={t("{n} of 15", { n: members.length })} />
+        <CardHeader title={t("{n} of 15", { n: members.length })} />
         <ul className="divide-y divide-line">
           {members.map((m) => {
             const isMe = m.user_id === me;
@@ -186,7 +186,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
 
       {isAdmin ? (
         <Card>
-          <CardHeader eyebrow={t("Admin")} title={t("Reports")} />
+          <CardHeader title={t("Reports")} />
           {reports.length ? (
             <ul className="divide-y divide-line">
               {reports.map((r) => (
@@ -229,7 +229,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
 
       {isAdmin ? (
         <Card>
-          <CardHeader eyebrow={t("Admin")} title={t("Squad details")} />
+          <CardHeader title={t("Squad details")} />
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -256,7 +256,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
       ) : null}
 
       <Card>
-        <CardHeader eyebrow={t("Membership")} title={t("Leave this squad")} />
+        <CardHeader title={t("Leave this squad")} />
         <p className="-mt-2 text-sm text-ink-muted">
           {t("Your challenges, XP and level stay with you.")} {isAdmin && admins === 1 && members.length > 1 ? t("The longest-standing member becomes admin.") : ""}
           {members.length === 1 ? t("You are the last member, so the squad and its feed will be deleted.") : ""}

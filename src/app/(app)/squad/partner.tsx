@@ -44,7 +44,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
 
   const myCheckIn = (
     <Card>
-      <CardHeader eyebrow={t("Daily check-in")} title={checkedToday ? t("You’ve checked in today") : t("Check in for today")} />
+      <CardHeader title={checkedToday ? t("You’ve checked in today") : t("Check in for today")} />
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
@@ -69,7 +69,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
     return (
       <div className="max-w-2xl space-y-4">
         <Card>
-          <CardHeader eyebrow={t("Accountability")} title={t("Choose a partner")} />
+          <CardHeader title={t("Choose a partner")} />
           <p className="-mt-2 text-sm text-ink-muted">{t("You each see the other’s daily check-ins, and whether a deadline has slipped. Nothing private is shared.")}</p>
           {candidates.length ? (
             <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -107,7 +107,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
     return (
       <div className="max-w-2xl space-y-4">
         <Card>
-          <CardHeader eyebrow={t("Accountability")} title={incoming ? t("{name} asked to be your partner", { name: label(partner, t) }) : t("Waiting for {name}", { name: label(partner, t) })} />
+          <CardHeader title={incoming ? t("{name} asked to be your partner", { name: label(partner, t) }) : t("Waiting for {name}", { name: label(partner, t) })} />
           <p className="-mt-2 text-sm text-ink-muted">
             {incoming ? t("If you accept, you’ll each see the other’s daily check-ins and whether a deadline has slipped.") : t("They’ll see your request the next time they open their squad.")}
           </p>
@@ -214,7 +214,7 @@ function Week({ days, checkIns, today }: { days: string[]; checkIns: CheckIn[]; 
               className={cn("mx-auto block h-2 rounded-full", done ? "bg-success" : day === today ? "bg-surface-3 ring-1 ring-line-strong" : "bg-surface-3")}
               aria-hidden
             />
-            <span className="mt-1.5 block font-mono text-[10px] uppercase text-ink-faint">
+            <span className="mt-1.5 block font-mono text-xs uppercase text-ink-faint">
               {new Date(`${day}T00:00:00Z`).toLocaleDateString(t.intl, { weekday: "short", timeZone: "UTC" })}
               <span className="sr-only">: {done ? t("checked in") : t("no check-in")}</span>
             </span>

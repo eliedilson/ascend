@@ -44,7 +44,7 @@ export async function ChallengeItem({
   const status = STATUS_LABEL[row.status];
 
   return (
-    <article className="relative min-w-0 rounded-[12px] border border-line bg-surface-2/60 p-4 transition-colors hover:border-line-strong">
+    <article className="relative min-w-0 rounded-[10px] border border-line bg-surface-2/60 p-4 transition-colors hover:border-line-strong">
       <div className="flex flex-wrap items-center gap-2">
         {c.pillars.map((p) => (
           <PillarChip key={p} pillar={p} muted={muted} />
@@ -64,7 +64,7 @@ export async function ChallengeItem({
         </span>
       </div>
       <h3 className="mt-3 font-medium text-ink">
-        <Link href={`/challenges/${row.id}`} className="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary">
+        <Link href={`/challenges/${row.id}`} className="after:absolute after:inset-0 after:rounded-[10px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary">
           {title}
         </Link>
       </h3>

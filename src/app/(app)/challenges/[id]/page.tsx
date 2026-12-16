@@ -145,7 +145,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {verification ? (
           <Card>
-            <CardHeader eyebrow={tx(t, "Verified", "challenge")} title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
+            <CardHeader title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
             <p className="text-sm text-ink-muted">
               {t("{xp} base XP", { xp: t.num(verification.base_xp) })}
               {verification.streak_bonus_pct > 0 ? ` + ${t("{pct}% streak bonus ({weeks} weeks)", { pct: verification.streak_bonus_pct, weeks: verification.streak_weeks })}` : ""}
@@ -260,7 +260,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         {row.status !== "draft" ? (
           <>
             <Card>
-              <CardHeader eyebrow={t("Progress")} title={editable ? t("Log progress") : t("Progress history")} />
+              <CardHeader title={editable ? t("Log progress") : t("Progress history")} />
               <ProgressLogSection
                 id={row.id}
                 unit={unit}
@@ -274,7 +274,6 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             </Card>
             <Card>
               <CardHeader
-                eyebrow={t("Proof")}
                 title={self ? t("Proof (optional)") : t("Proof · {kind}", { kind: t(PROOF_LABELS[c.proof_type as keyof typeof PROOF_LABELS] ?? "required") })}
               />
               {active && !self ? <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Proof is what turns effort into verified progress and full XP.")}</p> : null}
@@ -285,7 +284,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {canPublish ? (
           <Card>
-            <CardHeader eyebrow={t("Library")} title={published ? t("Shared as a template") : t("Share as a template")} />
+            <CardHeader title={published ? t("Shared as a template") : t("Share as a template")} />
             <div className="-mt-2">
               <PublishControl id={row.id} published={published} />
             </div>

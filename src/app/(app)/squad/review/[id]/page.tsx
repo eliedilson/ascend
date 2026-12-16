@@ -57,7 +57,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
       <div className="mt-6 space-y-4">
         <Card>
-          <CardHeader eyebrow={t("The challenge")} title={t("What they committed to")} />
+          <CardHeader title={t("What they committed to")} />
           {detail.description ? <p className="-mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{detail.description}</p> : null}
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
             <Fact label={t("Target")} value={`${t.num(Number(detail.target_value))} ${detail.unit}`} />
@@ -73,12 +73,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </Card>
 
         <Card>
-          <CardHeader eyebrow={t("The evidence")} title={t("Proof")} />
+          <CardHeader title={t("Proof")} />
           <ul className="space-y-3">
             {detail.proofs.map((p) => {
               const link = p.link_url && /^https?:\/\//i.test(p.link_url) ? p.link_url : null;
               return (
-                <li key={p.id} className="rounded-[12px] border border-line bg-surface-2/60 p-4">
+                <li key={p.id} className="rounded-[10px] border border-line bg-surface-2/60 p-4">
                   <p className="text-sm font-medium text-ink">{t(PROOF_LABELS[p.kind as keyof typeof PROOF_LABELS] ?? "Proof")}</p>
                   {p.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{p.body}</p> : null}
                   {p.lessons?.length ? (
@@ -103,7 +103,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </Card>
 
         <Card>
-          <CardHeader eyebrow={t("Your call")} title={detail.my_decision === null ? t("Does the proof show it was done?") : t("You’ve already reviewed this")} />
+          <CardHeader title={detail.my_decision === null ? t("Does the proof show it was done?") : t("You’ve already reviewed this")} />
           {detail.my_decision === null ? (
             <ReviewForm userChallengeId={detail.id} owner={owner} />
           ) : (

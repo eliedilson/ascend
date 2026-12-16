@@ -136,18 +136,18 @@ export default async function LandingPage() {
         {/* Hero */}
         <section className="rise-in grid items-start gap-14 pb-20 pt-14 sm:pb-24 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
           <div>
-            <p className="eyebrow">{t("The human potential platform")}</p>
+            <p className="eyebrow">{t("Goals, proof and a squad")}</p>
             <h1 className="mt-5 max-w-2xl text-[2.6rem] font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl lg:text-7xl">
               {t("Your life is your greatest project.")}
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted">
               {t(
-                "ASCEND turns your dreams into structured challenges. Finish them, prove them, and level up with the friends who hold you to it — in every area of life, not just one.",
+                "ASCEND turns your dreams into structured challenges. Finish them, prove them, and level up with the friends who hold you to it. In every area of life, not just one.",
               )}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/signup" className={buttonClass("primary", "lg")}>
-                {t("Begin your ascent")}
+                {t("Create your account")}
               </Link>
               <Link href="/login" className={buttonClass("secondary", "lg")}>
                 {t("I already have an account")}
@@ -234,7 +234,7 @@ export default async function LandingPage() {
 
         {/* Closing call to action */}
         <section aria-labelledby="start-heading" className="border-t border-line py-20 sm:py-24">
-          <div className="rounded-[20px] border border-line bg-surface px-6 py-14 text-center sm:px-12">
+          <div className="rounded-[14px] border border-line bg-surface px-6 py-14 text-center sm:px-12">
             <h2 id="start-heading" className="mx-auto max-w-xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               {t("Start with one challenge.")}
             </h2>
@@ -243,7 +243,7 @@ export default async function LandingPage() {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link href="/signup" className={buttonClass("primary", "lg")}>
-                {t("Begin your ascent")}
+                {t("Create your account")}
               </Link>
               <Link href="/login" className={buttonClass("ghost", "lg")}>
                 {t("Sign in")}

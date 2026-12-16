@@ -198,8 +198,8 @@ const home: Messages = {
 
   // ───────────── My Journey
   "Where you stand": "Onde estás",
-  "Levels measure effort and verified accomplishment — never income or appearance.":
-    "Os níveis medem esforço e conquistas verificadas — nunca rendimento nem aparência.",
+  "Levels measure effort and verified accomplishment, never income or appearance.":
+    "Os níveis medem esforço e conquistas verificadas, nunca rendimento nem aparência.",
   Scores: "Pontuações",
   Pillars: "Pilares",
   "{unlocked} of {total} skills": "{unlocked} de {total} competências",
@@ -507,12 +507,12 @@ const home: Messages = {
 
   // ───────────── Profile frames
   Plain: "Simples",
-  Ember: "Brasa",
+  Slate: "Ardósia",
   Steel: "Aço",
-  Verdant: "Verdejante",
+  Silver: "Prata",
   Azure: "Azul-celeste",
-  Violet: "Violeta",
-  Aurora: "Aurora",
+  Cobalt: "Cobalto",
+  Ice: "Gelo",
   Gold: "Ouro",
   "{frame} frame": "Moldura {frame}",
   "{frame} frame, unlocks at level {n}": "Moldura {frame}, desbloqueia no nível {n}",

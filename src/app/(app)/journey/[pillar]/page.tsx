@@ -71,7 +71,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
         <ArrowLeft size={14} aria-hidden /> {t("My Journey")}
       </Link>
 
-      <header className="mt-4 rounded-[16px] border border-line bg-surface p-5 sm:p-6">
+      <header className="mt-4 rounded-[14px] border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="eyebrow flex items-center gap-2">
@@ -136,7 +136,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Card data-pillar-raise>
-            <CardHeader eyebrow={t("Next")} title={t("What raises it")} />
+            <CardHeader title={t("What raises it")} />
             {closest ? (
               <div>
                 <p className="-mt-1 mb-3 text-sm text-ink-muted">
@@ -168,7 +168,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
 
           {data ? (
             <Card data-pillar-skills>
-              <CardHeader eyebrow={t("Skills")} title={t("{pillar} skill tree", { pillar: label })} />
+              <CardHeader title={t("{pillar} skill tree", { pillar: label })} />
               <p className="-mt-1 mb-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
                 {t("Three paths, three steps each. You choose what to unlock, in the order that fits your life. Skills are recognition of verified work; they do not change XP or levels.")}
               </p>
@@ -178,7 +178,6 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
 
           <Card data-pillar-missions>
             <CardHeader
-              eyebrow={t("Missions")}
               title={t("Running in this pillar")}
               action={
                 <Link href="/challenges" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
@@ -201,7 +200,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
         <div className="min-w-0 space-y-4">
           {journey ? (
             <Card data-pillar-analytics>
-              <CardHeader eyebrow={t("Analytics")} title={t("Verified work")} />
+              <CardHeader title={t("Verified work")} />
               <dl className="grid grid-cols-2 gap-2">
                 {[
                   ["verified", journey.verified, t("Challenges verified")],
@@ -217,7 +216,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                   </div>
                 ))}
               </dl>
-              <h3 className="mt-5 text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t("Points per week, last 12 weeks")}</h3>
+              <h3 className="mt-5 text-sm font-medium text-ink-muted">{t("Points per week, last 12 weeks")}</h3>
               <div className="mt-3 flex h-20 items-end gap-1" role="img" aria-label={t("Points earned per week over the last twelve weeks: {points}", { points: journey.weeks.map((w) => w.points).join(", ") })} data-pillar-weeks>
                 {journey.weeks.map((w) => (
                   <span key={w.week} className="flex h-full flex-1 items-end rounded-[4px] bg-surface-2/70" title={t("Week of {date}: {n} points", { date: t.date(w.week), n: w.points })}>
@@ -245,7 +244,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
           ) : null}
 
           <Card data-pillar-badges>
-            <CardHeader eyebrow={t("Achievements")} title={t("{pillar} badges", { pillar: t(meta.short) })} />
+            <CardHeader title={t("{pillar} badges", { pillar: t(meta.short) })} />
             {pillarBadges.length ? (
               <ul className="space-y-3">
                 {pillarBadges.map((b) => (

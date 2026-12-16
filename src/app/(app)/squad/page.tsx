@@ -170,7 +170,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
           })}
         </ol>
       </Card>
-      <p className="mt-3 text-xs text-ink-faint">{t("Ranked by XP earned from verified challenges — effort and follow-through, never money.")}</p>
+      <p className="mt-3 text-xs text-ink-faint">{t("Ranked by XP earned from verified challenges: effort and follow-through, never money.")}</p>
     </div>
   );
 }

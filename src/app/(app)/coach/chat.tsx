@@ -91,7 +91,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                       if (c.id === id) router.push("/coach");
                     })
                   }
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-3 hover:text-ink"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>
@@ -131,8 +131,8 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                 <div
                   data-role={m.role}
                   className={cn(
-                    "max-w-[88%] whitespace-pre-wrap break-words rounded-[14px] px-4 py-3 text-[15px] leading-relaxed sm:max-w-[80%]",
-                    m.role === "user" ? "bg-primary text-white" : "border border-line bg-surface-2 text-ink",
+                    "max-w-[88%] whitespace-pre-wrap break-words rounded-[14px] px-4 py-3 text-sm leading-relaxed sm:max-w-[80%]",
+                    m.role === "user" ? "bg-primary-fill text-white" : "border border-line bg-surface-2 text-ink",
                   )}
                 >
                   <span className="sr-only">{m.role === "user" ? t("You: ") : "ASCEND AI: "}</span>

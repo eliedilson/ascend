@@ -189,7 +189,7 @@ const work: Messages = {
   "I want to run a half marathon by next autumn.": "Quero correr uma meia maratona até ao próximo outono.",
   "In ASCEND: add it in Dream Builder for a roadmap with four milestones, or use Challenges → AI suggestions → “Turn a goal into a mission” for a chain of challenges. Spend only money you have; never borrow to start.": "Na ASCEND: adiciona-o no Construtor de Sonhos para teres um roteiro com quatro marcos, ou usa Desafios → Sugestões da IA → “Transformar um objetivo numa missão” para teres uma cadeia de desafios. Gasta apenas o dinheiro que tens; nunca peças emprestado para começar.",
   "It is a real, legally registered business with customers, and it pays its own way.": "É um negócio real, legalmente registado, com clientes, e que se paga a si próprio.",
-  "It knows your goals, your challenges, your history and your scores — and tells you the truth about them.": "Conhece os teus objetivos, os teus desafios, o teu histórico e as tuas pontuações — e diz-te a verdade sobre eles.",
+  "It knows your goals, your challenges, your history and your scores, and tells you the truth about them.": "Conhece os teus objetivos, os teus desafios, o teu histórico e as tuas pontuações, e diz-te a verdade sobre eles.",
   "JPG, PNG or WebP, up to 5 MB. Only you can see it.": "JPG, PNG ou WebP, até 5 MB. Só tu a podes ver.",
   "JPG, PNG, WebP or PDF, up to 10 MB. Only you can open it.": "JPG, PNG, WebP ou PDF, até 10 MB. Só tu o podes abrir.",
   "Keep it": "Manter",

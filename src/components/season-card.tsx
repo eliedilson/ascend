@@ -22,7 +22,7 @@ export async function SeasonCard({ season }: { season: Season }) {
       }
     : null;
   return (
-    <section aria-labelledby="season-title" className="rounded-[16px] border border-line bg-surface p-5 sm:p-6" data-season-card={season.phase}>
+    <section aria-labelledby="season-title" className="rounded-[14px] border border-line bg-surface p-5 sm:p-6" data-season-card={season.phase}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">

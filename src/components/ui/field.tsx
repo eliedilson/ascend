@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cn } from "@/lib/cn";
 
 const control =
-  "w-full rounded-[10px] border border-line bg-surface-2 px-3.5 text-[15px] text-ink placeholder:text-ink-faint " +
+  "w-full rounded-[10px] border border-line bg-surface-2 px-3.5 text-base text-ink placeholder:text-ink-faint " +
   "transition-colors hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 " +
   "disabled:opacity-60";
 

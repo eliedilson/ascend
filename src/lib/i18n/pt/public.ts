@@ -13,11 +13,11 @@ const publicPages: Messages = {
   "Sign in": "Iniciar sessão",
   "Sign out": "Terminar sessão",
   "Get started": "Começar",
-  "The human potential platform": "A plataforma do potencial humano",
+  "Goals, proof and a squad": "Objetivos, provas e uma equipa",
   "Your life is your greatest project.": "A tua vida é o teu maior projeto.",
-  "ASCEND turns your dreams into structured challenges. Finish them, prove them, and level up with the friends who hold you to it — in every area of life, not just one.":
-    "A ASCEND transforma os teus sonhos em desafios estruturados. Conclui-os, comprova-os e sobe de nível com os amigos que não te deixam desistir — em todas as áreas da vida, não só numa.",
-  "Begin your ascent": "Começa a tua ascensão",
+  "ASCEND turns your dreams into structured challenges. Finish them, prove them, and level up with the friends who hold you to it. In every area of life, not just one.":
+    "A ASCEND transforma os teus sonhos em desafios estruturados. Conclui-os, comprova-os e sobe de nível com os amigos que não te deixam desistir. Em todas as áreas da vida, não só numa.",
+  "Create your account": "Cria a tua conta",
   "I already have an account": "Já tenho conta",
   "pillars of life": "pilares da vida",
   "levels to climb": "níveis para subir",

@@ -254,7 +254,7 @@ async function TemplateCard({ tpl, byline, official = false, locked = false, chi
   const t = await getT();
   const own = (text: string) => (official ? t(text) : text);
   return (
-    <li className={cn("flex flex-col rounded-[12px] border border-line bg-surface-2/60 p-4", locked && "opacity-70")}>
+    <li className={cn("flex flex-col rounded-[10px] border border-line bg-surface-2/60 p-4", locked && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-2">
         {tpl.pillars.map((p) => (
           <PillarChip key={p} pillar={p} />

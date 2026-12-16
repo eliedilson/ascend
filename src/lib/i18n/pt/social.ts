@@ -65,8 +65,8 @@ const social: Messages = {
   Partner: "Parceiro",
   Members: "Membros",
   Period: "Período",
-  "Ranked by XP earned from verified challenges — effort and follow-through, never money.":
-    "Ordenado pelo XP ganho em desafios verificados — esforço e persistência, nunca dinheiro.",
+  "Ranked by XP earned from verified challenges: effort and follow-through, never money.":
+    "Ordenado pelo XP ganho em desafios verificados: esforço e persistência, nunca dinheiro.",
 
   // ── Squad: not in one yet, invites ──
   "Start a squad": "Cria uma equipa",
@@ -394,7 +394,7 @@ const social: Messages = {
   "Check the spelling, or clear the search to see everyone.": "Confirma se está bem escrito, ou limpa a pesquisa para veres toda a gente.",
   "Be the first: join the community from the card above.": "Sê a primeira pessoa: entra na comunidade no cartão acima.",
   "People you blocked": "Pessoas que bloqueaste",
-  "Ranked by XP from verified challenges — effort, never money.": "Ordenado pelo XP de desafios verificados — esforço, nunca dinheiro.",
+  "Ranked by XP from verified challenges: effort, never money.": "Ordenado pelo XP de desafios verificados: esforço, nunca dinheiro.",
   "You are #{rank} with {xp} XP.": "Estás em #{rank} com {xp} XP.",
   "Verify a challenge in this period to get on the board.": "Verifica um desafio neste período para entrares na classificação.",
   "Join the community to appear here.": "Entra na comunidade para apareceres aqui.",

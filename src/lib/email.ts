@@ -36,7 +36,7 @@ export async function sendNotificationEmail(
         `<p style="font-size:12px;letter-spacing:.18em;color:#2f7bff;margin:0 0 16px">ASCEND</p>` +
         `<h1 style="font-size:20px;margin:0 0 8px">${escape(n.title)}</h1>` +
         (n.body ? `<p style="font-size:15px;line-height:1.5;color:#3b4660;margin:0 0 20px">${escape(n.body)}</p>` : "") +
-        `<p style="margin:0 0 28px"><a href="${escape(url)}" style="display:inline-block;background:#2f7bff;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px">${escape(t("Open ASCEND"))}</a></p>` +
+        `<p style="margin:0 0 28px"><a href="${escape(url)}" style="display:inline-block;background:#2a6fe8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px">${escape(t("Open ASCEND"))}</a></p>` +
         `<p style="font-size:12px;color:#7a859c;margin:0">${escape(footer).replace("&lt;a&gt;", `<a href="${escape(settings)}" style="color:#7a859c">`).replace("&lt;/a&gt;", "</a>")}</p>` +
         `</div>`,
     }),

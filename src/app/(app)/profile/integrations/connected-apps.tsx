@@ -264,7 +264,7 @@ export function ConnectedApps({ connections, ready, stored, recent, challenges }
       ))}
 
       <Card>
-        <CardHeader eyebrow={t("Running challenges")} title={t("What gets logged automatically")} />
+        <CardHeader title={t("What gets logged automatically")} />
         {challenges.length === 0 ? (
           <EmptyState
             title={t("No matching challenge is running")}
@@ -286,7 +286,6 @@ export function ConnectedApps({ connections, ready, stored, recent, challenges }
 
       <Card>
         <CardHeader
-          eyebrow={t("Imported")}
           title={t("Latest from your apps")}
           action={
             connected.length ? (

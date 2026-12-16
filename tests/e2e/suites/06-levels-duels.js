@@ -110,7 +110,7 @@ const stamp = Date.now();
   await page.reload(); await page.waitForSelector('button:has-text("Mark completed")'); await page.click('button:has-text("Mark completed")');
   await page.waitForSelector('dialog[open]', { timeout: 30000 });
   const dlg = await page.locator('dialog[open]').innerText();
-  check('level-up celebration names the frame and the mission', dlg.includes('Level 2') && dlg.includes('Ember') && dlg.includes('Apprentice mission'), dlg.replace(/\n+/g, ' / ').slice(0, 260));
+  check('level-up celebration names the frame and the mission', dlg.includes('Level 2') && dlg.includes('Slate') && dlg.includes('Apprentice mission'), dlg.replace(/\n+/g, ' / ').slice(0, 260));
   await page.screenshot({ path: 'p6-celebration.png' });
   await closeDialog(page);
   check('workout tag recorded on verified work', psql(`select tag from verified_work('${a.id}')`) === 'workout');
@@ -123,7 +123,7 @@ const stamp = Date.now();
 
   await page.goto(B + '/profile'); await page.waitForSelector('[role=radiogroup]');
   check('two frames available at level 2', (await page.locator('[role=radio]:not([disabled])').count()) === 2);
-  await page.click('[role=radio][aria-label="Ember frame"]'); await page.waitForSelector('aside [data-frame="2"]');
+  await page.click('[role=radio][aria-label="Slate frame"]'); await page.waitForSelector('aside [data-frame="2"]');
   check('frame saved and worn in the sidebar', psql(`select frame from profiles where id='${a.id}'`) === '2');
   await page.screenshot({ path: 'p6-frames.png', fullPage: true });
   await b.page.goto(B + '/squad?tab=members'); await b.page.waitForSelector('text=Alex');

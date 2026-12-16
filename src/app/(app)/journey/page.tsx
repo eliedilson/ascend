@@ -48,18 +48,18 @@ export default async function JourneyPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={t("My Journey")} title={t("Where you stand")} description={t("Levels measure effort and verified accomplishment — never income or appearance.")} />
+      <PageHeader eyebrow={t("My Journey")} title={t("Where you stand")} description={t("Levels measure effort and verified accomplishment, never income or appearance.")} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader eyebrow={t("Balance")} title={t("Life Radar")} />
+          <CardHeader title={t("Life Radar")} />
           <LifeRadar muted scores={scores} gate={gate} height={340} />
         </Card>
 
         <div className="min-w-0 space-y-4">
           <LevelCard muted state={state} xp={profile.xp} scores={scores} />
           <Card>
-            <CardHeader eyebrow={t("Scores")} title={t("Pillars")} />
+            <CardHeader title={t("Pillars")} />
             <ul className="space-y-3.5">
               {PILLARS.map((p) => (
                 <li key={p}>
@@ -92,7 +92,7 @@ export default async function JourneyPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("The climb")} title={t("Levels")} />
+        <CardHeader title={t("Levels")} />
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {levels.map((l) => {
             const reached = l.level <= profile.level;
@@ -123,7 +123,7 @@ export default async function JourneyPage() {
 
       {records.length ? (
         <Card className="mt-4" data-records>
-          <CardHeader eyebrow={t("Your own bests")} title={t("Personal records")} />
+          <CardHeader title={t("Personal records")} />
           <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
           <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {records.map((r) => (
@@ -147,7 +147,7 @@ export default async function JourneyPage() {
       ) : null}
 
       <Card className="mt-4 scroll-mt-24" id="achievements">
-        <CardHeader eyebrow={t("Achievements")} title={t("Badges · {earned} of {total}", { earned, total: badges.length })} />
+        <CardHeader title={t("Badges · {earned} of {total}", { earned, total: badges.length })} />
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {badges.map((b) => {
             return (
@@ -171,14 +171,14 @@ export default async function JourneyPage() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader eyebrow={t("Analytics")} title={t("XP earned, last 8 weeks")} />
+          <CardHeader title={t("XP earned, last 8 weeks")} />
           {analytics.weeks.some((w) => w.xp > 0) ? (
             <ol className="flex h-40 items-end gap-2" aria-label={t("XP earned per week")}>
               {analytics.weeks.map((w) => (
                 <li key={w.start} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">{w.xp || ""}</span>
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">{w.xp || ""}</span>
                   <span className="bar-fill w-full rounded-t-[6px] bg-primary" style={{ height: `${Math.max(w.xp ? 6 : 2, (w.xp / maxXp) * 100)}%`, opacity: w.xp ? 1 : 0.25 }} />
-                  <span className="text-[11px] text-ink-faint">
+                  <span className="text-xs text-ink-faint">
                     <span className="sr-only">{t("Week of ")}</span>
                     {t.locale === "en" ? t.date(w.start).replace(/,? \d{4}$/, "") : t.date(w.start, { year: undefined })}
                   </span>
@@ -205,7 +205,7 @@ export default async function JourneyPage() {
         </Card>
 
         <Card className="min-w-0">
-          <CardHeader eyebrow={t("Analytics")} title={t("Verified challenges by pillar")} />
+          <CardHeader title={t("Verified challenges by pillar")} />
           <ul className="space-y-3">
             {PILLARS.map((p) => (
               <li key={p} className="flex items-center gap-3 text-sm">
@@ -224,7 +224,7 @@ export default async function JourneyPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("Timeline")} title={t("How you got here")} />
+        <CardHeader title={t("How you got here")} />
         <ol className="space-y-3">
           {analytics.timeline.map((e, i) => (
             <li key={i} className="flex gap-3 text-sm">

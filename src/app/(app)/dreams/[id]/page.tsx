@@ -105,7 +105,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
 
       {!roadmap ? (
         <Card className="mt-4">
-          <CardHeader eyebrow={t("Roadmap")} title={t("No roadmap yet")} />
+          <CardHeader title={t("No roadmap yet")} />
           <p className="mb-4 text-sm text-ink-muted">
             {t("Build the roadmap to get an honest feasibility view, the costs to plan for, three timelines and four milestones with challenges.")}
           </p>
@@ -122,7 +122,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
           ) : null}
 
           <Card className="mt-4">
-            <CardHeader eyebrow={t("Feasibility")} title={t("An honest look")} action={<RoadmapButton dreamId={dream.id} hasRoadmap />} />
+            <CardHeader title={t("An honest look")} action={<RoadmapButton dreamId={dream.id} hasRoadmap />} />
             <p className="text-sm leading-relaxed text-ink-muted">{roadmap.feasibility.summary}</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Bullets title={t("Working in your favour")} items={roadmap.feasibility.strengths} />
@@ -133,7 +133,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardHeader eyebrow={t("Skills")} title={t("What it takes to know")} />
+              <CardHeader title={t("What it takes to know")} />
               <ul className="space-y-2 text-sm text-ink-muted">
                 {roadmap.skills.map((s) => (
                   <li key={s} className="flex gap-2">
@@ -145,7 +145,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
             </Card>
 
             <Card>
-              <CardHeader eyebrow={t("Timeline")} title={t("Three scenarios")} />
+              <CardHeader title={t("Three scenarios")} />
               <ul className="space-y-3">
                 {roadmap.scenarios.map((s) => (
                   <li key={s.key} className="flex gap-3">
@@ -164,7 +164,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
 
       {showMoney ? (
         <Card className="mt-4">
-          <CardHeader eyebrow={t("Cost and savings")} title={t("The money side")} action={<PrivateTag t={t} />} />
+          <CardHeader title={t("The money side")} action={<PrivateTag t={t} />} />
           {roadmap && (roadmap.cost.one_time_items.length || roadmap.cost.ongoing_items.length) ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <CostList t={t} title={t("One-time")} items={roadmap.cost.one_time_items.map((i) => ({ label: i.label, value: money(i.amount) }))} total={oneTime ? money(oneTime) : null} />
@@ -226,13 +226,13 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
 
       {milestones.length ? (
         <Card className="mt-4">
-          <CardHeader eyebrow={t("Milestones")} title={t("The path, in four steps")} />
+          <CardHeader title={t("The path, in four steps")} />
           <Milestones dreamId={dream.id} milestones={milestones} suggestions={suggestions} linkable={linkable} readOnly={archived} />
         </Card>
       ) : null}
 
       <Card className="mt-4">
-        <CardHeader eyebrow={t("Manage")} title={t("This dream")} />
+        <CardHeader title={t("This dream")} />
         <DreamControls dreamId={dream.id} archived={archived} />
       </Card>
     </div>

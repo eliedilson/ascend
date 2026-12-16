@@ -217,7 +217,7 @@ async function LeaderboardTab({ period, joined }: { period: Period; joined: bool
         ))}
       </div>
       <p className="text-sm text-ink-muted">
-        {t("Ranked by XP from verified challenges — effort, never money.")}
+        {t("Ranked by XP from verified challenges: effort, never money.")}
         {joined
           ? board.me
             ? ` ${t("You are #{rank} with {xp} XP.", { rank: board.me.rank, xp: t.num(board.me.xp) })}`

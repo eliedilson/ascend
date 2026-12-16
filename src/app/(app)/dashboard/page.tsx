@@ -14,7 +14,6 @@ import { getDreams } from "@/lib/dream-data";
 import { getFirstSteps } from "@/lib/first-steps";
 import { getT } from "@/lib/i18n/server";
 import { levelState, weakestPillar } from "@/lib/levels";
-import { PILLAR_META } from "@/lib/pillars";
 import { getFeed, getSquad, memberName } from "@/lib/squad-data";
 import { getRhythm } from "@/lib/rhythm";
 import { getToday } from "@/lib/today";
@@ -83,7 +82,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <Card>
             <CardHeader
-              eyebrow={t("In progress")}
               title={t("Active challenges")}
               action={
                 <Link href="/challenges" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
@@ -116,7 +114,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
 
           <Card>
-            <CardHeader eyebrow={t("History")} title={t("Journey timeline")} />
+            <CardHeader title={t("Journey timeline")} />
             <ol className="relative space-y-4 border-l border-line pl-5">
               {timeline.slice(0, 6).map((event) => (
                 <li key={`${event.date}-${event.label}`} className="relative">
@@ -131,12 +129,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
         <div className="min-w-0 space-y-4">
           <Card>
-            <CardHeader eyebrow={t("Balance")} title={t("Life Radar")} />
+            <CardHeader title={t("Life Radar")} />
             <LifeRadar muted scores={scores} gate={state.next && state.next.min_pillar_score > 0 ? state.next.min_pillar_score : nextGate(levels, profile.level)} />
           </Card>
 
           <Card>
-            <CardHeader eyebrow={t("Consistency")} title={t("Streak")} />
+            <CardHeader title={t("Streak")} />
             <div className="flex items-center gap-3">
               <Flame size={22} className={streak > 0 ? "text-ink-muted" : "text-ink-faint"} aria-hidden />
               <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink" data-streak>
@@ -154,7 +152,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
 
           <Card>
-            <CardHeader eyebrow={t("Calendar")} title={t("Upcoming deadlines")} />
+            <CardHeader title={t("Upcoming deadlines")} />
             {deadlines.length ? (
               <ul className="divide-y divide-line">
                 {deadlines.map((row) => (
@@ -171,7 +169,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <Card>
             <CardHeader
-              eyebrow={t(PILLAR_META.freedom.label)}
               title={t("Dream progress")}
               action={
                 <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
@@ -207,7 +204,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
 
           <Card>
-            <CardHeader eyebrow={t("Community")} title={t("Squad activity")} />
+            <CardHeader title={t("Squad activity")} />
             <SquadActivity />
           </Card>
         </div>

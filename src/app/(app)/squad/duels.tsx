@@ -59,7 +59,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
 
       {incoming.map((d) => (
         <Card key={d.id}>
-          <CardHeader eyebrow={t("Duel request")} title={t("{name} challenged you", { name: label(profiles[d.challenger_id], t) })} />
+          <CardHeader title={t("{name} challenged you", { name: label(profiles[d.challenger_id], t) })} />
           <DuelFacts duel={d} />
           <div className="mt-4 flex flex-wrap gap-2">
             <Button disabled={pending} onClick={() => run(() => respondDuel(d.id, true))}>
@@ -74,7 +74,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
 
       {active.length ? (
         <Card>
-          <CardHeader eyebrow={t("Duels")} title={t("Running now")} />
+          <CardHeader title={t("Running now")} />
           <ul className="space-y-6">
             {active.map((d) => (
               <li key={d.id}>
@@ -105,7 +105,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
 
       {outgoing.length ? (
         <Card>
-          <CardHeader eyebrow={t("Duels")} title={t("Waiting for an answer")} />
+          <CardHeader title={t("Waiting for an answer")} />
           <ul className="divide-y divide-line">
             {outgoing.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
@@ -128,7 +128,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
 
       {finished.length ? (
         <Card>
-          <CardHeader eyebrow={t("Duels")} title={t("Results")} />
+          <CardHeader title={t("Results")} />
           <ul className="divide-y divide-line">
             {finished.map((d) => {
               const winner = d.winner_id ? profiles[d.winner_id] : null;
@@ -208,7 +208,7 @@ function NewDuel({ candidates, pending, run }: { candidates: MemberProfile[]; pe
   if (!candidates.length) {
     return (
       <Card>
-        <CardHeader eyebrow={t("Duels")} title={t("Challenge a squad mate")} />
+        <CardHeader title={t("Challenge a squad mate")} />
         <p className="-mt-2 text-sm text-ink-muted">{t("Invite someone to your squad first — a duel needs two people.")}</p>
       </Card>
     );
@@ -216,7 +216,7 @@ function NewDuel({ candidates, pending, run }: { candidates: MemberProfile[]; pe
 
   return (
     <Card>
-      <CardHeader eyebrow={t("Duels")} title={t("Challenge a squad mate")} />
+      <CardHeader title={t("Challenge a squad mate")} />
       <p className="-mt-2 text-sm text-ink-muted">
         {t("The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage — never the amounts.")}
       </p>

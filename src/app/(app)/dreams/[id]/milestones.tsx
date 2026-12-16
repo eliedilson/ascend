@@ -57,11 +57,11 @@ export function Milestones({
           const linkedTitles = new Set(m.linked.map((l) => l.title));
           const offered = (suggestions[m.percent] ?? []).map((c, index) => ({ c, index })).filter(({ c }) => !linkedTitles.has(c.title));
           return (
-            <li key={m.id} data-milestone={m.percent} className="rounded-[12px] border border-line bg-surface-2/50 p-4 sm:p-5">
+            <li key={m.id} data-milestone={m.percent} className="rounded-[10px] border border-line bg-surface-2/50 p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 <span
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums ${
-                    done ? "border-transparent bg-primary text-white" : "border-line text-ink-muted"
+                    done ? "border-transparent bg-primary-fill text-white" : "border-line text-ink-muted"
                   }`}
                 >
                   {done ? <Check size={18} aria-label={t("{percent}% reached", { percent: m.percent })} /> : `${m.percent}%`}
@@ -86,7 +86,7 @@ export function Milestones({
                             type="button"
                             onClick={() => setEditing(m.id)}
                             aria-label={t("Edit the {percent}% milestone", { percent: m.percent })}
-                            className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
+                            className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-3 hover:text-ink"
                           >
                             <Pencil size={15} aria-hidden />
                           </button>
@@ -111,7 +111,7 @@ export function Milestones({
                               disabled={pending}
                               onClick={() => run(() => unlinkChallenge(dreamId, m.id, l.user_challenge_id))}
                               aria-label={t("Unlink {title}", { title: l.title })}
-                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-3 hover:text-ink"
                             >
                               <X size={14} aria-hidden />
                             </button>
@@ -123,7 +123,7 @@ export function Milestones({
 
                   {!readOnly && !done && offered.length ? (
                     <div className="mt-3 space-y-2">
-                      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t("Suggested challenges")}</p>
+                      <p className="text-sm font-medium text-ink-muted">{t("Suggested challenges")}</p>
                       {offered.map(({ c, index }) => (
                         <div key={index} className="rounded-[10px] border border-dashed border-line px-3 py-3">
                           <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">

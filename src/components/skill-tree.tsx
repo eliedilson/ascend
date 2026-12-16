@@ -67,7 +67,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
       <div className="stagger mt-5 grid gap-5 md:grid-cols-3" role="group" aria-label={t("Skill tree")}>
         {branches.map((branch) => (
           <div key={branch[0].branch} data-branch={branch[0].branch}>
-            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t(branch[0].branch_name)}</h4>
+            <h4 className="text-sm font-medium text-ink-muted">{t(branch[0].branch_name)}</h4>
             <ol className="mt-3 flex items-stretch md:flex-col">
               {branch.map((skill, i) => {
                 const state = stateOf(skill, tree);
@@ -91,7 +91,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
                       data-skill={skill.id}
                       data-state={state}
                       className={cn(
-                        "skill-node flex min-h-[4.75rem] min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-[12px] border px-2.5 py-2 text-left md:min-h-[4.25rem] md:flex-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3",
+                        "skill-node flex min-h-[4.75rem] min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-[10px] border px-2.5 py-2 text-left md:min-h-[4.25rem] md:flex-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-3",
                         state === "locked" && "border-line bg-surface-2/40 text-ink-faint",
                         state === "short" && "border-line bg-surface-2/60 text-ink-muted",
                         selected === skill.id && "ring-2 ring-primary/60 ring-offset-2 ring-offset-surface",
@@ -105,11 +105,11 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
                             : undefined
                       }
                     >
-                      <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:text-[11px] sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
+                      <span className="flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
                         {on ? <Check size={12} aria-hidden /> : state === "locked" ? <Lock size={11} aria-hidden /> : null}
                         {on ? t("Unlocked") : state === "locked" ? t("Locked") : t.n(skill.cost, "{n} pt", "{n} pts")}
                       </span>
-                      <span className="line-clamp-2 block w-full break-words text-[13px] font-medium leading-tight sm:text-sm">{t(skill.name)}</span>
+                      <span className="line-clamp-2 block w-full break-words text-sm font-medium leading-tight">{t(skill.name)}</span>
                     </button>
                   </li>
                 );
@@ -120,8 +120,8 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
       </div>
 
       {current && currentState ? (
-        <div className="mt-5 rounded-[12px] border border-line bg-surface-2/60 p-4" data-skill-detail aria-live="polite">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">
+        <div className="mt-5 rounded-[10px] border border-line bg-surface-2/60 p-4" data-skill-detail aria-live="polite">
+          <p className="text-sm font-medium text-ink-muted">
             {t("{branch} · step {n} of 3", { branch: t(current.branch_name), n: current.tier })}
           </p>
           <p className="mt-1.5 font-medium text-ink">{t(current.name)}</p>
