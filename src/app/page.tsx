@@ -27,7 +27,7 @@ export default function LandingPage() {
       </header>
 
       <main className="relative mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <section className="rise-in grid items-center gap-10 pt-16 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+        <section className="rise-in grid items-start gap-10 pt-16 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
           <div>
             <p className="eyebrow">The human potential platform</p>
             <h1 className="mt-5 max-w-3xl text-[2.6rem] font-semibold leading-[1.05] tracking-tight text-ink sm:text-7xl">

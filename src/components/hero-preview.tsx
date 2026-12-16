@@ -98,7 +98,7 @@ export function HeroPreview() {
         ref={stageRef}
         role="img"
         aria-label="Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level."
-        className="hero-stage relative flex justify-center py-2"
+        className="hero-stage relative flex justify-center pb-2"
         data-preview-step={step}
       >
         <div
