@@ -59,7 +59,8 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('with nothing active it offers a start, with AI needing approval', /Nothing active builds Physical yet/.test(await text('[data-pillar-raise]')) && /nothing begins until you approve it/.test(await text('[data-pillar-raise]')));
   check('the tree has three paths of three skills', (await page.locator('[data-skill-tree] [data-branch]').count()) === 3 && (await page.locator('[data-skill]').count()) === 9);
   check('with no points every first step waits and the rest are locked', (await page.locator('[data-skill][data-state="short"]').count()) === 3 && (await page.locator('[data-skill][data-state="locked"]').count()) === 6 && (await text('[data-skill-points]')) === '0');
-  check('the pillar page is in colour', (await page.evaluate(() => getComputedStyle(document.querySelector('[data-pillar-rank]')).color)) === 'rgb(255, 122, 102)');
+  const loudP = await page.evaluate((rgb) => [...document.querySelectorAll('main *')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.backgroundColor) || rgb.includes(c.borderTopColor); }).length, ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)']);
+  check('the pillar page is muted', loudP === 0, loudP);
   let r = await rpc(tok, 'unlock_skill', { p_skill: 'body_move_1' });
   check('a skill cannot be unlocked without points', r.status >= 400 && /needs 1 skill point;/.test(r.text) && psql(`select count(*) from user_skills where user_id='${U}'`) === '0', r.text);
   r = await rest(tok, 'POST', 'user_skills', { user_id: U, skill_id: 'body_move_1' });

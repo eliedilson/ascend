@@ -68,11 +68,11 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
         <ArrowLeft size={14} aria-hidden /> My Journey
       </Link>
 
-      <header className="mt-4 rounded-[16px] border border-line bg-surface p-5 sm:p-6" style={{ borderColor: `color-mix(in srgb, ${meta.color} 30%, var(--border))` }}>
+      <header className="mt-4 rounded-[16px] border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="eyebrow flex items-center gap-2">
-              <PillarIcon pillar={pillar} size={14} /> Pillar
+              <PillarIcon pillar={pillar} size={14} muted /> Pillar
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{meta.label}</h1>
             <p className="mt-2 max-w-xl text-ink-muted">{meta.tagline}</p>
@@ -82,7 +82,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               {score}
               <span className="text-base font-normal text-ink-faint"> / 100</span>
             </p>
-            <p className="mt-1 text-sm font-medium" style={{ color: meta.color }} data-pillar-rank>
+            <p className="mt-1 text-sm font-medium" style={{ color: "var(--text-muted)" }} data-pillar-rank>
               {rank.name}
             </p>
           </div>
@@ -90,7 +90,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
 
         <div className="mt-6" data-pillar-milestones>
           <div className="relative h-2 rounded-full bg-surface-3">
-            <div className="bar-fill h-full rounded-full" style={{ width: `${score}%`, background: meta.color }} />
+            <div className="bar-fill h-full rounded-full" style={{ width: `${score}%`, background: "var(--text-muted)" }} />
             {PILLAR_RANKS.slice(1, -1).map((r) => (
               <span key={r.at} aria-hidden className="absolute top-1/2 h-3.5 w-px -translate-y-1/2 bg-bg/80" style={{ left: `${r.at}%` }} />
             ))}
@@ -100,7 +100,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               const reached = score >= r.at;
               return (
                 <li key={r.at} className={cn("flex items-center gap-1.5", reached ? "text-ink" : "text-ink-faint")} data-milestone={reached ? "reached" : "ahead"}>
-                  {reached ? <Check size={12} style={{ color: meta.color }} aria-hidden /> : <span className="size-1.5 rounded-full bg-surface-3" aria-hidden />}
+                  {reached ? <Check size={12} style={{ color: "var(--text-muted)" }} aria-hidden /> : <span className="size-1.5 rounded-full bg-surface-3" aria-hidden />}
                   <span className="font-mono tabular-nums">{r.at}</span> {r.name}
                   <span className="sr-only">{reached ? " (reached)" : " (ahead)"}</span>
                 </li>
@@ -156,7 +156,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                 Three paths, three steps each. You choose what to unlock, in the order that fits your life. Skills are recognition of verified work; they do not change XP
                 or levels.
               </p>
-              <SkillTree tree={data.tree} color={meta.color} />
+              <SkillTree tree={data.tree} color="var(--primary)" />
             </Card>
           ) : null}
 
@@ -205,7 +205,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               <div className="mt-3 flex h-20 items-end gap-1" role="img" aria-label={`Points earned per week over the last twelve weeks: ${journey.weeks.map((w) => w.points).join(", ")}`} data-pillar-weeks>
                 {journey.weeks.map((w) => (
                   <span key={w.week} className="flex h-full flex-1 items-end rounded-[4px] bg-surface-2/70" title={`Week of ${formatDate(w.week)}: ${w.points} points`}>
-                    <span className="bar-rise w-full rounded-[4px]" style={{ height: `${w.points ? Math.max(8, (w.points / maxWeek) * 100) : 0}%`, background: meta.color }} />
+                    <span className="bar-rise w-full rounded-[4px]" style={{ height: `${w.points ? Math.max(8, (w.points / maxWeek) * 100) : 0}%`, background: "var(--text-muted)" }} />
                   </span>
                 ))}
               </div>
