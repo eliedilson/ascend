@@ -12,6 +12,7 @@ let fails = 0; const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAI
   const p = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
   await p.goto(B + '/signup'); await p.fill('#email', email); await p.fill('#password', 'correct-horse-9'); await p.click('button[type=submit]');
   await p.waitForURL('**/onboarding');
+  await p.click('button:has-text("Begin")');
   const texts = ['I am 26 and work in logistics.', 'A disciplined founder who is present for his family.', 'Six months of expenses saved.', 'Start a small clothing brand.', 'Sales, design, Spanish.', 'Training three times a week, reading before bed.'];
   for (const t of texts) { await p.waitForSelector('textarea'); await p.waitForTimeout(700); await p.fill('textarea', t); await p.click('button[type=submit]'); await p.waitForTimeout(900); }
   await p.waitForSelector('#rating_body'); await p.locator('#rating_body').fill('3'); await p.locator('#rating_finances').fill('2');

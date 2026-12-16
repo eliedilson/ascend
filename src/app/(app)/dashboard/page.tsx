@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengeItem } from "@/components/challenge-item";
 import { DreamProgress } from "@/components/dream-card";
+import { FirstSteps } from "@/components/first-steps";
 import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
 import { TodayPanel } from "@/components/today-panel";
@@ -10,6 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
+import { getFirstSteps } from "@/lib/first-steps";
 import { formatDate } from "@/lib/dates";
 import { levelState, weakestPillar } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
@@ -32,6 +34,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const rhythm = await getRhythm();
   const today = await getToday(challenges, rhythm);
+  const firstSteps = await getFirstSteps();
   const dreams = allDreams.filter((d) => d.status === "active");
   const state = levelState(levels, profile.level, profile.xp, scores);
   const active = challenges.filter((c) => c.status === "active");
@@ -67,6 +70,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
 
       <TodayPanel today={today} scores={scores} state={state} focus={focus} focusCovered={focusCovered} hasActive={active.length > 0} />
+
+      {firstSteps ? <FirstSteps steps={firstSteps} /> : null}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">

@@ -1,0 +1,152 @@
+// The first five minutes: sign-up, the intro, the questions with ideas to tap, the draft plan, and the first-steps list.
+const { chromium, devices } = require('playwright');
+const { execSync } = require('child_process');
+const B = 'http://127.0.0.1:3000', API = 'http://127.0.0.1:54321';
+const ANON = process.env.E2E_ANON_KEY, OUT = process.env.E2E_OUT + '/';
+const psql = (sql) => execSync(`PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -tA -v ON_ERROR_STOP=1`, { input: sql }).toString().trim();
+let fails = 0;
+const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== '' ? ' :: ' + String(x).slice(0, 300) : '')); if (!c) fails++; };
+const stamp = Date.now();
+const token = async (email) => (await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'correct-horse-9' }) })).json()).access_token;
+const rpc = async (tok, fn) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: '{}' }); return { status: r.status, body: await r.json().catch(() => null) }; };
+const PILLAR_RGB = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
+const loud = (pg) => pg.evaluate((rgb) => [...document.querySelectorAll('main *')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.backgroundColor) || rgb.includes(c.borderTopColor); }).length, PILLAR_RGB);
+const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+(async () => {
+  const browser = await chromium.launch();
+  const open = async (opts) => { const c = await browser.newContext(opts); const pg = await c.newPage(); await pg.addLocatorHandler(pg.locator('dialog[open] button:has-text("Keep climbing")'), async (b) => { await b.click(); }); return pg; };
+  const email = `ob_${stamp}@example.com`;
+  const p = await open({ viewport: { width: 1280, height: 900 } });
+
+  // ───────────── sign-up says what comes next
+  await p.goto(B + '/signup');
+  const steps = await p.locator('[data-signup-steps] li').allInnerTexts();
+  check('sign-up shows the three things that happen next', steps.length === 3 && /nine questions/i.test(steps[0]) && /draft plan/i.test(steps[1]), steps.join(' | '));
+  await p.goto(B + '/login');
+  check('sign-in does not show them', (await p.locator('[data-signup-steps]').count()) === 0);
+  await p.goto(B + '/signup'); await p.fill('#email', email); await p.fill('#password', 'correct-horse-9'); await p.click('button[type=submit]');
+  await p.waitForURL('**/onboarding');
+  const U = psql(`select id from auth.users where email='${email}'`);
+
+  // ───────────── intro
+  await p.waitForSelector('[data-onboarding-intro]');
+  const intro = await p.locator('main').innerText();
+  check('a new person sees the intro first', /Let’s build your starting plan/.test(intro) && /nine questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
+  check('the intro makes clear nothing starts without approval', /nothing starts until you approve/i.test(intro));
+  check('no question counter on the intro', (await p.locator('[data-step-count]').count()) === 0);
+  await p.screenshot({ path: OUT + '19-intro.png' });
+  await p.click('button:has-text("Begin")');
+  await p.waitForSelector('textarea');
+  check('the first question follows, labelled by section', (await p.locator('[data-section]').innerText()).toLowerCase() === 'about you' && /01 \/ 09/.test(await p.locator('[data-step-count]').innerText()));
+  check('Continue is off until something is written', await p.locator('button[type=submit]').isDisabled());
+
+  const answer = async (t) => { await p.waitForSelector('textarea'); await p.waitForTimeout(500); await p.fill('textarea', t); await p.click('button[type=submit]'); await p.waitForTimeout(800); };
+  await answer('I am 26 and work in logistics.');
+  await answer('A disciplined founder who is present for his family.');
+  check('the section changes as the questions move on', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your direction');
+  await answer('Six months of expenses saved.');
+  await answer('Start a small clothing brand.');
+
+  // ───────────── ideas to tap
+  await p.waitForSelector('button[aria-pressed]');
+  check('the skills question offers ideas', (await p.locator('button[aria-pressed]').count()) >= 6 && /skills/i.test(await p.locator('h1').innerText()));
+  await p.click('button[aria-pressed]:has-text("Sales")'); await p.click('button[aria-pressed]:has-text("Writing")');
+  check('tapping ideas writes them into the answer', (await p.inputValue('textarea')) === 'Sales, Writing', await p.inputValue('textarea'));
+  check('a tapped idea shows as chosen', (await p.locator('button[aria-pressed]:has-text("Sales")').getAttribute('aria-pressed')) === 'true');
+  await p.click('button[aria-pressed]:has-text("Sales")');
+  check('tapping it again takes it back out', (await p.inputValue('textarea')) === 'Writing');
+  await p.locator('textarea').pressSequentially(', Spanish');
+  await p.click('button[aria-pressed]:has-text("Coding")');
+  check('ideas mix with the person’s own words', (await p.inputValue('textarea')) === 'Writing, Spanish, Coding', await p.inputValue('textarea'));
+  await p.screenshot({ path: OUT + '19-ideas.png' });
+  await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  check('the answer with ideas is saved', psql(`select skills_to_develop from onboarding_answers where user_id='${U}'`) === 'Writing, Spanish, Coding');
+
+  // ───────────── leaving and coming back
+  await p.reload(); await p.waitForSelector('textarea');
+  check('coming back resumes at the same question, without the intro', (await p.locator('[data-onboarding-intro]').count()) === 0 && /06 \/ 09/.test(await p.locator('[data-step-count]').innerText()), await p.locator('[data-step-count]').innerText());
+  await p.click('button[aria-pressed]:has-text("Reading before bed")');
+  await p.click('button[type=submit]');
+  await p.waitForSelector('#rating_body');
+  check('the ratings step is the starting line, with muted icons', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your starting line' && (await loud(p)) === 0);
+  await p.locator('#rating_body').fill('3'); await p.click('button[type=submit]');
+  await p.waitForSelector('#hours'); await p.locator('#hours').fill('6'); await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  await p.waitForSelector('button[aria-pressed]');
+  await p.click('button[aria-pressed]:has-text("Work gets busy")');
+  check('the last question is labelled as pace and offers ideas too', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your pace' && (await p.inputValue('textarea')) === 'Work gets busy');
+  await p.click('button[type=submit]');
+  await p.waitForSelector('text=Here’s where you begin', { timeout: 60000 });
+  check('the draft plan has no pillar colours', (await loud(p)) === 0, await loud(p));
+  check('nothing has started before approval', psql(`select count(*) from user_challenges where user_id='${U}'`) === '0');
+  await p.screenshot({ path: OUT + '19-review.png', fullPage: true });
+  const kept = await p.locator('ul.space-y-3 > li').count();
+  await p.click('button:has-text("Start my ascent")');
+  await p.waitForURL('**/dashboard**', { timeout: 30000 });
+
+  // ───────────── first steps on Mission Control
+  await p.waitForSelector('[data-first-steps]');
+  check('Mission Control greets a new person', /Welcome to ASCEND/.test(await p.locator('h1').innerText()));
+  const state = async (pg = p) => (await pg.locator('[data-first-steps] [data-step]').evaluateAll((els) => els.map((e) => e.dataset.step + ':' + e.dataset.done))).join(' ');
+  check('the list starts with mission and challenge done', (await state()) === 'mission:yes challenge:yes progress:no dream:no squad:no' && /2 of 5 done/.test(await p.locator('[data-first-steps]').innerText()), await state());
+  check('the challenges approved are the ones started', psql(`select count(*) from user_challenges where user_id='${U}' and status='active'`) === String(kept));
+  const nextUc = psql(`select id from user_challenges where user_id='${U}' and status='active' order by created_at limit 1`);
+  check('the next step points at logging progress on a real challenge', (await p.locator('[data-step=progress] a').getAttribute('href')) === '/challenges/' + nextUc && /Do this next/.test(await p.locator('[data-step=progress]').innerText()) && (await p.locator('text=Do this next').count()) === 1);
+  check('done steps are not links', (await p.locator('[data-step=mission] a').count()) === 0);
+  const order = await p.evaluate(() => document.querySelector('[data-today]').getBoundingClientRect().top < document.querySelector('[data-first-steps]').getBoundingClientRect().top);
+  check('Today stays above the list', order);
+  check('the list has no pillar colours', (await loud(p)) === 0);
+  await p.screenshot({ path: OUT + '19-first-steps.png', fullPage: true });
+
+  // real progress ticks it
+  psql(`insert into progress_logs (user_challenge_id, user_id, amount) values ('${nextUc}', '${U}', 1)`);
+  await p.reload(); await p.waitForSelector('[data-first-steps]');
+  check('logging progress ticks that step and moves the pointer', (await state()).includes('progress:yes') && /3 of 5 done/.test(await p.locator('[data-first-steps]').innerText()) && /Do this next/.test(await p.locator('[data-step=dream]').innerText()), await state());
+
+  // ───────────── the list is private and cannot be ticked by hand
+  const tok = await token(email);
+  check('nobody signed out can read a list', (await rpc(null, 'my_first_steps')).status >= 400);
+  check('nobody signed out can hide one', (await rpc(null, 'hide_first_steps')).status >= 400);
+  const w = await fetch(`${API}/rest/v1/first_steps`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: U }) });
+  check('the table cannot be written directly', w.status >= 400 && psql(`select count(*) from first_steps`) === '0', w.status);
+
+  // a second person: their own list, and hiding
+  const email2 = `ob2_${stamp}@example.com`;
+  const p2 = await open({ ...devices['iPhone 13'] });
+  await p2.goto(B + '/signup'); await p2.fill('#email', email2); await p2.fill('#password', 'correct-horse-9'); await p2.click('button[type=submit]'); await p2.waitForURL('**/onboarding');
+  await p2.waitForSelector('[data-onboarding-intro]');
+  check('the intro fits a phone', (await wide(p2)) <= 0, await wide(p2));
+  await p2.screenshot({ path: OUT + '19-intro-phone.png' });
+  await p2.click('button:has-text("Begin")'); await p2.waitForSelector('textarea');
+  const U2 = psql(`select id from auth.users where email='${email2}'`);
+  psql(`insert into onboarding_answers (user_id, who_am_i, who_i_become, financial_freedom, biggest_dreams, current_step) values ('${U2}', 'a', 'b', 'c', 'd', 4)`);
+  await p2.reload(); await p2.waitForSelector('button[aria-pressed]');
+  const small = await p2.locator('button[aria-pressed]').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
+  check('the ideas fit a phone and are easy to tap', (await wide(p2)) <= 0 && small >= 36, small);
+  await p2.screenshot({ path: OUT + '19-ideas-phone.png', fullPage: true });
+  psql(`update profiles set onboarding_completed_at = now() where id='${U2}'`);
+  await p2.goto(B + '/dashboard'); await p2.waitForSelector('[data-first-steps]');
+  check('a second person has their own list, nothing done yet', (await state(p2)) === 'mission:no challenge:no progress:no dream:no squad:no', await state(p2));
+  check('the list fits a phone', (await wide(p2)) <= 0);
+  await p2.screenshot({ path: OUT + '19-first-steps-phone.png', fullPage: true });
+  await p2.click('button:has-text("Hide this list")');
+  await p2.waitForFunction(() => !document.querySelector('[data-first-steps]'));
+  check('hiding removes the list and is remembered', psql(`select count(*) from first_steps where user_id='${U2}'`) === '1');
+  await p2.reload(); await p2.waitForSelector('[data-today]');
+  check('it stays hidden after a reload', (await p2.locator('[data-first-steps]').count()) === 0);
+  await p.reload(); await p.waitForSelector('[data-today]');
+  check('hiding it for one person leaves the other’s list alone', (await p.locator('[data-first-steps]').count()) === 1);
+
+  // ───────────── finishing everything retires the list
+  psql(`insert into dreams (user_id, title) values ('${U}', 'Open a small studio'); with s as (insert into squads (name, created_by) values ('First Steppers', '${U}') returning id) insert into squad_members (squad_id, user_id, role) select id, '${U}', 'admin' from s;`);
+  await p.reload(); await p.waitForSelector('[data-today]');
+  check('with every step done the list is gone', (await p.locator('[data-first-steps]').count()) === 0 && psql(`select count(*) from first_steps where user_id='${U}'`) === '0');
+  const raw = (await rpc(tok, 'my_first_steps')).body;
+  check('the database reports every step done', raw && raw.mission && raw.challenge && raw.progress && raw.dream && raw.squad && raw.hidden === false, JSON.stringify(raw));
+
+  // ───────────── redoing onboarding skips the intro
+  await p.goto(B + '/onboarding'); await p.waitForSelector('textarea');
+  check('someone redoing onboarding goes straight to the questions', (await p.locator('[data-onboarding-intro]').count()) === 0);
+
+  console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

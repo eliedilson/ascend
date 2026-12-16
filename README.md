@@ -403,6 +403,15 @@ Migration `20261229000001_seasons.sql`. Admin page at `/admin/seasons`.
 - Counts over the person's own rows: the weekday most sessions land on, a running pillar with nothing logged for three weeks, finish rate by challenge length, the last fortnight against the one before, and how wins were verified.
 - No AI is involved. Each observation states what it is based on, appears only above a minimum amount of data, and changes nothing by itself.
 
+### First five minutes
+
+Migration `20261230000001_first_steps.sql`.
+
+- Sign-up lists the three things that happen next.
+- Onboarding opens with a short intro (what will be asked, that answers are private and saved as you go, that nothing starts without approval). People who already have answers, or are redoing onboarding, skip it.
+- Each question carries a section label. The skills, habits and obstacles questions offer ideas to tap; a tap writes the idea into the answer and a second tap removes it.
+- Mission Control shows a **First steps** list until its five steps are done or the person hides it. Every step is read from real data by `my_first_steps()`; only the choice to hide is stored (`first_steps`). The list stays hidden until the migration has been run.
+
 ## Tests
 
 ```bash

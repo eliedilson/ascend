@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Logo } from "@/components/logo";
 import { PillarChip, PillarIcon } from "@/components/pillar";
@@ -18,20 +18,46 @@ type TextKey = "who_am_i" | "who_i_become" | "financial_freedom" | "biggest_drea
 type RatingKey = "rating_body" | "rating_spirit" | "rating_heart" | "rating_finances";
 
 type Step =
-  | { kind: "text"; key: TextKey; question: string; help: string; placeholder: string }
-  | { kind: "ratings"; question: string; help: string }
-  | { kind: "hours"; question: string; help: string };
+  | { kind: "text"; section: Section; key: TextKey; question: string; help: string; placeholder: string; ideas?: string[] }
+  | { kind: "ratings"; section: Section; question: string; help: string }
+  | { kind: "hours"; section: Section; question: string; help: string };
+
+type Section = "About you" | "Your direction" | "Your starting line" | "Your pace";
 
 const STEPS: Step[] = [
-  { kind: "text", key: "who_am_i", question: "Who are you today?", help: "A few honest lines. Where you are in life, what your days look like.", placeholder: "I’m 24, working in retail, and I’ve been meaning to…" },
-  { kind: "text", key: "who_i_become", question: "Who do you want to become?", help: "Describe the person, not just the achievements.", placeholder: "Someone who keeps promises to himself, who…" },
-  { kind: "text", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms — it’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
-  { kind: "text", key: "biggest_dreams", question: "What are your biggest dreams?", help: "Big and specific is welcome. No one sees this unless you share it.", placeholder: "Start my own business, take my parents to…" },
-  { kind: "text", key: "skills_to_develop", question: "What skills do you want to develop?", help: "List as many as you like.", placeholder: "Sales, public speaking, Spanish, cooking…" },
-  { kind: "text", key: "habits_to_build", question: "What habits do you want to build?", help: "The daily and weekly things you wish were automatic.", placeholder: "Training three times a week, reading before bed…" },
-  { kind: "ratings", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering — this is only your starting line." },
-  { kind: "hours", question: "How many hours a week can you realistically commit?", help: "ASCEND sizes your challenges to fit. Less than you hope is usually right." },
-  { kind: "text", key: "past_obstacles", question: "What has stopped you before?", help: "Your plan will be built around this, so be specific.", placeholder: "I start strong and drop off after two weeks when…" },
+  { kind: "text", section: "About you", key: "who_am_i", question: "Who are you today?", help: "A few honest lines. Where you are in life, what your days look like.", placeholder: "I’m 24, working in retail, and I’ve been meaning to…" },
+  { kind: "text", section: "About you", key: "who_i_become", question: "Who do you want to become?", help: "Describe the person, not just the achievements.", placeholder: "Someone who keeps promises to himself, who…" },
+  { kind: "text", section: "Your direction", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms — it’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
+  { kind: "text", section: "Your direction", key: "biggest_dreams", question: "What are your biggest dreams?", help: "Big and specific is welcome. No one sees this unless you share it.", placeholder: "Start my own business, take my parents to…" },
+  {
+    kind: "text",
+    section: "Your direction",
+    key: "skills_to_develop",
+    question: "What skills do you want to develop?",
+    help: "List as many as you like. Tap an idea to add it, or write your own.",
+    placeholder: "Sales, public speaking, Spanish, cooking…",
+    ideas: ["Public speaking", "Sales", "Writing", "Coding", "A new language", "Cooking", "Managing money", "Leadership"],
+  },
+  {
+    kind: "text",
+    section: "Your direction",
+    key: "habits_to_build",
+    question: "What habits do you want to build?",
+    help: "The daily and weekly things you wish were automatic. Tap an idea to add it, or write your own.",
+    placeholder: "Training three times a week, reading before bed…",
+    ideas: ["Training three times a week", "Reading before bed", "A regular sleep time", "Tracking my spending", "Daily prayer or reflection", "Calling family every week", "Cooking at home"],
+  },
+  { kind: "ratings", section: "Your starting line", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering — this is only your starting line." },
+  { kind: "hours", section: "Your pace", question: "How many hours a week can you realistically commit?", help: "ASCEND sizes your challenges to fit. Less than you hope is usually right." },
+  {
+    kind: "text",
+    section: "Your pace",
+    key: "past_obstacles",
+    question: "What has stopped you before?",
+    help: "Your plan will be built around this, so be specific. Tap what fits, then add your own words.",
+    placeholder: "I start strong and drop off after two weeks when…",
+    ideas: ["I start strong, then drop off", "Work gets busy", "I take on too much at once", "Nobody holds me to it", "I lose track of progress", "Money is tight"],
+  },
 ];
 
 const RATINGS: { key: RatingKey; label: string; pillar: Pillar }[] = [
@@ -88,7 +114,10 @@ export function OnboardingFlow({
   const [step, setStep] = useState(() =>
     isRedo ? 0 : Math.min(STEPS.length - 1, Math.max(0, initialAnswers.current_step ?? 0)),
   );
-  const [stage, setStage] = useState<"questions" | "generating" | "review">(initialPlan ? "review" : "questions");
+  const hasAnswers = STEPS.some((q) => q.kind === "text" && typeof initialAnswers[q.key] === "string" && (initialAnswers[q.key] as string).trim() !== "");
+  const [stage, setStage] = useState<"intro" | "questions" | "generating" | "review">(
+    initialPlan ? "review" : !isRedo && !hasAnswers ? "intro" : "questions",
+  );
   const [plan, setPlan] = useState<Plan | null>(initialPlan);
   const [fromLibrary, setFromLibrary] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +143,15 @@ export function OnboardingFlow({
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       setStage("questions");
     }
+  }
+
+  /** Adds a suggested answer to the text, or takes it back out. */
+  function toggleIdea(key: TextKey, idea: string) {
+    const parts = draft[key].split(/\s*[,\n]\s*/).map((x) => x.trim()).filter(Boolean);
+    const at = parts.findIndex((x) => x.toLowerCase() === idea.toLowerCase());
+    if (at >= 0) parts.splice(at, 1);
+    else parts.push(idea);
+    setDraft({ ...draft, [key]: parts.join(", ") });
   }
 
   function next() {
@@ -142,7 +180,7 @@ export function OnboardingFlow({
       <header className="relative mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-6">
         <Logo />
         {stage === "questions" ? (
-          <span className="font-mono text-xs tracking-widest text-ink-faint" aria-live="polite">
+          <span className="font-mono text-xs tracking-widest text-ink-faint" aria-live="polite" data-step-count>
             {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
           </span>
         ) : null}
@@ -160,6 +198,52 @@ export function OnboardingFlow({
       ) : null}
 
       <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-10 pt-10 sm:pt-16">
+        {stage === "intro" ? (
+          <div className="rise-in flex flex-1 flex-col" data-onboarding-intro>
+            <p className="eyebrow">Before you begin</p>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
+              Let’s build your starting plan.
+            </h1>
+            <p className="mt-3 text-ink-muted">About five minutes. Three parts, and nothing starts until you approve it.</p>
+
+            <ol className="mt-8 space-y-3">
+              {[
+                { title: "Answer nine questions", body: "Who you are, where you want to go and how much time you really have." },
+                { title: "ASCEND drafts your plan", body: "A mission statement and a few starter challenges sized to your week." },
+                { title: "You edit and approve", body: "Change, replace or remove anything. Only what you accept begins." },
+              ].map((item, i) => (
+                <li key={item.title} className="flex gap-4 rounded-[14px] border border-line bg-surface p-4">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2 font-mono text-xs text-ink-muted" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-medium text-ink">{item.title}</span>
+                    <span className="mt-0.5 block text-sm text-ink-muted">{item.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <ul className="mt-6 space-y-2 text-sm text-ink-muted">
+              <li className="flex items-start gap-2">
+                <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
+                Your answers are private. Nobody else sees them, and you can change them later.
+              </li>
+              <li className="flex items-start gap-2">
+                <Check size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
+                Each answer saves as you go, so you can stop and come back.
+              </li>
+            </ul>
+
+            <div className="mt-auto flex justify-end pt-10">
+              <Button size="lg" onClick={() => setStage("questions")}>
+                Begin
+                <ArrowRight size={16} aria-hidden />
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {stage === "questions" ? (
           <form
             key={step}
@@ -169,7 +253,10 @@ export function OnboardingFlow({
               next();
             }}
           >
-            <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
+            <p className="eyebrow" data-section>
+              {current.section}
+            </p>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
               {current.question}
             </h1>
             <p className="mt-3 text-ink-muted">{current.help}</p>
@@ -194,13 +281,37 @@ export function OnboardingFlow({
                 />
               ) : null}
 
+              {current.kind === "text" && current.ideas ? (
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Ideas you can add">
+                  {current.ideas.map((idea) => {
+                    const on = draft[current.key].toLowerCase().split(/\s*[,\n]\s*/).includes(idea.toLowerCase());
+                    return (
+                      <li key={idea}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleIdea(current.key, idea)}
+                          className={cn(
+                            "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                            on ? "border-primary/60 bg-primary/10 text-ink" : "border-line bg-surface text-ink-muted hover:text-ink",
+                          )}
+                        >
+                          {on ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
+                          {idea}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+
               {current.kind === "ratings" ? (
                 <div className="space-y-6">
                   {RATINGS.map((r) => (
                     <div key={r.key}>
                       <div className="flex items-center justify-between">
                         <label htmlFor={r.key} className="flex items-center gap-2 text-sm font-medium text-ink">
-                          <PillarIcon pillar={r.pillar} />
+                          <PillarIcon pillar={r.pillar} muted />
                           {r.label}
                         </label>
                         <output htmlFor={r.key} className="font-mono text-sm tabular-nums text-ink">
@@ -262,7 +373,7 @@ export function OnboardingFlow({
               </Button>
               <div className="flex items-center gap-4">
                 {current.kind === "text" ? (
-                  <span className="hidden text-xs text-ink-faint sm:inline">Ctrl / ⌘ + Enter</span>
+                  <span className="hidden text-xs text-ink-faint sm:inline">Saved as you go · Ctrl / ⌘ + Enter</span>
                 ) : null}
                 <Button type="submit" size="lg" disabled={!canContinue || saving}>
                   {saving ? "Saving…" : step === STEPS.length - 1 ? "Build my plan" : "Continue"}
@@ -282,7 +393,7 @@ export function OnboardingFlow({
                   className="orbit-pulse flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface"
                   style={{ animationDelay: `${i * 0.18}s` }}
                 >
-                  <PillarIcon pillar={p} size={20} />
+                  <PillarIcon pillar={p} size={20} muted />
                 </span>
               ))}
             </div>
@@ -409,7 +520,7 @@ function Review({
             {PILLARS.map((p) => (
               <li key={p} className="rounded-[10px] border border-line bg-surface px-3 py-2.5">
                 <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <PillarIcon pillar={p} size={13} />
+                  <PillarIcon pillar={p} size={13} muted />
                   {PILLAR_META[p].label}
                 </span>
                 <span className="mt-1 block font-mono text-lg tabular-nums text-ink">{plan.starting_scores[p]}</span>
@@ -446,7 +557,7 @@ function Review({
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     {c.pillars.map((p) => (
-                      <PillarChip key={p} pillar={p} />
+                      <PillarChip key={p} pillar={p} muted />
                     ))}
                     <span className="ml-auto font-mono text-xs text-ink-faint">
                       {DIFFICULTY_LABELS[c.difficulty]} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
