@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 
-const STORES = ["App Store", "Google Play"];
-
 /**
  * "Download the app" for the landing page. ASCEND installs from the browser,
  * so the button uses the browser's own install offer where there is one and
@@ -43,15 +41,6 @@ export function HeroInstall({ layout, className }: { layout: "row" | "stack"; cl
             <Download size={17} aria-hidden /> {t("Download the app")}
           </Button>
         )}
-        {/* Not in the stores yet, so these are labels, not links. */}
-        <ul className="flex flex-wrap justify-center gap-2.5" aria-label={t("App stores")}>
-          {STORES.map((store) => (
-            <li key={store} data-store={store} className="flex h-12 min-w-[132px] flex-col justify-center rounded-[10px] border border-line bg-surface px-4 text-left">
-              <span className="block text-[10px] uppercase leading-tight tracking-[0.12em] text-ink-faint">{t("Coming soon to")}</span>
-              <span className="block text-sm font-medium leading-tight text-ink-muted">{store}</span>
-            </li>
-          ))}
-        </ul>
       </div>
       {mode === "installed" ? null : (
         <p className={cn("mt-3 text-xs leading-relaxed text-ink-faint", row ? "max-w-md" : "mx-auto max-w-[300px]")} aria-live="polite">

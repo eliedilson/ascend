@@ -98,8 +98,6 @@ const publicPages: Messages = {
   // ───────── Installing the app
   "ASCEND is installed on this device.": "A ASCEND está instalada neste dispositivo.",
   "Download the app": "Descarregar a aplicação",
-  "App stores": "Lojas de aplicações",
-  "Coming soon to": "Em breve na",
   "Open your browser’s menu and choose Install app or Add to Home screen.":
     "Abre o menu do teu navegador e escolhe Instalar aplicação ou Adicionar ao ecrã principal.",
   "Installs straight from your browser. No app store needed.": "Instala-se diretamente a partir do navegador. Não precisas de loja de aplicações.",
