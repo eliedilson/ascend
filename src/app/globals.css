@@ -227,61 +227,28 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* Landing-page figure */
+/* Landing-page app preview */
 .hero-stage {
-  perspective: 900px;
+  perspective: 1100px;
 }
-.hero-figure {
-  animation: hero-breathe 5s ease-in-out infinite;
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 0 28px rgba(47, 123, 255, 0.28));
-}
-.hero-pedestal {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 80%;
-  height: 54px;
-  translate: -50% 0;
-  border-radius: 50%;
-  background: radial-gradient(ellipse closest-side, rgba(0, 0, 0, 0.75), rgba(12, 18, 32, 0.96) 92%);
-  box-shadow: 0 0 44px rgba(47, 123, 255, 0.22);
-}
-/* one arc of the rim per pillar */
-.hero-pedestal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 20deg,
-    var(--pillar-wealth) 0 14.6%,
-    transparent 14.6% 16.6%,
-    var(--pillar-body) 16.6% 31.3%,
-    transparent 31.3% 33.3%,
-    var(--pillar-mind) 33.3% 48%,
-    transparent 48% 50%,
-    var(--pillar-spirit) 50% 64.6%,
-    transparent 64.6% 66.6%,
-    var(--pillar-heart) 66.6% 81.3%,
-    transparent 81.3% 83.3%,
-    var(--pillar-freedom) 83.3% 98%,
-    transparent 98%
-  );
-  -webkit-mask: radial-gradient(ellipse closest-side, transparent 93%, #000 95%);
-  mask: radial-gradient(ellipse closest-side, transparent 93%, #000 95%);
-}
-@keyframes hero-breathe {
-  0%,
+@keyframes preview-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  60% {
+    transform: translateY(0) scale(1.04);
+  }
   100% {
-    scale: 1 1;
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
-  50% {
-    scale: 1.006 1.012;
-  }
+}
+.preview-pop {
+  animation: preview-pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-figure {
+  .preview-pop {
     animation: none;
   }
 }

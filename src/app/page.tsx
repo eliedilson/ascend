@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HeroFigure } from "@/components/hero-figure";
+import { HeroPreview } from "@/components/hero-preview";
 import { Logo } from "@/components/logo";
 import { PillarIcon } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
@@ -57,7 +57,7 @@ export default function LandingPage() {
               ))}
             </ol>
           </div>
-          <HeroFigure />
+          <HeroPreview />
         </section>
 
         <section className="mt-24" aria-labelledby="pillars-heading">
