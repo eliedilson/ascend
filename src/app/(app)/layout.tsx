@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard" className="px-2" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
-        <div className="mt-8 flex-1">
+        <div className="mt-8 flex min-h-0 flex-1 flex-col">
           <SidebarNav admin={admin} />
         </div>
         <ThemeSwitch compact className="mb-2 self-start px-2" />

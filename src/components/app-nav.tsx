@@ -3,6 +3,7 @@
 import { Compass, Globe, LayoutDashboard, MessagesSquare, Mountain, Shield, Target, UserRound, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CoachSidebarSlot } from "@/components/coach-sidebar-slot";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 
@@ -25,7 +26,8 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname();
   const t = useT();
   return (
-    <nav aria-label={t("Main")} className="flex flex-col gap-1">
+    <>
+    <nav aria-label={t("Main")} className="flex shrink-0 flex-col gap-1">
       {(admin ? [...ITEMS, ADMIN] : ITEMS).map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -44,6 +46,9 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
         );
       })}
     </nav>
+    {/* The coach chat fills this with its conversation list (see coach-sidebar-slot.tsx). */}
+    {pathname === "/coach" ? <CoachSidebarSlot /> : null}
+    </>
   );
 }
 
