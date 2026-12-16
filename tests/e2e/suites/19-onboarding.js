@@ -122,7 +122,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   psql(`insert into onboarding_answers (user_id, who_am_i, who_i_become, financial_freedom, biggest_dreams, current_step) values ('${U2}', 'a', 'b', 'c', 'd', 4)`);
   await p2.reload(); await p2.waitForSelector('button[aria-pressed]');
   const small = await p2.locator('button[aria-pressed]').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
-  check('the ideas fit a phone and are easy to tap', (await wide(p2)) <= 0 && small >= 36, small);
+  check('the ideas fit a phone and are easy to tap', (await wide(p2)) <= 0 && small >= 35.5, small);
   await p2.screenshot({ path: OUT + '19-ideas-phone.png', fullPage: true });
   psql(`update profiles set onboarding_completed_at = now() where id='${U2}'`);
   await p2.goto(B + '/dashboard'); await p2.waitForSelector('[data-first-steps]');

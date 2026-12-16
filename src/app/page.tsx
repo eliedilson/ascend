@@ -121,7 +121,9 @@ export default async function LandingPage() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/login" className={buttonClass("ghost", "sm")}>
+          <LanguageSwitch compact className="mr-1" />
+          {/* On a phone the hero's own "I already have an account" covers this. */}
+          <Link href="/login" className={buttonClass("ghost", "sm", "max-sm:hidden")}>
             {t("Sign in")}
           </Link>
           <Link href="/signup" className={buttonClass("primary", "sm")}>

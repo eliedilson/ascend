@@ -62,6 +62,13 @@ async function leftovers(pg, scope = 'body') {
   await p.screenshot({ path: OUT + '21-landing.png', fullPage: true });
 
   // the switch
+  const top = p.locator('header [data-language-switch-compact] button');
+  check('the page header has a language switch too', (await top.allInnerTexts()).join('|') === 'EN|PT' && (await top.nth(1).getAttribute('aria-pressed')) === 'true' && (await top.nth(0).getAttribute('aria-label')) === 'English');
+  await top.nth(0).click();
+  await p.waitForFunction(() => document.documentElement.lang === 'en');
+  check('the header switch changes the language', /Become everything/.test(await p.locator('body').innerText()));
+  await p.locator('header [data-language-switch-compact] button').nth(1).click();
+  await p.waitForFunction(() => document.documentElement.lang === 'pt-PT');
   check('the language switch names each language in its own language', (await p.locator('[data-language-switch] button').allInnerTexts()).join('|') === 'English|Português');
   await p.locator('[data-language-switch] button:has-text("English")').first().click();
   await p.waitForFunction(() => document.documentElement.lang === 'en');
