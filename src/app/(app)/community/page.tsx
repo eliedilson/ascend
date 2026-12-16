@@ -98,7 +98,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 async function FeedTab({ scope, joined }: { scope: "all" | "following"; joined: boolean }) {
   const [posts, t] = await Promise.all([getCommunityFeed(scope), getT()]);
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {joined ? <Composer /> : null}
       <div className="flex gap-2">
         <Link href="/community" aria-current={scope === "all" ? "true" : undefined} className={pill(scope === "all")}>
@@ -208,7 +208,7 @@ async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
 async function LeaderboardTab({ period, joined }: { period: Period; joined: boolean }) {
   const [board, t] = await Promise.all([getCommunityLeaderboard(period), getT()]);
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (
           <Link key={p} href={p === "week" ? "/community?tab=leaderboard" : `/community?tab=leaderboard&period=${p}`} aria-current={period === p ? "true" : undefined} className={pill(period === p)}>

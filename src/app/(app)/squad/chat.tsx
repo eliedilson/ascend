@@ -72,7 +72,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
   const shown = messages.filter((m) => !m.author_id || !blocked.includes(m.author_id));
 
   return (
-    <div className="flex h-[calc(100dvh-19rem)] min-h-[22rem] max-w-2xl flex-col rounded-[14px] border border-line bg-surface">
+    <div className="flex h-[calc(100dvh-19rem)] min-h-[22rem] flex-col rounded-[14px] border border-line bg-surface">
       <div
         ref={list}
         role="log"

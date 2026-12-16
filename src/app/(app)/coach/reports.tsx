@@ -44,7 +44,7 @@ export function Reports({ reports }: { reports: Report[] }) {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <Card>
         <p className="eyebrow">{t("Build a report")}</p>
         <p className="mt-1.5 text-sm text-ink-muted">{t("The numbers come straight from your records. Building one again refreshes it.")}</p>

@@ -54,7 +54,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
   const finished = duels.filter((d) => d.status === "finished").slice(0, 12);
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {error ? <Notice>{error}</Notice> : null}
 
       {incoming.map((d) => (

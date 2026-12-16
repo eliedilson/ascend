@@ -132,7 +132,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
   const ranked = [...rows].sort((a, b) => xp(b) - xp(a) || b.streak_weeks - a.streak_weeks);
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <div className="mb-4 flex gap-2" role="group" aria-label={t("Period")}>
         {PERIODS.map((p) => (
           <Link

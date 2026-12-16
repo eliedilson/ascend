@@ -36,7 +36,7 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
   const [pending, start] = useTransition();
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <form
         className="rounded-[14px] border border-line bg-surface p-4"
         onSubmit={(e) => {

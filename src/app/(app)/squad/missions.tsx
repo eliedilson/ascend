@@ -22,7 +22,7 @@ export function Missions({ missions, profiles, me, isAdmin, today }: Props) {
   const done = missions.filter((m) => m.status === "completed");
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {creating ? (
         <MissionForm today={today} onDone={() => setCreating(false)} />
       ) : (

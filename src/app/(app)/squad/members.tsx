@@ -47,7 +47,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
     });
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {error ? <Notice>{error}</Notice> : null}
 
       <Card>

@@ -67,7 +67,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
 
   if (!pair) {
     return (
-      <div className="max-w-2xl space-y-4">
+      <div className="space-y-4">
         <Card>
           <CardHeader title={t("Choose a partner")} />
           <p className="-mt-2 text-sm text-ink-muted">{t("You each see the other’s daily check-ins, and whether a deadline has slipped. Nothing private is shared.")}</p>
@@ -105,7 +105,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
   if (pair.status === "pending") {
     const incoming = pair.requested_by !== me;
     return (
-      <div className="max-w-2xl space-y-4">
+      <div className="space-y-4">
         <Card>
           <CardHeader title={incoming ? t("{name} asked to be your partner", { name: label(partner, t) }) : t("Waiting for {name}", { name: label(partner, t) })} />
           <p className="-mt-2 text-sm text-ink-muted">
@@ -144,7 +144,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
   const missedYesterday = pairedBeforeYesterday && !theirs.some((c) => c.day === yesterday);
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {myCheckIn}
       <Card>
         <div className="flex items-center gap-3">
