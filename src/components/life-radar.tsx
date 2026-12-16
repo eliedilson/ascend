@@ -37,7 +37,7 @@ export function LifeRadar({
     return (
       <g transform={`translate(${px + Math.sign(dx) * 4},${py + (dy < -8 ? -14 : dy > 8 ? 8 : -4)})`}>
         <text textAnchor={anchor} fill={muted ? "var(--text-muted)" : PILLAR_META[pillar].color} fontSize={12} fontWeight={600} dy={4}>
-          {PILLAR_META[pillar].label}
+          {PILLAR_META[pillar].short}
         </text>
         <text textAnchor={anchor} fill={muted ? "var(--text-faint)" : "var(--text-muted)"} fontSize={11} dy={19} fontFamily="var(--font-mono)">
           {scores[pillar]}

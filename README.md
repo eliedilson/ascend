@@ -23,6 +23,12 @@ A community platform where friends turn dreams into structured challenges across
 | Installable app | Add-to-home-screen app (manifest, icons, full-screen layout, offline page) and push notifications per device with a per-kind Push switch | **Built** |
 | Launch readiness | Admin “Launch check” page that verifies the live database and deployment, daily-job history with run-now, test email, setup addresses for Supabase Auth, Strava and Fitbit, security headers, health endpoint, tightened database permissions | **Built** |
 | Comments, monitoring, legal, tests | Comments on public community posts; built-in error monitoring with an admin Errors page and email alerts; daily encrypted database backups; privacy policy, terms of use and self-serve account deletion; browser tests in the repository, run on every change | **Built** |
+| Today and pillar names | Mission Control opens with a Today panel: the one next mission and why it matters, log it in place, the week so far, and decisions only you can make. Pillars are named Financial, Physical, Intellectual, Spiritual, Social & Emotional, Lifestyle & Freedom. Pillar colour appears only on My Journey | **Built** |
+| A kinder rhythm | Pause a mission, take a break (streak held, dates move forward), quiet hours for push and email, and a welcome-back step after a week away | **Built** |
+| Pillar journeys and skill trees | A page per pillar (stage, milestones, what raises it, missions, verified-work analytics, badges) and a nine-skill tree per pillar unlocked with points earned only from verified challenges | **Built** |
+| Challenge rhythm | Running challenges grouped Daily / This week / This month / Long-term; 25/50/75% moments recorded by the database; XP counts up on completion; personal records | **Built** |
+| Seasons and squad achievements | Admin-run community mission with a shared target and a badge for contributors; achievements a squad earns as a whole | **Built** |
+| Patterns and motion | Coach “Patterns” tab with observations counted from your own logs, each showing its evidence; restrained motion that respects reduced-motion | **Built** |
 
 ## Setup
 
@@ -350,6 +356,53 @@ both pages before opening to the public.**
 dreams, coach conversations, posts, comments, messages and connections. A squad they led passes to
 its longest-standing member. Needs `SUPABASE_SERVICE_ROLE_KEY`.
 
+### Today, pauses, breaks and quiet hours
+
+Migration `20261226000001_rhythm.sql`.
+
+- **Today** (`src/lib/today.ts`, `src/components/today-panel.tsx`) is worked out from real rows: active challenges, this week's logs and XP, linked dreams and squad reviews. A challenge past its date is never a "today" item; it is listed once under "Needs a decision".
+- **Pause** (`pause_challenge`, `resume_challenge`): a paused mission leaves Today and gets no reminders. Resuming moves its date forward by every day it was paused.
+- **Break** (`start_break`, `end_break`, 1 to 60 days): nothing is due, deadline and streak reminders stop, and the weeks it covers neither add to the streak nor end it. When it ends, by hand or by itself, every running date moves forward by the days taken.
+- **Welcome back** (`welcome_back`): after seven or more days with nothing logged, Today offers to move every running date forward by the days away, or to keep the dates. XP, level and verified work are never touched.
+- **Quiet hours** (`set_quiet_hours`): no push and no email inside the chosen hours in the person's own time zone. They wait and go out with the next send.
+- Dates of a running challenge still cannot be edited directly. They move only inside these database functions.
+- The XP and streak-bonus rules are unchanged.
+- From this file on, each migration adds its own row to `migration_files`; the app lists the files it expects in `src/lib/migration-list.ts` and the Launch check reports any that are missing.
+
+### Pillar journeys and skill trees
+
+Migration `20261227000001_skills.sql`. Pages at `/journey/<pillar>`.
+
+- A pillar score has named stages (`src/lib/pillar-rank.ts`): 0 Starting out, 10 Foundation, 25 Momentum, 50 Strength, 75 Depth, 100 Mastery. The score itself is still raised only by verified challenges.
+- Each pillar has nine skills in three paths. A self-verified challenge in the pillar earns 1 skill point, one verified with proof or by peers earns 2. Points are counted from `verifications` every time and never stored, so they cannot be edited.
+- `unlock_skill` checks the order (the step before must be unlocked) and the balance, and takes a per-person lock so two requests cannot spend the same points. `user_skills` has no client write access.
+- Skills are recognition only. They change no XP, score or level.
+
+### Moments and personal records
+
+Migration `20261228000001_moments.sql`.
+
+- A trigger on `user_challenges.progress` records the first time a challenge crosses 25%, 50% and 75% in `challenge_moments`. Deleting a log later does not erase a moment. The migration back-fills running challenges from their logs.
+- `my_records()` works out the person's own bests (longest streak, most XP in a week, most sessions and active days in a week, most verified in a month, longest challenge finished). On completion a record is announced only when it beats an earlier period.
+- The completion card stays mounted after the page refreshes, and its XP counts up to the number the database awarded (`src/components/count-up.tsx`). With reduced motion the number is simply shown.
+
+### Seasons and squad achievements
+
+Migration `20261229000001_seasons.sql`. Admin page at `/admin/seasons`.
+
+- A season has a title, dates (one week to four months), an optional pillar and a shared target of verified challenges. Only one can cover any date.
+- Joining is opt-in. A verified challenge counts when its owner had already joined, it falls inside the season's dates, and it matches the pillar if one is set.
+- Reaching the target marks the season complete and gives its badge to everyone who contributed. A season gives no XP, counts no money and ranks nobody; the card shows the shared total, your own part and your squad's part.
+- A season nobody joined can be deleted; one with members can only be ended, after its first week.
+- `squad_achievements()` returns six achievements a squad earns as a whole, counted from members' verifications since they joined, completed squad missions and peer reviews.
+
+### Patterns
+
+`src/lib/insights.ts`, shown at `/coach?tab=patterns`. No migration.
+
+- Counts over the person's own rows: the weekday most sessions land on, a running pillar with nothing logged for three weeks, finish rate by challenge length, the last fortnight against the one before, and how wins were verified.
+- No AI is involved. Each observation states what it is based on, appears only above a minimum amount of data, and changes nothing by itself.
+
 ## Tests
 
 ```bash
@@ -359,10 +412,10 @@ npm run test:e2e
 runs the browser tests in `tests/e2e/` against a real local copy of ASCEND: a real Postgres with
 every migration applied, the real sign-in service and the app itself. Outside services (AI,
 Strava, Fitbit, Open Library, email, push) are replaced by small stand-ins in `tests/e2e/mocks/`.
-The tests run in six stages, each from an empty database: `core`, `early`, `admin`, `apps`, `launch`, `push`
+The tests run in seven stages, each from an empty database: `core`, `early`, `growth`, `admin`, `apps`, `launch`, `push`
 (`node tests/e2e/run.js core` runs one). Output and screenshots go to `tests/e2e/.output/`.
 
-`.github/workflows/ci.yml` runs lint, the type check, a production build and all six stages on
+`.github/workflows/ci.yml` runs lint, the type check, a production build and all seven stages on
 every push and pull request.
 
 ## Local database without the Supabase images

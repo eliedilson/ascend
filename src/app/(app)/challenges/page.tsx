@@ -1,6 +1,7 @@
 import { Lock, Plus, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getRhythm } from "@/lib/rhythm";
 import { ChallengeItem } from "@/components/challenge-item";
 import { PageHeader } from "@/components/page-header";
 import { PillarChip } from "@/components/pillar";
@@ -22,11 +23,19 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
+/** Running challenges grouped by the rhythm they are done at. */
+const HORIZONS = [
+  { id: "daily", title: "Daily", note: "a little every day", cadences: ["daily"] },
+  { id: "weekly", title: "This week", note: "a few times a week", cadences: ["weekly"] },
+  { id: "monthly", title: "This month", note: "measured over the month", cadences: ["monthly"] },
+  { id: "long", title: "Long-term", note: "a quarter, a year, a life", cadences: ["quarterly", "annual", "life"] },
+];
+
 export default async function ChallengesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: tabParam } = await searchParams;
   const tab: Tab = TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : "active";
 
-  const challenges = await getUserChallenges();
+  const [challenges, rhythm] = await Promise.all([getUserChallenges(), getRhythm()]);
   const locked = lockedChallengeIds(challenges);
   const active = challenges.filter((c) => c.status === "active");
   const drafts = challenges.filter((c) => c.status === "draft").sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -72,10 +81,27 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 
       {tab === "active" ? (
         active.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {active.map((row) => (
-              <ChallengeItem key={row.id} row={row} detailed />
-            ))}
+          <div className="space-y-7">
+            {HORIZONS.map((h) => {
+              const rows = active.filter((row) => h.cadences.includes(row.challenge.cadence));
+              if (!rows.length) return null;
+              return (
+                <section key={h.id} aria-labelledby={`horizon-${h.id}`} data-horizon={h.id}>
+                  <div className="mb-3 flex items-baseline gap-2">
+                    <h2 id={`horizon-${h.id}`} className="text-sm font-semibold text-ink">
+                      {h.title}
+                    </h2>
+                    <span className="font-mono text-xs text-ink-faint">{rows.length}</span>
+                    <span className="hidden text-xs text-ink-faint sm:inline">· {h.note}</span>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {rows.map((row) => (
+                      <ChallengeItem key={row.id} row={row} detailed paused={Boolean(rhythm.paused[row.id])} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : (
           <EmptyState

@@ -10,6 +10,7 @@ import {
 } from "@/lib/challenge-schema";
 import { addDays, todayIso } from "@/lib/dates";
 import { planChallengeSchema } from "@/lib/plan";
+import { RECORD_LABEL, freshRecords, type PersonalRecord } from "@/lib/records";
 import { createClient } from "@/lib/supabase/server";
 
 type Ok<T = object> = { ok: true } & T;
@@ -275,7 +276,13 @@ export async function completeChallenge(userChallengeId: string): Promise<Action
 
   refresh(userChallengeId);
   revalidatePath("/", "layout");
-  return { ok: true, result: data as CompletionResult };
+  // Personal records this verification set. Left out quietly if that part of the database is not there.
+  const mine = await supabase.rpc("my_records");
+  const records =
+    mine.error || !Array.isArray(mine.data)
+      ? []
+      : freshRecords(mine.data as PersonalRecord[]).map((r) => ({ label: RECORD_LABEL[r.key].label, text: `${r.value.toLocaleString("en-US")} ${RECORD_LABEL[r.key].unit(r.value)}` }));
+  return { ok: true, result: { ...(data as CompletionResult), records } };
 }
 
 export async function requestPeerVerification(userChallengeId: string): Promise<ActionResult> {

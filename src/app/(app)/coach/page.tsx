@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/cn";
 import { getConversations, getMessages, getReports } from "@/lib/coach-data";
+import { getInsights } from "@/lib/insights";
 import { Chat } from "./chat";
+import { Patterns } from "./patterns";
 import { Reports } from "./reports";
 
 export const metadata: Metadata = { title: "ASCEND AI" };
@@ -12,11 +14,12 @@ export const metadata: Metadata = { title: "ASCEND AI" };
 const TABS = [
   { id: "chat", label: "Coach" },
   { id: "reports", label: "Reports" },
+  { id: "patterns", label: "Patterns" },
 ] as const;
 
 export default async function CoachPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
   const params = await searchParams;
-  const tab = params.tab === "reports" ? "reports" : "chat";
+  const tab = params.tab === "reports" ? "reports" : params.tab === "patterns" ? "patterns" : "chat";
   const conversationId = params.c && /^[0-9a-f-]{36}$/.test(params.c) ? params.c : null;
 
   return (
@@ -26,7 +29,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         {TABS.map((t) => (
           <Link
             key={t.id}
-            href={t.id === "chat" ? "/coach" : "/coach?tab=reports"}
+            href={t.id === "chat" ? "/coach" : `/coach?tab=${t.id}`}
             aria-current={tab === t.id ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 pb-2.5 text-sm font-medium transition-colors", tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink")}
           >
@@ -34,7 +37,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </nav>
-      {tab === "chat" ? <ChatTab conversationId={conversationId} /> : <Reports reports={await getReports()} />}
+      {tab === "chat" ? <ChatTab conversationId={conversationId} /> : tab === "patterns" ? <Patterns {...(await getInsights())} /> : <Reports reports={await getReports()} />}
     </div>
   );
 }

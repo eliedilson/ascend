@@ -73,7 +73,9 @@ export default function PrivacyPage() {
         <li>
           <strong>Your work in the app:</strong> challenges, check-ins, proof
           you add (notes, links, photos and files), dreams and their savings
-          figures, journal-style notes, streaks, XP, levels and badges.
+          figures, journal-style notes, streaks, XP, levels, badges and skills,
+          pauses and breaks you take, community missions you join, and your
+          quiet hours with the time zone they apply in.
         </li>
         <li>
           <strong>What you share with others:</strong> squad posts, comments,

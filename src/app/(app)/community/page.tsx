@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
+import { SeasonCard } from "@/components/season-card";
+import { getSeason } from "@/lib/season-data";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
@@ -31,7 +33,7 @@ type Search = { tab?: string; scope?: string; q?: string; sort?: string; period?
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const tab: Tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "feed";
-  const membership = await getMembership();
+  const [membership, season] = await Promise.all([getMembership(), getSeason()]);
 
   return (
     <>
@@ -53,6 +55,12 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
           <JoinCard hidden={membership.hidden} />
         </div>
       )}
+
+      {season && tab === "feed" ? (
+        <div className="mb-6">
+          <SeasonCard season={season} />
+        </div>
+      ) : null}
 
       <nav aria-label="Community sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (

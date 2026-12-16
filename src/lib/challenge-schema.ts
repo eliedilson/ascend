@@ -95,4 +95,6 @@ export type CompletionResult = {
   old_level: number;
   new_level: number;
   blocking_pillars: string[];
+  /** Personal records this verification set, already worded for display. */
+  records?: { label: string; text: string }[];
 };

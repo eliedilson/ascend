@@ -6,6 +6,7 @@ import { emailConfigured } from "@/lib/email";
 import { monitoringConfigured } from "@/lib/errors";
 import { MIN_AGE, legalInfo } from "@/lib/legal";
 import { siteOrigin } from "@/lib/origin";
+import { withExpected } from "@/lib/migration-list";
 import { AiTest } from "../system/ai-test";
 import { CopyField, RunJobButton, TestEmailButton } from "./launch-tools";
 
@@ -67,11 +68,12 @@ export default async function AdminLaunchPage() {
   }
 
   // ── Database
-  const missing = check.migrations.filter((m) => !m.ok);
+  const migrations = withExpected(check.migrations);
+  const missing = migrations.filter((m) => !m.ok);
   const database: Item[] = [
     missing.length
       ? { state: "fail", label: `${missing.length} database file${missing.length === 1 ? " has" : "s have"} not been run`, note: `Run in the Supabase SQL Editor, in this order: ${missing.map((m) => m.file).join(", ")}.` }
-      : { state: "ok", label: `All ${check.migrations.length} database files have been run`, note: check.migrations.map((m) => m.label).join(" · ") },
+      : { state: "ok", label: `All ${migrations.length} database files have been run`, note: migrations.map((m) => m.label).join(" · ") },
     check.seed.levels === 10 && check.seed.badges > 0 && check.seed.templates > 0
       ? { state: "ok", label: "Starting content is loaded", note: `${check.seed.levels} levels, ${check.seed.badges} badges, ${check.seed.templates} ASCEND templates.` }
       : { state: "fail", label: "Starting content is incomplete", note: `Found ${check.seed.levels} levels (expected 10), ${check.seed.badges} badges and ${check.seed.templates} templates. Run supabase/seed.sql.` },

@@ -123,6 +123,66 @@ body {
     transform: scaleX(1);
   }
 }
+/* Children arrive one after another, briefly. Used for short lists only. */
+.stagger > * {
+  animation: rise-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger > *:nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+
+/* A skill that was just unlocked settles into place once. */
+.skill-pop {
+  animation: skill-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes skill-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.moment-in {
+  animation: moment-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes moment-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bar-rise {
+  transform-origin: bottom;
+  animation: bar-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 .bar-fill {
   transform-origin: left;
   animation: bar-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -189,6 +249,10 @@ input[type="range"]::-moz-range-thumb {
 
 @media (prefers-reduced-motion: reduce) {
   .rise-in,
+  .stagger > *,
+  .skill-pop,
+  .moment-in,
+  .bar-rise,
   .bar-fill,
   .orbit-pulse {
     animation: none;
@@ -262,6 +326,16 @@ input[type="range"]::-moz-range-thumb {
   .preview-pop {
     animation: none;
   }
+}
+
+/* Colour is reserved for the progression screens. Everywhere else the pillars stay muted. */
+.pillar-colour {
+  --pillar-wealth: #f2b84b;
+  --pillar-body: #ff7a66;
+  --pillar-mind: #a48bff;
+  --pillar-spirit: #4fd1e8;
+  --pillar-heart: #ff7eb6;
+  --pillar-freedom: #4ade80;
 }
 
 /* Long-form legal text: privacy policy and terms. */

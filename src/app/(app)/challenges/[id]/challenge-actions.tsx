@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowUpRight, PartyPopper } from "lucide-react";
+import { ArrowUpRight, PartyPopper, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { CountUp } from "@/components/count-up";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import type { CompletionResult } from "@/lib/challenge-schema";
@@ -204,7 +205,9 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
       <p className="flex items-center gap-2 text-sm font-medium text-success">
         <PartyPopper size={16} aria-hidden /> Challenge verified
       </p>
-      <p className="mt-3 font-mono text-4xl font-semibold tabular-nums text-ink">+{result.xp_awarded.toLocaleString("en-US")} XP</p>
+      <p className="mt-3 font-mono text-4xl font-semibold tabular-nums text-ink" data-xp-awarded={result.xp_awarded}>
+        <CountUp value={result.xp_awarded} prefix="+" suffix=" XP" />
+      </p>
       <ul className="mt-3 space-y-1 text-sm text-ink-muted">
         <li>
           {result.base_xp.toLocaleString("en-US")} base XP
@@ -214,6 +217,18 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
           +{result.pillar_points} {result.pillar_points === 1 ? "point" : "points"} in {pillars.map((p) => PILLAR_META[p].label).join(", ")}
         </li>
       </ul>
+      {result.records?.length ? (
+        <ul className="mt-4 space-y-1.5" data-new-records>
+          {result.records.map((r) => (
+            <li key={r.label} className="flex items-center gap-2 text-sm text-ink">
+              <Trophy size={14} className="shrink-0 text-success" aria-hidden />
+              <span>
+                <span className="font-medium">New personal record.</span> {r.label}: {r.text}.
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {leveledUp ? (
         <p className="mt-4 rounded-[10px] border border-primary/30 bg-primary-soft px-3.5 py-3 text-sm text-ink">
           <span className="font-semibold">Level up.</span> You are now Level {result.new_level} · {levelNames[result.new_level] ?? ""}.

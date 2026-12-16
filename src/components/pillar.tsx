@@ -34,7 +34,7 @@ export function PillarChip({ pillar, className, muted = false }: { pillar: Pilla
     return (
       <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-muted", className)}>
         <PillarIcon pillar={pillar} size={13} muted />
-        {meta.label}
+        {meta.short}
       </span>
     );
   }
@@ -48,7 +48,7 @@ export function PillarChip({ pillar, className, muted = false }: { pillar: Pilla
       }}
     >
       <PillarIcon pillar={pillar} size={13} />
-      {meta.label}
+      {meta.short}
     </span>
   );
 }

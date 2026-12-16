@@ -120,7 +120,7 @@ function obstacleAdvice(s: Snapshot): string {
 function moneyAdvice(s: Snapshot): string {
   const wealthDone = s.completed.filter((c) => c.pillars.includes("wealth")).length;
   const wealthRunning = s.active.filter((c) => c.pillars.includes("wealth"));
-  const lines = [`Your Wealth score is ${s.scores.wealth}/100, from verified work, not from how much you have. You have ${wealthDone} recently verified wealth challenge${wealthDone === 1 ? "" : "s"} and ${wealthRunning.length} running.`];
+  const lines = [`Your Financial score is ${s.scores.wealth}/100, from verified work, not from how much you have. You have ${wealthDone} recently verified wealth challenge${wealthDone === 1 ? "" : "s"} and ${wealthRunning.length} running.`];
   for (const d of s.dreams.filter((x) => x.cost)) {
     const pct = Math.min(100, Math.round((d.saved / (d.cost as number)) * 100));
     const left = Math.max(0, (d.cost as number) - d.saved);

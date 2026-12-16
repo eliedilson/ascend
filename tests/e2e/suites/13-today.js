@@ -1,0 +1,150 @@
+// Mission Control's Today panel, the renamed pillars, and colour kept to the progression screen.
+const { chromium, devices } = require('playwright');
+const { execSync } = require('child_process');
+const B = 'http://127.0.0.1:3000', API = 'http://127.0.0.1:54321';
+const ANON = process.env.E2E_ANON_KEY, OUT = process.env.E2E_OUT + '/';
+const psql = (sql) => execSync(`PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -tA -v ON_ERROR_STOP=1`, { input: sql }).toString().trim();
+let fails = 0;
+const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== '' ? ' :: ' + String(x).slice(0, 300) : '')); if (!c) fails++; };
+const stamp = Date.now();
+const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const token = async (email) => (await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'correct-horse-9' }) })).json()).access_token;
+const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/rest/v1/${path}`, { method, headers: { apikey: ANON, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined }); const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {} return { status: r.status, text, json }; };
+
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  await page.addLocatorHandler(page.locator('dialog[open] button:has-text("Keep climbing")'), async (btn) => { await btn.click(); });
+  const email = `p13_${stamp}@example.com`;
+  await page.goto(B + '/signup'); await page.fill('#email', email); await page.fill('#password', 'correct-horse-9'); await page.click('button[type=submit]');
+  await page.waitForURL('**/onboarding');
+  const U = psql(`select id from auth.users where email='${email}'`);
+  psql(`update profiles set onboarding_completed_at = now(), display_name='Tess' where id='${U}'; update pillar_scores set score = 20 where user_id='${U}'; update pillar_scores set score = 4 where user_id='${U}' and pillar='wealth';`);
+  const tok = await token(email);
+  const open = async () => { await page.goto(B + '/dashboard'); await page.waitForSelector('[data-today]'); };
+  const text = (sel) => page.locator(sel).innerText();
+  // a real challenge, created through the same tables and rules the app uses
+  async function challenge(title, o = {}) {
+    let r = await rest(tok, 'POST', 'challenges', { creator_id: U, title, pillars: o.pillars ?? ['body'], difficulty: 1, cadence: o.cadence ?? 'weekly', target_value: o.target ?? 10, unit: o.unit ?? 'sessions', duration_days: o.duration ?? 30, proof_type: 'reflection', verification_level: 'self' });
+    if (r.status !== 201) throw new Error('challenge ' + r.text);
+    r = await rest(tok, 'POST', 'user_challenges', { user_id: U, challenge_id: r.json[0].id, status: 'active', visibility: 'private', start_date: o.start ?? day(0), deadline: o.deadline ?? day(29) });
+    if (r.status !== 201) throw new Error('uc ' + r.text);
+    return r.json[0].id;
+  }
+  const log = (uc, amount, on) => psql(`insert into progress_logs (user_challenge_id, user_id, amount, logged_on) values ('${uc}', '${U}', ${amount}, '${on}')`);
+
+  // ───────────── nothing running yet
+  await open();
+  check('with nothing active, Today says so and offers a start', (await text('[data-today-headline]')) === 'Nothing is running yet.' && (await page.locator('[data-today-next="none"] a[href="/challenges/new"]').count()) === 1 && (await page.locator('[data-today-next="none"] a[href="/challenges/suggest"]').count()) === 1);
+  check('AI proposals are described as needing approval', /nothing starts until you approve it/.test(await text('[data-today-next="none"]')));
+  let t = await text('[data-today-balance]');
+  check('the balance note names the lowest pillar by its new name', /Financial is your lowest pillar at 4/.test(t) && /Nothing active builds it yet/.test(t), t);
+  t = await text('[data-today-week]');
+  check('an empty week reads as a fresh start, not a failure', /A new week/.test(t) && !/missed|failed|behind|lost/i.test(t), t.replace(/\n+/g, ' / '));
+  check('the week shows seven days with today marked', (await page.locator('[data-today-week] [data-day]').count()) === 7 && (await page.locator('[data-today-week] [data-day].ring-2').count()) === 1);
+
+  // ───────────── a daily mission
+  const daily = await challenge('Walk every day', { cadence: 'daily', target: 30, unit: 'walks' });
+  await open();
+  check('a daily challenge not yet logged is the one thing to do', (await text('[data-today-headline]')) === 'One thing to do today' && (await page.locator('[data-today-next="log_today"]').count()) === 1);
+  t = await text('[data-today-next]');
+  check('the next mission says what and why', /Walk every day/.test(t) && /Daily · not logged yet today · 30 walks to go/.test(t), t.replace(/\n+/g, ' / '));
+  check('with no dream linked it names the pillar it builds', (await page.locator('[data-today-toward="pillar"]').count()) === 1 && /Builds your Physical pillar, now at 20/.test(t), t.replace(/\n+/g, ' / '));
+  check('the suggested amount is one day’s share', (await page.inputValue(`#today-log-${daily}`)) === '1');
+  await page.screenshot({ path: OUT + '13-today.png' });
+  await page.click('[data-today-next] button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('[data-today-headline]')?.textContent.startsWith('Done for today'));
+  check('logging from Today is stored for today', psql(`select amount::int || '|' || logged_on from progress_logs where user_challenge_id='${daily}'`) === `1|${day(0)}` && psql(`select progress::int from user_challenges where id='${daily}'`) === '1');
+  t = await text('[data-today]');
+  check('once logged, Today says the day is yours', /Done for today\. The rest of the day is yours\./.test(t) && /not from time spent in here/.test(t));
+  check('the logged mission is ticked off', (await page.locator('[data-today-item="done_today"]').count()) === 1 && /Logged 1 walks today · 29 walks to go/.test(await text('[data-today-list]')));
+  check('the week counts the session and marks today', (await text('[data-week="sessions"]')) === '1' && (await page.locator('[data-today-week] [data-day="active"].ring-2').count()) === 1);
+
+  // ───────────── pace, order, and the long-term link
+  const behind = await challenge('Read twelve chapters', { pillars: ['mind'], target: 12, unit: 'chapters', start: day(-20), deadline: day(9) });
+  log(behind, 2, day(-18));
+  const steady = await challenge('Save a little each week', { pillars: ['wealth'], target: 4, unit: 'deposits', start: day(-1), deadline: day(27) });
+  await open();
+  check('a challenge behind its own pace comes first, without alarm words', (await page.locator('[data-today-next="catch_up"]').count()) === 1 && /Read twelve chapters/.test(await text('[data-today-next]')) && /10 chapters to go · 9 days left · a little behind your own pace/.test(await text('[data-today-next]')), (await text('[data-today-next]')).replace(/\n+/g, ' / '));
+  check('the amount offered spreads what is left over the days left', (await page.inputValue(`#today-log-${behind}`)) === '1');
+  check('an on-pace challenge is listed but not counted as due', /Save a little each week/.test(await text('[data-today-list]')) && (await page.locator('[data-today-item="on_pace"]').count()) === 1 && (await text('[data-today-headline]')) === 'One thing to do today');
+  check('once a low pillar is covered the balance note says so', /Financial is your lowest pillar at 4\. One of your active challenges is building it\./.test((await text('[data-today-balance]')).replace(/\s+/g, ' ')));
+  const dream = psql(`insert into dreams (user_id, title, category) values ('${U}', 'Open my own bookshop', 'business') returning id`).split('\n')[0];
+  const ms = psql(`insert into dream_milestones (dream_id, user_id, percent, title) values ('${dream}', '${U}', 25, 'Learn the trade') returning id`).split('\n')[0];
+  psql(`insert into dream_milestone_challenges (milestone_id, user_challenge_id, user_id) values ('${ms}', '${behind}', '${U}')`);
+  await open();
+  t = await text('[data-today-next]');
+  check('a linked challenge shows the dream it builds toward', (await page.locator('[data-today-toward="dream"]').count()) === 1 && /Builds toward Open my own bookshop · the 25% milestone/.test(t.replace(/\s+/g, ' ')) && (await page.locator(`[data-today-next] a[href="/dreams/${dream}"]`).count()) === 1, t.replace(/\n+/g, ' / '));
+
+  // ───────────── ready to complete, then verified
+  const quick = await challenge('One long run', { target: 1, unit: 'run' });
+  log(quick, 1, day(0));
+  await open();
+  check('a challenge that reached its target is first, with the way to finish it', (await page.locator('[data-today-next="complete"]').count()) === 1 && /Target reached\. It is ready to complete\./.test(await text('[data-today-next]')) && (await page.locator(`[data-today-next] a[href="/challenges/${quick}"]:has-text("Add proof and complete")`).count()) === 1);
+  let r = await rest(tok, 'POST', 'rpc/complete_challenge', { p_user_challenge_id: quick });
+  check('test setup: the challenge is verified through the app’s own rule', r.status === 200, r.text);
+  await open();
+  const xp = psql(`select coalesce(sum(amount), 0) from xp_events where user_id='${U}'`);
+  check('the week shows what was verified and the XP it earned', (await text('[data-week="verified"]')) === '1' && Number(xp) > 0 && (await text('[data-week="xp"]')).replace(/,/g, '') === xp, (await text('[data-today-week]')).replace(/\n+/g, ' / '));
+
+  // ───────────── a challenge past its date is a decision, not a to-do
+  const late = await challenge('Finish the old course', { start: day(-40), deadline: day(-3) });
+  await open();
+  t = await text('[data-today-attention]');
+  check('a challenge past its date is listed as a decision', /“Finish the old course” is past the date you set\. Nothing closes on its own\./.test(t) && (await page.locator(`[data-today-attention] a[href="/challenges/${late}"]`).count()) === 1, t);
+  check('it is not among today’s missions', !/Finish the old course/.test(await text('[data-today-next]')) && !/Finish the old course/.test(await text('[data-today-list]')));
+  const all = await text('[data-today]');
+  check('Today uses no shame or pressure words', !/overdue|urgent|hurry|don’t lose|you failed|last chance|streak at risk/i.test(all), all.match(/overdue|urgent|hurry|don’t lose|you failed|last chance/i));
+  await page.screenshot({ path: OUT + '13-today-full.png', fullPage: true });
+
+  // ───────────── quick log refuses nonsense
+  await page.fill(`#today-log-${behind}`, '0');
+  check('zero cannot be logged', await page.locator('[data-today-next] button[type=submit]').isDisabled());
+
+  // ───────────── someone else sees nothing of this
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p2 = await ctx2.newPage();
+  const email2 = `p13b_${stamp}@example.com`;
+  await p2.goto(B + '/signup'); await p2.fill('#email', email2); await p2.fill('#password', 'correct-horse-9'); await p2.click('button[type=submit]'); await p2.waitForURL('**/onboarding');
+  psql(`update profiles set onboarding_completed_at = now() where id=(select id from auth.users where email='${email2}')`);
+  await p2.goto(B + '/dashboard'); await p2.waitForSelector('[data-today]');
+  check('another member’s Today shows none of it', !/Read twelve chapters|bookshop|Walk every day/.test(await p2.locator('main').innerText()) && (await p2.locator('[data-week="sessions"]').innerText()) === '0');
+  const tok2 = await token(email2);
+  r = await rest(tok2, 'POST', 'progress_logs', { user_challenge_id: behind, user_id: U, amount: 5, logged_on: day(0) });
+  check('another member cannot log on these challenges', r.status >= 400 && psql(`select count(*) from progress_logs where user_challenge_id='${behind}'`) === '1', r.status);
+
+  // ───────────── new pillar names everywhere, colour only on the progression screen
+  const names = ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social', 'Lifestyle'];
+  const radar = await page.locator('svg text').allTextContents();
+  check('the Life Radar uses the new short names', names.every(n => radar.includes(n)), radar.join(','));
+  await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
+  t = await page.locator('main').innerText();
+  check('the challenge form offers the new pillar names', names.every(n => t.includes(n)) && !/\b(Wealth|Body|Mind|Heart)\b/.test(t), t.match(/\b(Wealth|Body|Mind|Heart)\b/));
+  await ctx.newPage().then(async (v) => { await v.goto(B + '/journey'); await v.waitForSelector('h1'); const j = await v.locator('main').innerText();
+    check('My Journey lists the pillars by their full new names', ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social & Emotional', 'Lifestyle & Freedom'].every(n => j.includes(n)), j.slice(0, 200));
+    const coloured = await v.evaluate(() => [...document.querySelectorAll('main .bar-fill')].map(e => getComputedStyle(e).backgroundColor));
+    check('pillar colour is back on the progression screen', coloured.includes('rgb(242, 184, 75)') && coloured.includes('rgb(74, 222, 128)'), coloured.slice(0, 6).join(' '));
+    await v.screenshot({ path: OUT + '13-journey.png', fullPage: true }); await v.close(); });
+  await open();
+  const PILLAR_RGB = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
+  const stray = await page.evaluate((rgb) => [...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e); return rgb.includes(s.color) || rgb.includes(s.backgroundColor) || rgb.includes(s.fill) || rgb.includes(s.stroke); }).length, PILLAR_RGB);
+  check('Mission Control stays free of pillar colour', stray === 0, stray);
+  await page.goto(B + '/'); // signed in → dashboard; the public page is checked signed out
+  const pub = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await pub.goto(B + '/'); await pub.waitForSelector('#pillars');
+  t = await pub.locator('#pillars').innerText();
+  check('the landing page names the six pillars the new way', ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social & Emotional', 'Lifestyle & Freedom'].every(n => t.includes(n)), t.slice(0, 200));
+
+  // ───────────── phone
+  const mctx = await browser.newContext({ ...devices['iPhone 13'], storageState: await ctx.storageState() }); const mp = await mctx.newPage();
+  await mp.goto(B + '/dashboard'); await mp.waitForSelector('[data-today]');
+  check('Today fits a phone with no sideways scroll', (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+  check('on a phone, Today comes before the level card and the challenge list', (await mp.evaluate(() => { const top = (el) => el.getBoundingClientRect().top; const t = top(document.querySelector('[data-today]')); const later = [...document.querySelectorAll('main h2, main h3, main p')].filter(h => /^(Active challenges|Life Radar|Journey timeline)$/.test(h.textContent.trim())); return later.length === 3 && later.every(h => top(h) > t); })));
+  await mp.screenshot({ path: OUT + '13-today-phone.png', fullPage: true });
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  console.log(fails ? fails + ' FAILED' : 'ALL PASS');
+  await browser.close();
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error('CRASH', e); process.exit(1); });

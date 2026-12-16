@@ -141,14 +141,14 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await page.fill('#t-title', 'Cook at home five nights'); await page.fill('#t-description', 'Plan and cook dinner at home on five nights this week.');
   await page.fill('#t-target', '5'); await page.fill('#t-unit', 'dinners'); await page.fill('#t-days', '7');
   await page.click('button:has-text("Add to library")'); await page.waitForSelector('div[role=alert]:has-text("Pick at least one pillar")'); check('template needs a pillar', true);
-  await page.click('form button:has-text("Body")'); await page.click('form button:has-text("Wealth")');
+  await page.click('form button:has-text("Physical")'); await page.click('form button:has-text("Financial")');
   await page.click('button:has-text("Add to library")'); await page.waitForSelector('text=The template was saved.');
   check('template created as ASCEND’s', psql(`select is_template||'|'||(creator_id is null)||'|'||(author_id is null)||'|'||source||'|'||pillars::text from challenges where title='Cook at home five nights'`) === 'true|true|true|template|{body,wealth}');
   await page.screenshot({ path: OUT + '06-library.png' });
   await c.page.goto(B + '/challenges?tab=library'); await c.page.waitForSelector('#library-ascend');
   check('members see the new template', (await c.page.locator('section[aria-labelledby=library-ascend]').innerText()).includes('Cook at home five nights'));
   // duplicate title refused; edit
-  await page.click('button:has-text("New template")'); await page.fill('#t-title', 'cook at home five nights'); await page.fill('#t-target', '5'); await page.fill('#t-unit', 'dinners'); await page.click('form button:has-text("Mind")');
+  await page.click('button:has-text("New template")'); await page.fill('#t-title', 'cook at home five nights'); await page.fill('#t-target', '5'); await page.fill('#t-unit', 'dinners'); await page.click('form button:has-text("Intellectual")');
   await page.click('button:has-text("Add to library")'); await page.waitForSelector('div[role=alert]:has-text("already has that title")'); check('duplicate title refused', true);
   await page.click('form button:has-text("Cancel")');
   await page.click('li:has-text("Cook at home five nights") button:has-text("Edit")'); await page.waitForSelector('#t-title');

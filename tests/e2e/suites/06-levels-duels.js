@@ -40,14 +40,14 @@ const stamp = Date.now();
 
   // ── tags: automatic and explicit
   await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
-  await page.fill('#title', 'Run 3 times this week'); await page.click('button:has-text("Body")');
+  await page.fill('#title', 'Run 3 times this week'); await page.click('button:has-text("Physical")');
   await page.fill('#target_value', '3'); await page.fill('#unit', 'workouts'); await page.fill('#duration_days', '7');
   await page.click('button:has-text("Create and start today")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   const UC = page.url().split('/').pop();
   await page.waitForSelector('text=Counts toward');
   check('automatic tag shown on the challenge', (await page.locator('dl').innerText()).includes('Workouts'));
   await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
-  await page.fill('#title', 'Budget review with my partner'); await page.click('button:has-text("Wealth")');
+  await page.fill('#title', 'Budget review with my partner'); await page.click('button:has-text("Financial")');
   await page.fill('#target_value', '4'); await page.fill('#unit', 'reviews'); await page.selectOption('#tag', 'none');
   await page.click('button:has-text("Save as draft")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   const DRAFT = page.url().split('/').pop();

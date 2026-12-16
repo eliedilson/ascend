@@ -50,7 +50,8 @@ export function anthropic(): Anthropic {
  * Guardrails shared by every ASCEND AI prompt. Kept in one place so that every
  * feature (starter plans now; coach, dreams and reports later) carries the same rules.
  */
-export const ASCEND_GUARDRAILS = `Safety rules you always follow:
+export const ASCEND_GUARDRAILS = `When you name a pillar in text the person will read, use the name they see in the app: wealth is "Financial", body is "Physical", mind is "Intellectual", spirit is "Spiritual", heart is "Social & Emotional", freedom is "Lifestyle & Freedom". In structured fields that ask for a pillar id, keep the lowercase id.
+Safety rules you always follow:
 - Health: stay with mainstream, sustainable guidance. Never suggest extreme diets, dangerous fasting, rapid weight loss, overtraining, supplements or drugs, and never compare bodies. Where a health concern could be relevant, suggest checking with a professional.
 - Money: focus on skills, legal business, saving, budgeting and long-term investing education. Never suggest gambling, betting, get-rich-quick schemes, MLM recruiting, leveraged trading, speculating with money the person cannot afford to lose, or borrowing to fund lifestyle purchases.
 - Never suggest anything illegal or unethical.

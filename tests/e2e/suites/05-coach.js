@@ -45,7 +45,7 @@ const stamp = Date.now();
   await page.fill('#coach-message', 'Am I making progress toward my financial goals?'); await page.click('button[aria-label="Send message"]');
   await page.waitForFunction(() => document.querySelectorAll('[data-role=assistant]').length === 3, null, { timeout: 60000 });
   const r3 = await page.locator('[data-role=assistant]').nth(2).innerText();
-  check('money reply, no-debt line', r3.includes('Wealth score') && r3.includes('never suggest borrowing'));
+  check('money reply, no-debt line', r3.includes('Financial score') && r3.includes('never suggest borrowing'));
   check('db: 1 conversation, 6 messages, library source', psql(`select (select count(*) from ai_conversations where user_id='${a.id}')||'|'||count(*)||'|'||count(*) filter (where source='library') from ai_messages where user_id='${a.id}'`) === '1|6|3');
   await page.screenshot({ path: 'p5-chat.png', fullPage: true });
   await page.reload(); await page.waitForSelector('[data-role=assistant]');
@@ -56,7 +56,7 @@ const stamp = Date.now();
 
   // ── complete a challenge -> level up + first badge celebration
   await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
-  await page.fill('#title', 'Run 3 times this week'); await page.click('button:has-text("Body")');
+  await page.fill('#title', 'Run 3 times this week'); await page.click('button:has-text("Physical")');
   await page.fill('#target_value', '3'); await page.fill('#unit', 'runs'); await page.fill('#duration_days', '7');
   await page.click('button:has-text("Create and start today")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   const UC = page.url().split('/').pop();
@@ -85,7 +85,7 @@ const stamp = Date.now();
   check('achievement + suggestion notifications created', types.includes('achievement:Badge earned: First Step') && types.includes('achievement:Level 2 reached: Apprentice') && types.includes('ai_suggestion'), types);
   // a second challenge with a deadline tomorrow -> reminder appears on next page load, once
   await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
-  await page.fill('#title', 'Read 2 chapters'); await page.click('button:has-text("Mind")');
+  await page.fill('#title', 'Read 2 chapters'); await page.click('button:has-text("Intellectual")');
   await page.fill('#target_value', '2'); await page.fill('#unit', 'chapters'); await page.fill('#duration_days', '1');
   await page.click('button:has-text("Create and start today")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   const UC2 = page.url().split('/').pop();
@@ -120,7 +120,7 @@ const stamp = Date.now();
   await page.goto(B + '/coach?tab=reports'); await page.waitForSelector('text=No reports yet');
   await page.click('button:has-text("This week so far")'); await page.waitForSelector('article[data-report=weekly]', { timeout: 60000 });
   let rep = await page.locator('article[data-report=weekly]').innerText();
-  check('weekly report facts', rep.includes('1 verified') && rep.includes('Run 3 times this week') && rep.includes('Three priorities for next week') && rep.includes('Body'), rep.replace(/\n+/g, ' / ').slice(0, 220));
+  check('weekly report facts', rep.includes('1 verified') && rep.includes('Run 3 times this week') && rep.includes('Three priorities for next week') && rep.includes('Physical'), rep.replace(/\n+/g, ' / ').slice(0, 220));
   check('weekly has exactly 3 priorities', (await page.locator('article[data-report=weekly] ol li').count()) === 3);
   check('weekly built-in notice', rep.includes('built-in rules'));
   await page.screenshot({ path: 'p5-weekly.png', fullPage: true });

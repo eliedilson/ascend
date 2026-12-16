@@ -1,0 +1,15 @@
+/**
+ * Database files added after the launch check stopped listing them itself. The database
+ * reports the files it has; a file named here that it does not report has not been run.
+ */
+export const LATER_MIGRATIONS: { file: string; label: string }[] = [
+  { file: "20261226000001_rhythm.sql", label: "Pause, breaks and quiet hours" },
+  { file: "20261227000001_skills.sql", label: "Pillar journeys and skill trees" },
+  { file: "20261228000001_moments.sql", label: "Milestone moments and personal records" },
+  { file: "20261229000001_seasons.sql", label: "Seasons and squad achievements" },
+];
+
+export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {
+  const have = new Set(found.map((m) => m.file));
+  return [...found, ...LATER_MIGRATIONS.filter((m) => !have.has(m.file)).map((m) => ({ ...m, ok: false }))];
+}

@@ -173,7 +173,7 @@ export function HeroPreview() {
                     <p className={`text-[13px] font-medium ${done ? "text-ink-muted line-through" : "text-ink"}`}>
                       Morning run · 5 km
                     </p>
-                    <p className="mt-0.5 text-[10px] text-ink-faint">Body · Day 7 of 30</p>
+                    <p className="mt-0.5 text-[10px] text-ink-faint">Physical · Day 7 of 30</p>
                   </div>
                 </div>
                 <p className="mt-2 pl-[30px] text-[10px] text-ink-faint">

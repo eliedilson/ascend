@@ -1,5 +1,6 @@
 import { Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BadgeIcon } from "@/components/badge-icon";
 import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
@@ -12,12 +13,16 @@ import { getLevels, getPillarScores, getSession } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { frameOf } from "@/lib/frames";
 import { levelState } from "@/lib/levels";
+import { getSkillSummary } from "@/lib/pillar-journey";
+import { pillarRank } from "@/lib/pillar-rank";
+import { RECORD_LABEL, getRecords } from "@/lib/records";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
 export const metadata: Metadata = { title: "My Journey" };
 
 export default async function JourneyPage() {
-  const [{ profile }, scores, levels, badges, analytics] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics()]);
+  const [{ profile }, scores, levels, badges, analytics, skills] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics(), getSkillSummary(PILLARS)]);
+  const records = await getRecords();
   const earned = badges.filter((b) => b.earned_at).length;
   const maxXp = Math.max(1, ...analytics.weeks.map((w) => w.xp));
   const maxPillar = Math.max(1, ...PILLARS.map((p) => analytics.byPillar[p]));
@@ -25,7 +30,7 @@ export default async function JourneyPage() {
   const gate = levels.find((l) => l.level > profile.level && l.min_pillar_score > 0)?.min_pillar_score ?? null;
 
   return (
-    <div className="rise-in">
+    <div className="rise-in pillar-colour">
       <PageHeader eyebrow="My Journey" title="Where you stand" description="Levels measure effort and verified accomplishment — never income or appearance." />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -41,10 +46,15 @@ export default async function JourneyPage() {
             <ul className="space-y-3.5">
               {PILLARS.map((p) => (
                 <li key={p}>
+                  <Link href={`/journey/${p}`} className="group -mx-2 block rounded-[10px] px-2 py-1 transition-colors hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-primary" data-pillar-link={p}>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2 font-medium text-ink">
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
                       <PillarIcon pillar={p} />
-                      {PILLAR_META[p].label}
+                      <span className="truncate group-hover:underline">{PILLAR_META[p].label}</span>
+                      <span className="hidden truncate text-xs font-normal text-ink-faint sm:inline">
+                        {pillarRank(scores[p]).name}
+                        {skills[p] ? ` · ${skills[p]!.unlocked} of ${skills[p]!.total} skills${skills[p]!.available ? ` · ${skills[p]!.available} to spend` : ""}` : ""}
+                      </span>
                     </span>
                     <span className="font-mono tabular-nums text-ink-muted">
                       {scores[p]}
@@ -54,6 +64,7 @@ export default async function JourneyPage() {
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
                     <div className="bar-fill h-full rounded-full" style={{ width: `${scores[p]}%`, background: PILLAR_META[p].color }} />
                   </div>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -90,6 +101,27 @@ export default async function JourneyPage() {
           })}
         </ol>
       </Card>
+
+      {records.length ? (
+        <Card className="mt-4" data-records>
+          <CardHeader eyebrow="Your own bests" title="Personal records" />
+          <p className="-mt-2 mb-4 text-sm text-ink-muted">Measured against nobody but you.</p>
+          <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {records.map((r) => (
+              <div key={r.key} className="rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
+                <dt className="text-xs text-ink-muted">{RECORD_LABEL[r.key].label}</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  <span className="font-mono text-lg font-semibold tabular-nums">{r.value.toLocaleString("en-US")}</span> {RECORD_LABEL[r.key].unit(r.value)}
+                </dd>
+                <dd className="mt-0.5 truncate text-xs text-ink-faint">
+                  {r.key === "longest" && r.title ? `${r.title} · ` : ""}
+                  {r.key === "longest" ? formatDate(r.on) : r.key === "month_verified" ? new Date(`${r.on}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : `week ending ${formatDate(r.on)}`}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      ) : null}
 
       <Card className="mt-4 scroll-mt-24" id="achievements">
         <CardHeader eyebrow="Achievements" title={`Badges · ${earned} of ${badges.length}`} />

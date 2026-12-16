@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
+import { SquadAchievements } from "@/components/squad-achievements";
+import { getSquadAchievements } from "@/lib/season-data";
 import { getDuels, getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
 import { Chat } from "./chat";
 import { Duels } from "./duels";
@@ -67,6 +69,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
 
       {tab === "feed" ? <Feed posts={await getFeed(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "chat" ? <Chat squadId={ctx.squad.id} initial={await getMessages(ctx)} profiles={ctx.profiles} blocked={ctx.blocked} me={user.id} isAdmin={isAdmin} /> : null}
+      {tab === "missions" ? <SquadAchievements items={await getSquadAchievements()} /> : null}
       {tab === "missions" ? <Missions missions={await getMissions(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} today={todayIso()} /> : null}
       {tab === "duels" ? (
         <Duels duels={await getDuels(ctx)} profiles={ctx.profiles} candidates={ctx.members.filter((m) => m.user_id !== user.id && m.profile && !ctx.blocked.includes(m.user_id)).map((m) => m.profile!)} me={user.id} />

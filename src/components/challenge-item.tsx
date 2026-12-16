@@ -17,18 +17,21 @@ export function ChallengeItem({
   detailed = false,
   locked = false,
   muted = false,
+  paused = false,
 }: {
   row: ChallengeRow;
   detailed?: boolean;
   locked?: boolean;
   /** Draw the pillar chips in the muted text colour. */
   muted?: boolean;
+  /** Paused by its owner: no countdown, no date pressure. */
+  paused?: boolean;
 }) {
   const c = row.challenge;
   const target = Number(c.target_value);
   const progress = Number(row.progress);
   const pct = target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0;
-  const days = row.status === "active" && row.deadline ? daysUntil(row.deadline) : null;
+  const days = row.status === "active" && row.deadline && !paused ? daysUntil(row.deadline) : null;
   const overdue = days !== null && days < 0;
   const urgent = days !== null && days <= 3;
   const status = STATUS_LABEL[row.status];
@@ -44,6 +47,8 @@ export function ChallengeItem({
             <>
               <Lock size={12} aria-hidden /> Locked
             </>
+          ) : paused && row.status === "active" ? (
+            <span data-paused>Paused</span>
           ) : days !== null && row.deadline ? (
             countdownLabel(row.deadline)
           ) : status ? (
@@ -80,7 +85,7 @@ export function ChallengeItem({
         </div>
       )}
 
-      {detailed && row.status === "active" && row.deadline ? (
+      {detailed && row.status === "active" && row.deadline && !paused ? (
         <p className="mt-3 text-xs text-ink-faint">
           Due {formatDate(row.deadline)} · {c.verification_level === "self" ? `${c.xp_reward / 2} XP · self-verified` : `${c.xp_reward} XP · proof required`}
         </p>

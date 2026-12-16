@@ -541,7 +541,7 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
       applies: moneyApplies,
       monthly_saving_suggestion: moneyApplies ? suggestion : 0,
       income_ideas: moneyApplies
-        ? ["Sell a skill you already have as a small service", "Cut one recurring cost and redirect it to this dream", "Take on a challenge in the Wealth pillar to grow your income"]
+        ? ["Sell a skill you already have as a small service", "Cut one recurring cost and redirect it to this dream", "Take on a challenge in the Financial pillar to grow your income"]
         : [],
       summary: moneySummary,
     },

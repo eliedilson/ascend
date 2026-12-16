@@ -5,16 +5,17 @@ import { ChallengeItem } from "@/components/challenge-item";
 import { DreamProgress } from "@/components/dream-card";
 import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
-import { PillarIcon } from "@/components/pillar";
+import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
-import { Notice } from "@/components/ui/field";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
-import { countdownLabel, daysUntil, formatDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import { levelState, weakestPillar } from "@/lib/levels";
 import { PILLAR_META } from "@/lib/pillars";
 import { getFeed, getSquad, memberName } from "@/lib/squad-data";
+import { getRhythm } from "@/lib/rhythm";
+import { getToday } from "@/lib/today";
 import { weeklyStreak } from "@/lib/streak";
 
 export const metadata: Metadata = { title: "Mission Control" };
@@ -29,19 +30,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     searchParams,
   ]);
 
+  const rhythm = await getRhythm();
+  const today = await getToday(challenges, rhythm);
   const dreams = allDreams.filter((d) => d.status === "active");
   const state = levelState(levels, profile.level, profile.xp, scores);
   const active = challenges.filter((c) => c.status === "active");
   const completed = challenges.filter((c) => c.status === "completed" && c.completed_at);
-  const streak = weeklyStreak(completed.map((c) => c.completed_at as string));
-  const deadlines = active.filter((c) => c.deadline).slice(0, 4);
-  const overdue = active.filter((c) => c.deadline && daysUntil(c.deadline) < 0);
+  const streak = weeklyStreak(completed.map((c) => c.completed_at as string), new Date(), rhythm.held);
+  const deadlines = rhythm.onBreak ? [] : active.filter((c) => c.deadline && !rhythm.paused[c.id]).slice(0, 4);
   const drafts = challenges.filter((c) => c.status === "draft").length;
 
   const focus = state.blockingPillars.length
     ? state.blockingPillars.reduce((low, p) => (scores[p] < scores[low] ? p : low), state.blockingPillars[0])
     : weakestPillar(scores);
-  const focusChallenge = active.find((c) => c.challenge.pillars.includes(focus));
+  const focusCovered = active.some((c) => c.challenge.pillars.includes(focus));
   const name = profile.display_name || profile.username;
 
   const timeline = [
@@ -64,19 +66,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : null}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <TodayPanel today={today} scores={scores} state={state} focus={focus} focusCovered={focusCovered} hasActive={active.length > 0} />
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <LevelCard state={state} xp={profile.xp} scores={scores} muted />
-
-          {overdue.length ? (
-            <Notice tone="info">
-              {overdue.length === 1 ? "One challenge is" : `${overdue.length} challenges are`} past the deadline. Nothing closes on its own —{" "}
-              <Link href={`/challenges/${overdue[0].id}`} className="font-medium underline underline-offset-2">
-                decide what happens to “{overdue[0].challenge.title}”
-              </Link>
-              .
-            </Notice>
-          ) : null}
 
           <Card>
             <CardHeader
@@ -91,7 +85,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {active.length ? (
               <div className="space-y-3">
                 {active.slice(0, 4).map((row) => (
-                  <ChallengeItem key={row.id} row={row} muted />
+                  <ChallengeItem key={row.id} row={row} muted paused={Boolean(rhythm.paused[row.id])} />
                 ))}
               </div>
             ) : (
@@ -133,43 +127,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
 
           <Card>
-            <CardHeader eyebrow="Focus" title="Your next best move" />
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2">
-                <PillarIcon pillar={focus} size={17} muted />
-              </span>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                <span className="font-medium text-ink">{PILLAR_META[focus].label}</span> is your lowest pillar at{" "}
-                <span className="font-mono text-ink">{scores[focus]}</span>.{" "}
-                {focusChallenge ? (
-                  <>
-                    Put your next session into <span className="text-ink">“{focusChallenge.challenge.title}”</span> —{" "}
-                    {focusChallenge.deadline ? countdownLabel(focusChallenge.deadline).toLowerCase() : "no deadline set"}.
-                  </>
-                ) : (
-                  <>
-                    None of your active challenges build it yet.{" "}
-                    <Link href="/challenges/suggest" className="font-medium text-primary hover:text-primary-hover">
-                      Get a suggestion
-                    </Link>{" "}
-                    to keep your levels unblocked.
-                  </>
-                )}
-              </p>
-            </div>
-          </Card>
-
-          <Card>
             <CardHeader eyebrow="Consistency" title="Streak" />
             <div className="flex items-center gap-3">
               <Flame size={22} className={streak > 0 ? "text-ink-muted" : "text-ink-faint"} aria-hidden />
-              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink">
+              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink" data-streak>
                 {streak}
                 <span className="ml-2 text-sm font-normal text-ink-muted">week{streak === 1 ? "" : "s"}</span>
               </p>
             </div>
             <p className="mt-2 text-sm text-ink-muted">
-              {streak > 0
+              {rhythm.onBreak && streak > 0
+                ? "Held while you are on a break."
+                : streak > 0
                 ? `+${Math.min(50, streak * 10)}% XP bonus on your next verified challenge.`
                 : "Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%."}
             </p>
@@ -193,7 +162,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <Card>
             <CardHeader
-              eyebrow="Freedom"
+              eyebrow={PILLAR_META.freedom.label}
               title="Dream progress"
               action={
                 <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">

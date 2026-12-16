@@ -132,7 +132,7 @@ const AI = process.env.EXPECT_AI === '1';
 
   // link an existing challenge
   await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
-  await page.fill('#title', 'Sell 5 things I no longer use'); await page.click('button:has-text("Wealth")');
+  await page.fill('#title', 'Sell 5 things I no longer use'); await page.click('button:has-text("Financial")');
   await page.fill('#target_value', '5'); await page.fill('#unit', 'items'); await page.fill('#duration_days', '20');
   await page.click('button:has-text("Save as draft")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   await page.goto(B + '/dreams/' + D); await page.waitForSelector('li[data-milestone="50"]');

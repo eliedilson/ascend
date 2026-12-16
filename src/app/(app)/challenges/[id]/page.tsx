@@ -13,6 +13,10 @@ import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
 import { addDays, countdownLabel, daysUntil, formatDate, todayIso } from "@/lib/dates";
 import { DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
+import { PauseToggle } from "@/components/rhythm-controls";
+import { MOMENT_TEXT } from "@/lib/moment-text";
+import { getMoments } from "@/lib/records";
+import { getRhythm } from "@/lib/rhythm";
 import { ChallengeActions } from "./challenge-actions";
 import { ProgressLogSection } from "./progress-log";
 import { ProofSection } from "./proof-section";
@@ -24,7 +28,8 @@ const STATUS: Record<string, string> = { draft: "Draft", active: "Active", compl
 
 export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, levels, { user }, connections] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections()]);
+  const [detail, levels, { user }, connections, rhythm] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm()]);
+  const moments = await getMoments({ userChallengeId: id });
   if (!detail) notFound();
   const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
@@ -37,7 +42,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const pct = target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0;
   const active = row.status === "active";
   const today = todayIso();
-  const days = active && row.deadline ? daysUntil(row.deadline) : null;
+  const pausedAt = active ? (rhythm.paused[row.id] ?? null) : null;
+  const days = active && row.deadline && !pausedAt ? daysUntil(row.deadline) : null;
   const overdue = days !== null && days < 0;
   const self = c.verification_level === "self";
   const peer = c.verification_level === "peer";
@@ -166,6 +172,18 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               >
                 <div className={cn("bar-fill h-full rounded-full", row.status === "completed" ? "bg-success" : "bg-primary")} style={{ width: `${pct}%` }} />
               </div>
+              {moments.length ? (
+                <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" data-moments>
+                  {[...moments]
+                    .sort((a, b) => a.percent - b.percent)
+                    .map((m) => (
+                      <li key={m.percent} className={cn("flex items-center gap-1.5", m.reached_on === today && "moment-in font-medium text-ink")} data-moment={m.percent}>
+                        <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+                        {MOMENT_TEXT[m.percent]} · {m.reached_on === today ? "today" : formatDate(m.reached_on)}
+                      </li>
+                    ))}
+                </ol>
+              ) : null}
               {active && row.deadline ? (
                 <p className={cn("mt-3 text-sm", overdue ? "text-danger" : days !== null && days <= 3 ? "text-warning" : "text-ink-muted")}>
                   {countdownLabel(row.deadline)} · due {formatDate(row.deadline)}
@@ -183,8 +201,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             {isChallengeTag(c.tag) ? <Fact label="Counts toward" value={TAG_LABELS[c.tag]} /> : null}
           </dl>
 
-          {closed ? null : (
-            <div className="mt-5 border-t border-line pt-5">
+          {/* Always mounted, so the moment of completion is not lost when the page refreshes around it. */}
+          {(
+            <div className={closed ? "empty:hidden mt-5" : "mt-5 border-t border-line pt-5"}>
               <ChallengeActions
                 id={row.id}
                 status={row.status}
@@ -201,6 +220,16 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               />
             </div>
           )}
+          {active && rhythm.ready && !requested ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5" data-pause-row>
+              <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted">
+                {pausedAt
+                  ? `Paused since ${formatDate(pausedAt.slice(0, 10))}. No reminders, and it stays out of Today. When you resume, the date moves forward by every day it was paused.`
+                  : "Life happens. Pausing takes this out of Today and stops its reminders. The date moves forward by the days it was paused."}
+              </p>
+              <PauseToggle id={row.id} paused={Boolean(pausedAt)} size="sm" />
+            </div>
+          ) : null}
         </Card>
 
         {row.status !== "draft" ? (

@@ -67,9 +67,11 @@ const STAGES = {
   // The app as most people meet it: no optional service set up.
   core: {
     mocks: ["ai"],
-    suites: ["landing-preview", "landing-layout", "landing-install", "06-levels-duels", "09-community", "12-comments-monitoring-legal"],
+    suites: ["landing-preview", "landing-layout", "landing-install", "06-levels-duels", "09-community", "12-comments-monitoring-legal", "13-today"],
   },
   early: { mocks: ["ai"], suites: ["01-no-ai-credit", "04-dreams", "05-coach"] },
+  // Engagement: rhythm (pause, breaks, quiet hours) and everything built on progression.
+  growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
   admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls"] },
   apps: {
