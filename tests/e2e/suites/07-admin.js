@@ -55,7 +55,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await page.click('nav[aria-label=Main] a[href="/admin"]'); await page.waitForSelector('h1:has-text("Overview")');
   const ov = await page.locator('main').innerText();
   const users = psql('select count(*) from profiles');
-  check('overview shows live counts', new RegExp(`PEOPLE\\s+${users}\\b`).test(ov) && /OPEN REPORTS\s+2/.test(ov) && /SQUADS\s+1/.test(ov), ov.slice(0, 300).replace(/\n+/g, ' / '));
+  check('overview shows live counts', new RegExp(`People\\s+${users}\\b`).test(ov) && /Open reports\s+2/.test(ov) && /Squads\s+1/.test(ov), ov.slice(0, 300).replace(/\n+/g, ' / '));
   check('overview says nothing about money', !/[$€£]|\bamount/i.test(ov.replace(/Money amounts, proofs, chat and coach conversations are never shown to admins\./, '')));
   check('thirty daily bars with a table for screen readers', (await page.locator('table.sr-only').first().locator('tr').count()) === 30);
   await page.screenshot({ path: OUT + '01-overview.png', fullPage: true });
