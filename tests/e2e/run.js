@@ -69,7 +69,7 @@ const STAGES = {
     mocks: ["ai"],
     suites: ["landing-preview", "landing-layout", "landing-install", "06-levels-duels", "09-community", "12-comments-monitoring-legal", "13-today"],
   },
-  early: { mocks: ["ai"], suites: ["01-no-ai-credit", "04-dreams", "05-coach", "19-onboarding", "21-portuguese"] },
+  early: { mocks: ["ai"], suites: ["01-no-ai-credit", "04-dreams", "05-coach", "19-onboarding", "21-portuguese", "22-theme"] },
   // Engagement: rhythm (pause, breaks, quiet hours) and everything built on progression.
   growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.

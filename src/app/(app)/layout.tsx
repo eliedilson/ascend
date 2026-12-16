@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { Celebration } from "@/components/celebration";
 import { Logo } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { InstallBanner, PwaSetup } from "@/components/pwa";
 import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
@@ -46,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-8 flex-1">
           <SidebarNav admin={admin} />
         </div>
+        <ThemeSwitch compact className="mb-2 self-start px-2" />
         <NotificationBell unread={unread} wide />
         <Link href="/profile" className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors hover:bg-surface-2">
           <Avatar url={profile.avatar_url} name={name} frame={profile.frame} />

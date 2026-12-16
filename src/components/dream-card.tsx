@@ -46,7 +46,7 @@ export async function DreamCard({ dream }: { dream: Dream }) {
           {tx(t, DREAM_CATEGORY_LABELS[dream.category], "dream")}
           {dream.target_date ? ` · ${t("by {date}", { date: t.date(dream.target_date) })}` : ""}
         </p>
-        <h3 className="mt-1 font-semibold tracking-tight text-ink group-hover:text-white">{dream.title}</h3>
+        <h3 className="mt-1 font-semibold tracking-tight text-ink group-hover:text-ink-strong">{dream.title}</h3>
         <div className="mt-3 flex items-center gap-3">
           <DreamProgress value={dream.progress} label={t("Progress on {title}", { title: dream.title })} />
           <span className="w-10 shrink-0 text-right text-sm font-medium tabular-nums text-ink">{dream.progress}%</span>

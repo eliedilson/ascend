@@ -7,6 +7,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { PillarIcon } from "@/components/pillar";
 import { PwaSetup } from "@/components/pwa";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { buttonClass } from "@/components/ui/button";
 import { getT } from "@/lib/i18n/server";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
@@ -122,6 +123,8 @@ export default async function LandingPage() {
         </nav>
         <div className="flex items-center gap-2">
           <LanguageSwitch compact className="mr-1" />
+          {/* Three more buttons do not fit beside the logo on a phone; the footer has the full switch. */}
+          <ThemeSwitch compact className="mr-1 max-sm:hidden" />
           {/* On a phone the hero's own "I already have an account" covers this. */}
           <Link href="/login" className={buttonClass("ghost", "sm", "max-sm:hidden")}>
             {t("Sign in")}
@@ -258,7 +261,10 @@ export default async function LandingPage() {
           <div>
             <Logo />
             <p className="mt-3 text-sm text-ink-faint">{t("Become everything you are capable of becoming.")}</p>
-            <LanguageSwitch className="mt-4" />
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <LanguageSwitch />
+              <ThemeSwitch />
+            </div>
           </div>
           <nav aria-label={t("Footer")} className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
             {NAV.map((item) => (

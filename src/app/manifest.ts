@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
 import { getT } from "@/lib/i18n/server";
+import { THEME_BACKGROUND } from "@/lib/theme/config";
+import { getTheme } from "@/lib/theme/server";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getT();
+  // A manifest holds one colour, so "system" keeps the dark splash screen the app has always had.
+  const theme = await getTheme();
+  const background = THEME_BACKGROUND[theme === "light" ? "light" : "dark"];
   return {
     id: "/",
     name: t("ASCEND · The Human Potential Platform"),
@@ -12,8 +17,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#060a13",
-    theme_color: "#060a13",
+    background_color: background,
+    theme_color: background,
     categories: ["productivity", "lifestyle", "health"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

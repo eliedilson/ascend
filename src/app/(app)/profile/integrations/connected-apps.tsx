@@ -212,7 +212,7 @@ function AutoRow({ c, connected }: { c: AutoChallenge; connected: AppId[] }) {
             router.refresh();
           })
         }
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-primary" : "bg-surface-3"}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-primary" : "bg-switch-off"}`}
       >
         <span className={`absolute left-0 top-0.5 size-5 rounded-full bg-white transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
       </button>
