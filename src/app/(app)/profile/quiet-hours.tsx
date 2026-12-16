@@ -64,7 +64,7 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
               </option>
             ))}
           </select>
-          <span className="font-mono text-xs text-ink-faint" data-quiet-zone>
+          <span className="tabular-nums text-xs text-ink-faint" data-quiet-zone>
             {zone}
           </span>
         </div>

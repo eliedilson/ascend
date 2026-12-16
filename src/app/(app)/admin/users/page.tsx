@@ -69,14 +69,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-sm font-medium text-ink">{u.display_name || u.username}</span>
-                    {u.is_admin ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">Admin</span> : null}
-                    {u.suspended_at ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger">Suspended</span> : null}
+                    {u.is_admin ? <span className="rounded-[8px] bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">Admin</span> : null}
+                    {u.suspended_at ? <span className="rounded-[8px] bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger">Suspended</span> : null}
                     {u.open_reports > 0 ? (
-                      <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
+                      <span className="rounded-[8px] bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
                         {u.open_reports} open {u.open_reports === 1 ? "report" : "reports"}
                       </span>
                     ) : null}
-                    {!u.onboarded ? <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-muted">Onboarding</span> : null}
+                    {!u.onboarded ? <span className="rounded-[8px] bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-ink-muted">Onboarding</span> : null}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-ink-faint">
                     @{u.username} · {u.email ?? "no email"}

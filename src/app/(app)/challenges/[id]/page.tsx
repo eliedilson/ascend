@@ -82,7 +82,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         ))}
         <span
           className={cn(
-            "ml-auto rounded-full border px-2.5 py-1 text-xs font-medium",
+            "ml-auto rounded-[8px] border px-2.5 py-1 text-xs font-medium",
             row.status === "completed" ? "border-line text-ink-muted" : active ? "border-primary/40 text-ink" : "border-line text-ink-muted",
           )}
         >
@@ -178,14 +178,14 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           ) : (
             <>
               <div className="flex items-end justify-between gap-3">
-                <p className="font-mono text-3xl font-semibold tabular-nums text-ink">
+                <p className="text-3xl font-semibold tabular-nums text-ink">
                   {t.num(progress)}
                   <span className="text-base font-normal text-ink-muted">
                     {" "}
                     / {t.num(target)} {unit}
                   </span>
                 </p>
-                <p className="font-mono text-sm tabular-nums text-ink-muted">{pct}%</p>
+                <p className="text-sm tabular-nums text-ink-muted">{pct}%</p>
               </div>
               <div
                 className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3"

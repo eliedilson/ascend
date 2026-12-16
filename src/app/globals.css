@@ -22,7 +22,7 @@
   --danger: #ff6b6b;
   --danger-soft: rgba(255, 107, 107, 0.12);
   --success: #3ddc97;
-  --warning: #f5b544;
+  --warning: #d3a964;
 
   /*
    * The six pillars share the muted text colour, so the app has one accent (blue).
@@ -168,10 +168,8 @@ body {
 }
 
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--text-faint);
 }
 

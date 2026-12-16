@@ -139,20 +139,20 @@ function MissionCard({ mission: m, profiles, me, isAdmin }: { mission: Mission }
     <Card>
       <div className="flex flex-wrap items-center gap-2">
         <PillarChip pillar={m.pillar} />
-        <span className={cn("ml-auto font-mono text-xs", "text-ink-muted")}>{active ? countdownLabel(m.deadline, t) : t("Completed {date}", { date: m.completed_at ? t.date(m.completed_at.slice(0, 10)) : "" })}</span>
+        <span className={cn("ml-auto tabular-nums text-xs", "text-ink-muted")}>{active ? countdownLabel(m.deadline, t) : t("Completed {date}", { date: m.completed_at ? t.date(m.completed_at.slice(0, 10)) : "" })}</span>
       </div>
       <h3 className="mt-3 text-base font-semibold text-ink">{m.title}</h3>
       {m.description ? <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{m.description}</p> : null}
 
       <div className="mt-4 flex items-end justify-between gap-3">
-        <p className="font-mono text-2xl font-semibold tabular-nums text-ink">
+        <p className="text-2xl font-semibold tabular-nums text-ink">
           {t.num(m.progress)}
           <span className="text-sm font-normal text-ink-muted">
             {" "}
             / {t.num(m.target_value)} {m.unit}
           </span>
         </p>
-        <p className="font-mono text-sm tabular-nums text-ink-muted">{pct}%</p>
+        <p className="text-sm tabular-nums text-ink-muted">{pct}%</p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("Progress on {title}", { title: m.title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <div className={"bar-fill h-full rounded-full bg-primary"} style={{ width: `${pct}%` }} />
@@ -162,7 +162,7 @@ function MissionCard({ mission: m, profiles, me, isAdmin }: { mission: Mission }
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted" aria-label={t("Contributions by member")}>
           {totals.map(([id, total]) => (
             <li key={id}>
-              {profiles[id] ? profiles[id].display_name || profiles[id].username : t("Former member")} <span className="font-mono text-ink">{t.num(total)}</span>
+              {profiles[id] ? profiles[id].display_name || profiles[id].username : t("Former member")} <span className="tabular-nums text-ink">{t.num(total)}</span>
             </li>
           ))}
         </ul>
@@ -210,7 +210,7 @@ function MissionCard({ mission: m, profiles, me, isAdmin }: { mission: Mission }
               <li key={c.id} className="flex items-center gap-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 break-words text-ink-muted">
                   <span className="text-ink">{profiles[c.user_id] ? profiles[c.user_id].display_name || profiles[c.user_id].username : t("Former member")}</span>{" "}
-                  <span className="font-mono text-ink">+{t.num(c.amount)}</span> {c.note ? `· ${c.note}` : ""}
+                  <span className="tabular-nums text-ink">+{t.num(c.amount)}</span> {c.note ? `· ${c.note}` : ""}
                 </span>
                 {active && c.user_id === me ? (
                   <button type="button" aria-label={t("Remove this contribution")} disabled={pending} onClick={() => run(() => deleteContribution(c.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-danger disabled:opacity-50">

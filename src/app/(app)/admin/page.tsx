@@ -6,7 +6,7 @@ import { PILLARS, PILLAR_META } from "@/lib/pillars";
 function Stat({ label, value, hint, href, tone }: { label: string; value: number | string; hint?: string; href?: string; tone?: "warn" }) {
   const body = (
     <div className="h-full rounded-[14px] border border-line bg-surface p-4 transition-colors hover:border-line-strong">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{label}</p>
+      <p className="text-xs font-medium text-ink-faint">{label}</p>
       <p className={`mt-2 text-2xl font-semibold tabular-nums tracking-tight ${tone === "warn" && Number(value) > 0 ? "text-warning" : "text-ink"}`}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-ink-muted">{hint}</p> : null}
     </div>

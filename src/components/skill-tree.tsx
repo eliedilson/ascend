@@ -55,7 +55,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
             : "<n>{n}</n> skill points to spend · {earned} earned from verified challenges",
           {
             n: (c) => (
-              <span key="points" className="font-mono text-ink" data-skill-points>
+              <span key="points" className="tabular-nums text-ink" data-skill-points>
                 {c}
               </span>
             ),
@@ -120,7 +120,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
       </div>
 
       {current && currentState ? (
-        <div className="mt-5 rounded-[10px] border border-line bg-surface-2/60 p-4" data-skill-detail aria-live="polite">
+        <div className="mt-5 rounded-[10px] bg-surface-2/60 p-4" data-skill-detail aria-live="polite">
           <p className="text-sm font-medium text-ink-muted">
             {t("{branch} · step {n} of 3", { branch: t(current.branch_name), n: current.tier })}
           </p>

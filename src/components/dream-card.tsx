@@ -38,7 +38,7 @@ export async function DreamCard({ dream }: { dream: Dream }) {
           </div>
         )}
         {state ? (
-          <span className="absolute left-3 top-3 rounded-full border border-line bg-bg/80 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur">{state}</span>
+          <span className="absolute left-3 top-3 rounded-[8px] border border-line bg-bg/80 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur">{state}</span>
         ) : null}
       </div>
       <div className="p-4 sm:p-5">

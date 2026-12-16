@@ -17,7 +17,7 @@ export async function SquadAchievements({ items }: { items: SquadAchievement[] }
         {items.map((a) => {
           const done = a.value >= a.target;
           return (
-            <li key={a.key} className="rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-3" data-achievement={a.key} data-earned={done}>
+            <li key={a.key} className="rounded-[10px] bg-surface-2/60 px-3.5 py-3" data-achievement={a.key} data-earned={done}>
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
                 {done ? <Check size={14} className="shrink-0 text-success" aria-hidden /> : null}
                 {t(a.name)}
@@ -28,7 +28,7 @@ export async function SquadAchievements({ items }: { items: SquadAchievement[] }
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                     <div className={`h-full rounded-full bg-primary`} style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
                   </div>
-                  <span className="font-mono text-xs tabular-nums text-ink-faint">
+                  <span className="text-xs tabular-nums text-ink-faint">
                     {a.value} / {a.target}
                   </span>
                 </div>

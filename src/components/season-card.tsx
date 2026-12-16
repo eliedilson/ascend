@@ -44,12 +44,12 @@ export async function SeasonCard({ season }: { season: Season }) {
       <div className="mt-5">
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <p className="text-ink-muted">
-            <span className="font-mono text-lg font-semibold tabular-nums text-ink" data-season-progress>
+            <span className="text-lg font-semibold tabular-nums text-ink" data-season-progress>
               {t.num(season.progress)}
             </span>{" "}
             {season.pillar ? t("of {target} verified {pillar} challenges", { target, pillar: t(PILLAR_META[season.pillar].label) }) : t("of {target} verified challenges", { target })}
           </p>
-          <p className="font-mono text-xs tabular-nums text-ink-muted">{pct}%</p>
+          <p className="text-xs tabular-nums text-ink-muted">{pct}%</p>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("Shared progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
           <div className={`bar-fill h-full rounded-full bg-primary`} style={{ width: `${pct}%` }} />

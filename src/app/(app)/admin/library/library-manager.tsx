@@ -85,7 +85,7 @@ function TemplateForm({ initial, onClose }: { initial: Draft; onClose: (saved: b
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-[14px] border border-primary/40 bg-surface p-5" aria-label={d.id ? "Edit template" : "New template"}>
+    <form onSubmit={submit} className="space-y-4 rounded-[14px] border border-line-strong bg-surface p-5" aria-label={d.id ? "Edit template" : "New template"}>
       <h2 className="text-base font-semibold text-ink">{d.id ? "Edit template" : "New ASCEND template"}</h2>
       {error ? <Notice>{error}</Notice> : null}
       <Field label="Title" htmlFor="t-title">
@@ -106,7 +106,7 @@ function TemplateForm({ initial, onClose }: { initial: Draft; onClose: (saved: b
                 aria-pressed={on}
                 disabled={!on && d.pillars.length >= 3}
                 onClick={() => toggle(p)}
-                className={cn("h-9 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:opacity-40", on ? "text-ink" : "border-line text-ink-muted hover:text-ink")}
+                className={cn("h-9 rounded-[8px] border px-3.5 text-sm font-medium transition-colors disabled:opacity-40", on ? "text-ink" : "border-line text-ink-muted hover:text-ink")}
                 style={on ? { borderColor: PILLAR_META[p].color, background: `color-mix(in srgb, ${PILLAR_META[p].color} 16%, transparent)` } : undefined}
               >
                 {PILLAR_META[p].label}
@@ -210,9 +210,9 @@ function Row({ t, onEdit, onDone }: { t: AdminTemplate; onEdit: () => void; onDo
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
             {t.title}
-            {t.min_level > 1 ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] text-primary">Level {t.min_level}</span> : null}
-            {t.retired_at ? <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] text-ink-muted">Retired</span> : null}
-            {t.open_reports > 0 ? <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] text-warning">Reported</span> : null}
+            {t.min_level > 1 ? <span className="rounded-[8px] bg-primary-soft px-2 py-0.5 text-[11px] text-primary">Level {t.min_level}</span> : null}
+            {t.retired_at ? <span className="rounded-[8px] bg-surface-3 px-2 py-0.5 text-[11px] text-ink-muted">Retired</span> : null}
+            {t.open_reports > 0 ? <span className="rounded-[8px] bg-warning/15 px-2 py-0.5 text-[11px] text-warning">Reported</span> : null}
           </p>
           <p className="mt-1 text-xs text-ink-faint">
             {t.pillars.map((p) => PILLAR_META[p as Pillar]?.label ?? p).join(" · ")} · {t.target_value} {t.unit} in {t.duration_days} days · difficulty {t.difficulty} · {t.xp_reward} XP

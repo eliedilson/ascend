@@ -81,7 +81,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
             <p className="mt-2 max-w-xl text-ink-muted">{t(meta.tagline)}</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-4xl font-semibold tabular-nums tracking-tight text-ink" data-pillar-score>
+            <p className="text-4xl font-semibold tabular-nums tracking-tight text-ink" data-pillar-score>
               {score}
               <span className="text-base font-normal text-ink-faint"> / 100</span>
             </p>
@@ -104,7 +104,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               return (
                 <li key={r.at} className={cn("flex items-center gap-1.5", reached ? "text-ink" : "text-ink-faint")} data-milestone={reached ? "reached" : "ahead"}>
                   {reached ? <Check size={12} style={{ color: "var(--text-muted)" }} aria-hidden /> : <span className="size-1.5 rounded-full bg-surface-3" aria-hidden />}
-                  <span className="font-mono tabular-nums">{r.at}</span> {t(r.name)}
+                  <span className="tabular-nums">{r.at}</span> {t(r.name)}
                   <span className="sr-only">{reached ? t(" (reached)") : t(" (ahead)")}</span>
                 </li>
               );
@@ -208,8 +208,8 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                   ["points", journey.points, t("Points earned")],
                   ["sessions", journey.sessions, t("Sessions logged")],
                 ].map(([key, value, label]) => (
-                  <div key={key} className="rounded-[10px] border border-line bg-surface-2/60 px-3 py-2.5">
-                    <dd className="font-mono text-lg font-semibold tabular-nums text-ink" data-stat={key}>
+                  <div key={key} className="rounded-[10px] bg-surface-2/60 px-3 py-2.5">
+                    <dd className="text-lg font-semibold tabular-nums text-ink" data-stat={key}>
                       {t.num(Number(value))}
                     </dd>
                     <dt className="text-xs text-ink-muted">{label}</dt>

@@ -120,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <li key={`${event.date}-${event.label}`} className="relative">
                   <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-primary ring-4 ring-surface" aria-hidden />
                   <p className="text-sm text-ink">{event.label}</p>
-                  <p className="mt-0.5 font-mono text-xs text-ink-faint">{t.date(event.date)}</p>
+                  <p className="mt-0.5 tabular-nums text-xs text-ink-faint">{t.date(event.date)}</p>
                 </li>
               ))}
             </ol>
@@ -158,7 +158,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {deadlines.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                     <span className="min-w-0 truncate text-sm text-ink">{row.challenge.title}</span>
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">{t.date(row.deadline as string)}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-ink-muted">{t.date(row.deadline as string)}</span>
                   </li>
                 ))}
               </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Bell, Megaphone, Bot, CalendarClock, FileText, Flame, Handshake, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { Award, Bell, Megaphone, Lightbulb, CalendarClock, FileText, Flame, Handshake, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   verification_request: ShieldCheck,
   verification_result: ShieldCheck,
   partner: Handshake,
-  ai_suggestion: Bot,
+  ai_suggestion: Lightbulb,
   squad_activity: Users,
   report_ready: FileText,
   achievement: Award,
@@ -83,7 +83,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
             </>
           );
           return (
-            <li key={n.id} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3 ${n.read_at ? "border-line bg-surface" : "border-primary/30 bg-primary-soft"}`}>
+            <li key={n.id} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3 ${n.read_at ? "border-line bg-surface" : "border-line-strong bg-surface-2"}`}>
               <Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
               {n.link ? (
                 <Link href={n.link} className="min-w-0 flex-1" onClick={() => (!n.read_at ? run(() => markNotificationsRead([n.id])) : undefined)}>

@@ -16,7 +16,7 @@ export default async function AdminSquadsPage() {
         <div className="overflow-x-auto rounded-[14px] border border-line bg-surface">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+              <tr className="border-b border-line text-left text-xs text-ink-faint">
                 <th scope="col" className="px-4 py-3 font-medium">Squad</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">Members</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">Posts, 7 days</th>

@@ -103,18 +103,18 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    {chained ? <span className="font-mono text-xs text-ink-faint">{t("Step {n}", { n: i + 1 })}</span> : null}
+                    {chained ? <span className="tabular-nums text-xs text-ink-faint">{t("Step {n}", { n: i + 1 })}</span> : null}
                     {c.pillars.map((p) => (
                       <PillarChip key={p} pillar={p} />
                     ))}
-                    <span className="ml-auto flex items-center gap-1.5 font-mono text-xs text-ink-faint">
+                    <span className="ml-auto flex items-center gap-1.5 tabular-nums text-xs text-ink-faint">
                       {chained && i > 0 ? <Lock size={11} aria-label={t("Locked until the previous step is verified")} /> : null}
                       {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-ink">{c.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{c.description}</p>
-                  <p className="mt-3 font-mono text-xs text-ink-muted">
+                  <p className="mt-3 tabular-nums text-xs text-ink-muted">
                     {t.num(c.target_value)} {c.unit} · {daysLabel(c.duration_days, t)} · {t(PROOF_LABELS[c.proof_type])}
                   </p>
                   {c.goal_link ? <p className="mt-2 text-sm text-ink-faint">{c.goal_link}</p> : null}

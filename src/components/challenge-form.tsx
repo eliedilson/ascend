@@ -122,7 +122,7 @@ export function ChallengeForm({
                     aria-pressed={on}
                     onClick={() => togglePillar(p)}
                     className={cn(
-                      "inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors",
+                      "inline-flex h-10 items-center gap-1.5 rounded-[8px] border px-3.5 text-sm transition-colors",
                       on ? "border-line-strong bg-surface-3 text-ink" : "border-line text-ink-faint hover:text-ink",
                     )}
                   >
@@ -231,7 +231,7 @@ export function ChallengeForm({
               "Completing this is worth <b>{xp} XP</b> before any streak bonus.",
               {
                 b: (text) => (
-                  <span key="xp" className="font-mono text-ink">
+                  <span key="xp" className="tabular-nums text-ink">
                     {text}
                   </span>
                 ),

@@ -120,7 +120,7 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
                 {s.completed.map((c, i) => (
                   <li key={`c${i}`} className="flex justify-between gap-3">
                     <span className="text-ink">{c.title}</span>
-                    <span className="shrink-0 font-mono tabular-nums text-ink-muted">+{c.xp} XP</span>
+                    <span className="shrink-0 tabular-nums text-ink-muted">+{c.xp} XP</span>
                   </li>
                 ))}
                 {s.failed.map((f, i) => (
@@ -137,10 +137,10 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
             {gained.length ? (
               <ul className="flex flex-wrap gap-2 text-sm">
                 {gained.map((p) => (
-                  <li key={p} className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1" style={{ color: PILLAR_META[p].color }}>
+                  <li key={p} className="flex items-center gap-1.5 rounded-[8px] border border-line px-2.5 py-1" style={{ color: PILLAR_META[p].color }}>
                     <PillarIcon pillar={p} size={14} />
                     <span className="text-ink">{t(PILLAR_META[p].label)}</span>
-                    <span className="font-mono tabular-nums">+{s.pillar_gains[p]}</span>
+                    <span className="tabular-nums">+{s.pillar_gains[p]}</span>
                   </li>
                 ))}
               </ul>
@@ -172,7 +172,7 @@ function Weekly({ n }: { n: WeeklyNarrative }) {
         <ol className="space-y-2 text-sm text-ink">
           {n.priorities.map((p, i) => (
             <li key={i} className="flex gap-3">
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-soft font-mono text-xs text-primary">{i + 1}</span>
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs tabular-nums text-ink-muted">{i + 1}</span>
               <span>{p}</span>
             </li>
           ))}
@@ -204,7 +204,7 @@ function Monthly({ n }: { n: MonthlyNarrative }) {
         <Section
           title={t("Financial progress")}
           tag={
-            <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-normal text-ink-faint">
+            <span className="inline-flex items-center gap-1 rounded-[8px] border border-line px-2 py-0.5 text-xs font-normal text-ink-faint">
               <Lock size={11} aria-hidden /> {t("Only you")}
             </span>
           }
@@ -232,9 +232,9 @@ function Monthly({ n }: { n: MonthlyNarrative }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[10px] border border-line bg-surface-2/50 px-3 py-2.5">
+    <div className="rounded-[10px] bg-surface-2/50 px-3 py-2.5">
       <dt className="text-xs text-ink-faint">{label}</dt>
-      <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{value}</dd>
+      <dd className="mt-0.5 text-lg tabular-nums text-ink">{value}</dd>
     </div>
   );
 }

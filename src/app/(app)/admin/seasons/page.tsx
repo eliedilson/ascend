@@ -30,7 +30,7 @@ export default async function AdminSeasonsPage() {
             <div className="overflow-x-auto rounded-[14px] border border-line bg-surface">
               <table className="w-full min-w-[680px] text-sm" data-season-table>
                 <thead>
-                  <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+                  <tr className="border-b border-line text-left text-xs text-ink-faint">
                     <th scope="col" className="px-4 py-3 font-medium">Season</th>
                     <th scope="col" className="px-4 py-3 font-medium">Dates</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Joined</th>
@@ -51,8 +51,8 @@ export default async function AdminSeasonsPage() {
                         <td className="px-4 py-3 text-ink-muted">
                           {formatDate(s.starts_on)} to {formatDate(s.ends_on)}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">{s.members}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
+                        <td className="px-4 py-3 text-right tabular-nums text-ink">{s.members}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-ink">
                           {s.progress} / {s.target}
                         </td>
                         <td className="px-4 py-3 text-ink-muted">{state}</td>

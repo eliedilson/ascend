@@ -43,7 +43,7 @@ export default async function JoinSquadPage({ params }: { params: Promise<{ code
         ) : (
           <>
             {preview.description ? <p className="leading-relaxed text-ink-muted">{preview.description}</p> : null}
-            <p className="mt-2 font-mono text-sm text-ink-faint">
+            <p className="mt-2 tabular-nums text-sm text-ink-faint">
               {t("{n} of 15 members", { n: preview.members })}
             </p>
             <p className="mt-4 text-sm text-ink-muted">{t("Members see your name, level and XP, what you post, and the challenges you choose to share. Private challenges and money amounts stay private.")}</p>

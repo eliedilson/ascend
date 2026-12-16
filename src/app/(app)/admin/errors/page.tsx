@@ -72,7 +72,7 @@ export default async function AdminErrorsPage({
             }
             aria-current={status === s ? "page" : undefined}
             className={cn(
-              "inline-flex h-9 items-center rounded-full border px-4 text-sm",
+              "inline-flex h-9 items-center rounded-[8px] border px-4 text-sm",
               status === s
                 ? "border-line-strong bg-surface-2 text-ink"
                 : "border-line text-ink-muted hover:text-ink",

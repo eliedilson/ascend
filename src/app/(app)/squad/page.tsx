@@ -139,7 +139,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
             key={p.id}
             href={`/squad?tab=leaderboard&period=${p.id}`}
             aria-current={period === p.id ? "true" : undefined}
-            className={cn("inline-flex h-9 items-center rounded-full border px-3.5 text-sm", period === p.id ? "border-line-strong bg-surface-3 text-ink" : "border-line text-ink-muted hover:text-ink")}
+            className={cn("inline-flex h-9 items-center rounded-[8px] border px-3.5 text-sm", period === p.id ? "border-line-strong bg-surface-3 text-ink" : "border-line text-ink-muted hover:text-ink")}
           >
             {t(p.label)}
           </Link>
@@ -150,8 +150,8 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
           {ranked.map((r, i) => {
             const profile = ctx.profiles[r.user_id];
             return (
-              <li key={r.user_id} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 sm:px-5", r.user_id === me && "bg-primary-soft/40")}>
-                <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-faint">{i + 1}</span>
+              <li key={r.user_id} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 sm:px-5", r.user_id === me && "bg-surface-2")}>
+                <span className="w-6 shrink-0 text-center text-sm tabular-nums text-ink-faint">{i + 1}</span>
                 <Avatar url={profile?.avatar_url ?? null} name={memberName(profile, t)} size={36} frame={profile?.frame} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">
@@ -162,7 +162,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
                     {t("Level {n}", { n: r.level })} · {t("{n}-week streak", { n: r.streak_weeks })}{period === "month" ? ` · ${t("{n} verified", { n: r.verified_month })}` : ""}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-sm tabular-nums text-ink">
+                <span className="shrink-0 text-sm tabular-nums text-ink">
                   {t.num(xp(r))} <span className="text-ink-faint">XP</span>
                 </span>
               </li>

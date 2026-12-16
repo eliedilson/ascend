@@ -102,7 +102,7 @@ export function InstallBanner() {
     setDismissed(true);
   };
   return (
-    <div role="region" aria-label={t("Install ASCEND")} className="mb-5 flex items-center gap-3 rounded-[14px] border border-primary/30 bg-primary-soft p-3 pl-4 lg:hidden">
+    <div role="region" aria-label={t("Install ASCEND")} className="mb-5 flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3 pl-4 lg:hidden">
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-medium text-ink">{t("Put ASCEND on your home screen")}</p>
         <p className="text-ink-muted">{mode === "ios" ? <IosSteps /> : t("Opens full screen, like an app.")}</p>

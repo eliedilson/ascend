@@ -105,7 +105,7 @@ export function ChallengeActions(props: Props) {
       {error ? <Notice>{error}</Notice> : null}
 
       {panel === "extend" ? (
-        <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4">
+        <div className="space-y-3 rounded-[10px] bg-surface-2/60 p-4">
           <Field label={t("New deadline")} htmlFor="extend-date" hint={t("You can extend once, up to {date}.", { date: t.date(props.extendMax) })}>
             <Input id="extend-date" type="date" min={props.extendMin} max={props.extendMax} value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
@@ -119,7 +119,7 @@ export function ChallengeActions(props: Props) {
           </div>
         </div>
       ) : panel === "fail" ? (
-        <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4">
+        <div className="space-y-3 rounded-[10px] bg-surface-2/60 p-4">
           <p className="text-sm text-ink-muted">{t("Not finishing is normal. It tells you what size of step fits your life right now. Nothing is taken away.")}</p>
           <Field label={t("What got in the way? (optional)")} htmlFor="fail-note" hint={t("ASCEND AI uses this to suggest a smaller version.")}>
             <Textarea id="fail-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -190,7 +190,7 @@ export function ChallengeActions(props: Props) {
 function Confirm({ text, confirm, pending, onCancel, onConfirm }: { text: string; confirm: string; pending: boolean; onCancel: () => void; onConfirm: () => void }) {
   const t = useT();
   return (
-    <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4" role="group" aria-label={confirm}>
+    <div className="space-y-3 rounded-[10px] bg-surface-2/60 p-4" role="group" aria-label={confirm}>
       <p className="text-sm text-ink">{text}</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="danger" disabled={pending} onClick={onConfirm}>
@@ -214,7 +214,7 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
       <p className="flex items-center gap-2 text-sm font-medium text-ink">
         <Check size={16} className="text-ink-muted" aria-hidden /> {t("Challenge verified")}
       </p>
-      <p className="mt-3 font-mono text-4xl font-semibold tabular-nums text-ink" data-xp-awarded={result.xp_awarded}>
+      <p className="mt-3 text-4xl font-semibold tabular-nums text-ink" data-xp-awarded={result.xp_awarded}>
         <CountUp value={result.xp_awarded} prefix="+" suffix=" XP" />
       </p>
       <ul className="mt-3 space-y-1 text-sm text-ink-muted">
@@ -239,11 +239,11 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
         </ul>
       ) : null}
       {leveledUp ? (
-        <p className="mt-4 rounded-[10px] border border-primary/30 bg-primary-soft px-3.5 py-3 text-sm text-ink">
+        <p className="mt-4 rounded-[10px] bg-surface-2 px-3.5 py-3 text-sm text-ink">
           <span className="font-semibold">{t("Level up.")}</span> {t("You are now Level {level} · {name}.", { level: result.new_level, name: t(levelNames[result.new_level] ?? "") })}
         </p>
       ) : blocking.length ? (
-        <p className="mt-4 rounded-[10px] border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm text-ink">
+        <p className="mt-4 rounded-[10px] bg-surface-2 px-3.5 py-3 text-sm text-ink">
           {t("You have the XP for Level {level} · {name}. Raise {pillars} to unlock it. Growth has to be balanced.", {
             level: result.new_level + 1,
             name: t(levelNames[result.new_level + 1] ?? ""),

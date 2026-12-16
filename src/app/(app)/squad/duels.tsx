@@ -168,7 +168,7 @@ function DuelFacts({ duel }: { duel: Duel }) {
         <p className="min-w-0 flex-1 break-words font-medium text-ink">{duel.title}</p>
       </div>
       {duel.description ? <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-muted">{duel.description}</p> : null}
-      <p className="mt-2 font-mono text-xs text-ink-muted">
+      <p className="mt-2 tabular-nums text-xs text-ink-muted">
         {duel.target_value == null ? null : t.num(duel.target_value)} {duel.unit} · {t("{n} days", { n: duel.duration_days })} · {t(DIFFICULTY_LABELS[duel.difficulty] ?? "")} · {t("{n} XP each when verified", { n: BASE_XP[duel.difficulty] ?? "" })}
       </p>
     </div>
@@ -187,7 +187,7 @@ function Side({ profile, pct, you }: { profile: MemberProfile | undefined; pct: 
             {name}
             {you ? <span className="text-ink-faint"> {t("(you)")}</span> : null}
           </span>
-          <span className="font-mono text-xs tabular-nums text-ink-muted">{pct}%</span>
+          <span className="text-xs tabular-nums text-ink-muted">{pct}%</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("{name}’s progress", { name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
           <div className={cn("bar-fill h-full rounded-full", you ? "bg-primary" : "bg-ink-faint")} style={{ width: `${pct}%` }} />

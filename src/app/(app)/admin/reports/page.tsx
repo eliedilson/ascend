@@ -26,7 +26,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
             href={s === "open" ? "/admin/reports" : "/admin/reports?status=resolved"}
             role="tab"
             aria-selected={status === s}
-            className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium", status === s ? "border-primary bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink")}
+            className={cn("rounded-[8px] border px-3.5 py-1.5 text-sm font-medium", status === s ? "border-primary bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink")}
           >
             {s === "open" ? "Open" : "Closed"}
           </Link>
@@ -40,13 +40,13 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           {reports.map((r) => (
             <li key={r.id} className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full bg-surface-3 px-2 py-0.5 font-medium text-ink">{TYPE_LABELS[r.target_type]}</span>
+                <span className="rounded-[8px] bg-surface-3 px-2 py-0.5 font-medium text-ink">{TYPE_LABELS[r.target_type]}</span>
                 {r.status === "open" && r.needs_platform ? (
-                  <span className="rounded-full bg-danger-soft px-2 py-0.5 font-medium text-danger">{r.squad === "Community" ? "Needs you: public content" : "Needs you: no squad admin can close it"}</span>
+                  <span className="rounded-[8px] bg-danger-soft px-2 py-0.5 font-medium text-danger">{r.squad === "Community" ? "Needs you: public content" : "Needs you: no squad admin can close it"}</span>
                 ) : null}
-                {r.status === "open" && r.stale ? <span className="rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning">Waiting over 3 days</span> : null}
+                {r.status === "open" && r.stale ? <span className="rounded-[8px] bg-warning/15 px-2 py-0.5 font-medium text-warning">Waiting over 3 days</span> : null}
                 {r.status === "resolved" ? (
-                  <span className="rounded-full bg-surface-3 px-2 py-0.5 font-medium text-ink-muted">{r.resolution === "removed" ? "Removed" : "Dismissed"}</span>
+                  <span className="rounded-[8px] bg-surface-3 px-2 py-0.5 font-medium text-ink-muted">{r.resolution === "removed" ? "Removed" : "Dismissed"}</span>
                 ) : null}
                 <span className="ml-auto text-ink-faint">
                   {r.squad} · {shortDate(r.created_at)}

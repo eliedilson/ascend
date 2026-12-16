@@ -79,7 +79,7 @@ function Contribution({ item, scores, state, t }: { item: TodayItem; scores: Pil
             </span>
           ),
           n: (c) => (
-            <span key="score" className="font-mono text-ink">
+            <span key="score" className="tabular-nums text-ink">
               {c}
             </span>
           ),
@@ -124,7 +124,7 @@ export async function TodayPanel({
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           {today.awayDays ? (
-            <div className="rounded-[14px] border border-line bg-surface-2/60 p-4 sm:p-5" data-today-welcome>
+            <div className="rounded-[14px] bg-surface-2/60 p-4 sm:p-5" data-today-welcome>
               <p className="text-sm leading-relaxed text-ink-muted">
                 {t.rich(
                   "It has been <b>{n} days</b>. Everything you earned is exactly where you left it: your XP, your level and every verified challenge. Your dates did not wait, so you can move them all forward by the time you were away and pick up from here.",
@@ -144,7 +144,7 @@ export async function TodayPanel({
             </div>
           ) : null}
           {today.onBreak ? (
-            <div className="rounded-[14px] border border-line bg-surface-2/60 p-4 sm:p-5" data-today-break>
+            <div className="rounded-[14px] bg-surface-2/60 p-4 sm:p-5" data-today-break>
               <p className="text-sm leading-relaxed text-ink-muted">
                 {t.rich(
                   "Until <b>{date}</b>. Nothing is due and no reminders go out. Your streak is held, and when the break ends every running date moves forward by the days you took.",
@@ -163,7 +163,7 @@ export async function TodayPanel({
               </div>
             </div>
           ) : next ? (
-            <div className="rounded-[14px] border border-primary/35 bg-primary/[0.06] p-4 sm:p-5" data-today-next={next.kind}>
+            <div className="rounded-[14px] border border-line-strong bg-surface-2/60 p-4 sm:p-5" data-today-next={next.kind}>
               <p className="text-sm font-medium text-primary">{t("Your next mission")}</p>
               <Link href={`/challenges/${next.row.id}`} className="mt-2 block text-lg font-semibold leading-snug tracking-tight text-ink hover:underline">
                 {next.row.challenge.title}
@@ -189,7 +189,7 @@ export async function TodayPanel({
               </div>
             </div>
           ) : (
-            <div className="rounded-[14px] border border-line bg-surface-2/60 p-4 sm:p-5" data-today-next="none">
+            <div className="rounded-[14px] bg-surface-2/60 p-4 sm:p-5" data-today-next="none">
               {hasActive ? (
                 <p className="text-sm leading-relaxed text-ink-muted">
                   {today.doneCount
@@ -236,7 +236,7 @@ export async function TodayPanel({
                           {item.dream ? ` · ${t("toward {dream}", { dream: item.dream.title })}` : ""}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">{pct(item)}%</span>
+                      <span className="shrink-0 text-xs tabular-nums text-ink-muted">{pct(item)}%</span>
                     </li>
                   );
                 })}
@@ -297,7 +297,7 @@ export async function TodayPanel({
                 { label: t("XP earned"), value: t.num(today.week.xp), key: "xp" },
                 { label: t("Sessions"), value: today.week.sessions, key: "sessions" },
               ].map((s) => (
-                <div key={s.key} className="rounded-[10px] border border-line bg-surface-2/60 px-3 py-2.5">
+                <div key={s.key} className="rounded-[10px] bg-surface-2/60 px-3 py-2.5">
                   <dd className="text-lg font-semibold tabular-nums tracking-tight text-ink" data-week={s.key}>
                     {s.value}
                   </dd>
@@ -335,7 +335,7 @@ export async function TodayPanel({
               <h3 className="text-sm font-medium text-ink-muted">{t("Needs a decision")}</h3>
               <ul className="mt-2 space-y-2">
                 {today.attention.map((a) => (
-                  <li key={a.key} className="flex items-start justify-between gap-3 rounded-[10px] border border-line bg-surface-2/60 px-3 py-2.5">
+                  <li key={a.key} className="flex items-start justify-between gap-3 rounded-[10px] bg-surface-2/60 px-3 py-2.5">
                     <p className="min-w-0 text-sm leading-snug text-ink-muted">{a.text}</p>
                     <Link href={a.href} className="shrink-0 text-sm font-medium text-primary hover:text-primary-hover">
                       {a.action}
@@ -358,7 +358,7 @@ export async function TodayPanel({
                     </span>
                   ),
                   n: (c) => (
-                    <span key="score" className="font-mono text-ink">
+                    <span key="score" className="tabular-nums text-ink">
                       {c}
                     </span>
                   ),
@@ -393,10 +393,10 @@ function Progress({ item, className, t }: { item: TodayItem; className?: string;
   return (
     <div className={className}>
       <div className="flex items-baseline justify-between gap-3 text-xs text-ink-muted">
-        <span className="font-mono tabular-nums">
+        <span className="tabular-nums">
           {amount(Number(item.row.progress), t)} / {amount(Number(c.target_value), t)} {c.unit}
         </span>
-        <span className="font-mono tabular-nums">{value}%</span>
+        <span className="tabular-nums">{value}%</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={t("Progress on {title}", { title: c.title })}>
         <div className="bar-fill h-full rounded-full bg-primary" style={{ width: `${value}%` }} />

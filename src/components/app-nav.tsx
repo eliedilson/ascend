@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Compass, Globe, LayoutDashboard, Mountain, Shield, Target, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Compass, Globe, LayoutDashboard, MessagesSquare, Mountain, Shield, Target, UserRound, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,7 @@ const ITEMS: Item[] = [
   { href: "/dashboard", label: "Mission Control", short: "Home", icon: LayoutDashboard, mobile: true },
   { href: "/challenges", label: "Challenges", short: "Challenges", icon: Target, mobile: true },
   { href: "/dreams", label: "Dream Builder", short: "Dreams", icon: Mountain, mobile: false },
-  { href: "/coach", label: "ASCEND AI", short: "Coach", icon: Bot, mobile: true },
+  { href: "/coach", label: "ASCEND AI", short: "Coach", icon: MessagesSquare, mobile: true },
   { href: "/squad", label: "Squad", short: "Squad", icon: Users, mobile: true },
   { href: "/community", label: "Community", short: "Community", icon: Globe, mobile: false },
   { href: "/journey", label: "My Journey", short: "Journey", icon: Compass, mobile: true },

@@ -79,7 +79,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
             )}
           >
             {tx(t, item.label, "challenges")}
-            {counts[item.id] ? <span className="font-mono text-xs text-ink-faint">{counts[item.id]}</span> : null}
+            {counts[item.id] ? <span className="tabular-nums text-xs text-ink-faint">{counts[item.id]}</span> : null}
           </Link>
         ))}
       </nav>
@@ -96,7 +96,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
                     <h2 id={`horizon-${h.id}`} className="text-sm font-semibold text-ink">
                       {t(h.title)}
                     </h2>
-                    <span className="font-mono text-xs text-ink-faint">{rows.length}</span>
+                    <span className="tabular-nums text-xs text-ink-faint">{rows.length}</span>
                     <span className="hidden text-xs text-ink-faint sm:inline">· {t(h.note)}</span>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
@@ -254,19 +254,19 @@ async function TemplateCard({ tpl, byline, official = false, locked = false, chi
   const t = await getT();
   const own = (text: string) => (official ? t(text) : text);
   return (
-    <li className={cn("flex flex-col rounded-[10px] border border-line bg-surface-2/60 p-4", locked && "opacity-70")}>
+    <li className={cn("flex flex-col rounded-[10px] bg-surface-2/60 p-4", locked && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-2">
         {tpl.pillars.map((p) => (
           <PillarChip key={p} pillar={p} />
         ))}
-        <span className="ml-auto font-mono text-xs text-ink-faint">
+        <span className="ml-auto tabular-nums text-xs text-ink-faint">
           {t(DIFFICULTY_LABELS[tpl.difficulty])} · {tpl.verification_level === "self" ? tpl.xp_reward / 2 : tpl.xp_reward} XP
         </span>
       </div>
       <h3 className="mt-3 font-medium text-ink">{own(tpl.title)}</h3>
       {byline ? <p className="mt-0.5 text-xs text-ink-faint">{byline}</p> : null}
       <p className="mt-1.5 flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{own(tpl.description)}</p>
-      <p className="mt-3 font-mono text-xs text-ink-muted">
+      <p className="mt-3 tabular-nums text-xs text-ink-muted">
         {t.num(tpl.target_value)} {own(tpl.unit)} · {daysLabel(tpl.duration_days, t)}
       </p>
       <div className="mt-4">{children}</div>

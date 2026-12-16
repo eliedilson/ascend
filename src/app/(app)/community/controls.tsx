@@ -22,7 +22,7 @@ export function JoinCard({ hidden }: { hidden: boolean }) {
     );
   }
   return (
-    <div className="rounded-[14px] border border-primary/30 bg-primary-soft p-5">
+    <div className="rounded-[14px] border border-line bg-surface p-5">
       <p className="font-medium text-ink">{t("You’re reading as a guest")}</p>
       <p className="mt-1 max-w-2xl text-sm text-ink-muted">
         {t("Join to post, appear on the leaderboard and get a public profile. Other ASCEND members will then see your name, photo, level, badges, pillar scores and mission statement, plus any challenge or dream you mark Public. Money amounts are never shown. You can leave at any time.")}

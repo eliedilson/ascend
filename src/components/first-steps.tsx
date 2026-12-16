@@ -74,13 +74,13 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
           return (
             <li key={s.key} data-step={s.key} data-done={s.done ? "yes" : "no"}>
               {s.done ? (
-                <div className="h-full rounded-[10px] border border-line bg-surface-2/40 p-3">{inner}</div>
+                <div className="h-full rounded-[10px] bg-surface-2/40 p-3">{inner}</div>
               ) : (
                 <Link
                   href={s.href}
                   className={
                     "block h-full rounded-[10px] border p-3 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
-                    (isNext ? "border-primary/50 bg-primary/5" : "border-line")
+                    (isNext ? "border-line-strong bg-surface-2" : "border-line")
                   }
                 >
                   {inner}

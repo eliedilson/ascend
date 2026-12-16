@@ -41,7 +41,7 @@ export function LifeRadar({
         <text textAnchor={anchor} fill={muted ? "var(--text-muted)" : PILLAR_META[pillar].color} fontSize={12} fontWeight={600} dy={4}>
           {t(PILLAR_META[pillar].short)}
         </text>
-        <text textAnchor={anchor} fill={muted ? "var(--text-faint)" : "var(--text-muted)"} fontSize={11} dy={19} fontFamily="var(--font-mono)">
+        <text textAnchor={anchor} fill={muted ? "var(--text-faint)" : "var(--text-muted)"} fontSize={11} dy={19} fontFamily="var(--tabular-nums)">
           {scores[pillar]}
         </text>
       </g>

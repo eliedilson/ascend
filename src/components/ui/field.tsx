@@ -52,7 +52,7 @@ export function Notice({ tone = "error", children }: { tone?: "error" | "success
   const tones = {
     error: "border-danger/30 bg-danger-soft text-danger",
     success: "border-success/30 bg-success/10 text-success",
-    info: "border-primary/30 bg-primary-soft text-ink",
+    info: "border-line bg-surface-2 text-ink",
   };
   return (
     <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-[10px] border px-3.5 py-3 text-sm", tones[tone])}>

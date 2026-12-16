@@ -78,7 +78,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             {detail.proofs.map((p) => {
               const link = p.link_url && /^https?:\/\//i.test(p.link_url) ? p.link_url : null;
               return (
-                <li key={p.id} className="rounded-[10px] border border-line bg-surface-2/60 p-4">
+                <li key={p.id} className="rounded-[10px] bg-surface-2/60 p-4">
                   <p className="text-sm font-medium text-ink">{t(PROOF_LABELS[p.kind as keyof typeof PROOF_LABELS] ?? "Proof")}</p>
                   {p.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{p.body}</p> : null}
                   {p.lessons?.length ? (

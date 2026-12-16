@@ -78,7 +78,7 @@ export function HeroPreview() {
               <div className="mt-4 rounded-[14px] border border-line bg-surface p-3.5">
                 <div className="flex items-baseline justify-between">
                   <p className="text-[13px] font-medium text-ink">{t("Level {n}", { n: 3 })} · {t("Builder")}</p>
-                  <p className="font-mono text-[10px] text-ink-faint">
+                  <p className="tabular-nums text-[10px] text-ink-faint">
                     <span data-preview="xp">{t.num(xp)}</span> / {t.num(LEVEL_NEXT)} XP
                   </p>
                 </div>
@@ -111,7 +111,7 @@ export function HeroPreview() {
                           style={{ width: `${scores[pillar]}%` }}
                         />
                       </div>
-                      <span className="w-5 text-right font-mono text-[10px] text-ink-faint">{scores[pillar]}</span>
+                      <span className="w-5 text-right tabular-nums text-[10px] text-ink-faint">{scores[pillar]}</span>
                     </div>
                   ))}
                 </div>

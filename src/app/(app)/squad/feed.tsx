@@ -129,7 +129,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           <SystemLine icon={<Trophy size={16} className="text-ink-muted" aria-hidden />}>
             {t.rich(post.meta.level === "peer" ? "Completed <title></title>, verified by the squad <xp></xp>" : "Completed <title></title> <xp></xp>", {
               title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span>,
-              xp: () => <span key="xp" className="font-mono text-ink">+{post.meta.xp} XP</span>,
+              xp: () => <span key="xp" className="tabular-nums text-ink">+{post.meta.xp} XP</span>,
             })}
           </SystemLine>
         ) : null}
@@ -187,13 +187,13 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
           disabled={pending}
           onClick={() => run(() => toggleRespect(post.id, !post.respected))}
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors disabled:opacity-60",
+            "inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3 text-sm transition-colors disabled:opacity-60",
             post.respected ? "border-primary/50 bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink",
           )}
         >
-          <HandHeart size={15} aria-hidden /> {t("Respect")}{post.respects ? <span className="font-mono text-xs">{post.respects}</span> : null}
+          <HandHeart size={15} aria-hidden /> {t("Respect")}{post.respects ? <span className="tabular-nums text-xs">{post.respects}</span> : null}
         </button>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-muted hover:text-ink">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-line px-3 text-sm text-ink-muted hover:text-ink">
           <MessageCircle size={15} aria-hidden /> {post.comments.length ? t.n(post.comments.length, "{n} comment", "{n} comments") : t("Comment")}
         </button>
       </div>

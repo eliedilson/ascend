@@ -56,7 +56,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 {t("Level {n}", { n: p.level })}
                 {p.level_title ? ` · ${t(p.level_title)}` : ""}
               </span>
-              <span className="font-mono">{t.num(p.xp)} XP</span>
+              <span className="tabular-nums">{t.num(p.xp)} XP</span>
               <span className="inline-flex items-center gap-1">
                 <Trophy size={13} aria-hidden /> {t("{n} verified", { n: p.verified_total })}
               </span>
@@ -100,7 +100,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                   <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3" role="img" aria-label={t("{pillar} score {score} of 100", { pillar: t(PILLAR_META[pillar].label), score })}>
                     <span className="block h-full rounded-full" style={{ width: `${score}%`, background: PILLAR_META[pillar].color }} />
                   </span>
-                  <span className="w-8 shrink-0 text-right font-mono text-xs text-ink-muted">{score}</span>
+                  <span className="w-8 shrink-0 text-right tabular-nums text-xs text-ink-muted">{score}</span>
                 </li>
               );
             })}
@@ -112,7 +112,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           {p.badges.length ? (
             <ul className="grid grid-cols-2 gap-2">
               {p.badges.map((b) => (
-                <li key={b.id} className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface-2/60 px-3 py-2" title={badgeDescription(b.description, t)}>
+                <li key={b.id} className="flex items-center gap-2.5 rounded-[10px] bg-surface-2/60 px-3 py-2" title={badgeDescription(b.description, t)}>
                   <BadgeIcon icon={b.icon} size={18} className="shrink-0 text-primary" />
                   <span className="truncate text-sm text-ink">{t(b.name)}</span>
                 </li>
@@ -132,7 +132,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <li key={`r${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 break-words font-medium text-ink">{c.title}</span>
-                  <span className="font-mono text-xs text-ink-muted">{c.pct}% · {t("in progress")}</span>
+                  <span className="tabular-nums text-xs text-ink-muted">{c.pct}% · {t("in progress")}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {c.pillars.filter(isPillar).map((x) => (
@@ -145,7 +145,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <li key={`c${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 break-words font-medium text-ink">{c.title}</span>
-                  <span className="font-mono text-xs text-ink-muted">
+                  <span className="tabular-nums text-xs text-ink-muted">
                     {t("Verified {date}", { date: t.date(c.completed_at.slice(0, 10)) })} · +{c.xp} XP
                   </span>
                 </div>
@@ -167,7 +167,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           <CardHeader title={t("Dreams")} />
           <ul className="grid gap-3 sm:grid-cols-2">
             {p.dreams.map((d, i) => (
-              <li key={i} className="rounded-[10px] border border-line bg-surface-2/60 p-3">
+              <li key={i} className="rounded-[10px] bg-surface-2/60 p-3">
                 <p className="break-words font-medium text-ink">{d.title}</p>
                 <p className="mt-0.5 text-xs text-ink-faint">
                   {DREAM_CATEGORY_LABELS[d.category as DreamCategory] ? tx(t, DREAM_CATEGORY_LABELS[d.category as DreamCategory], "dream") : t("Dream")} · {d.status === "achieved" ? t("Achieved") : t("{n}% of the way", { n: d.progress })}

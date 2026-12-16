@@ -177,7 +177,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
               .slice(0, 5)
               .map((c) => (
                 <li key={c.day} className="text-sm">
-                  <span className="font-mono text-xs text-ink-faint">{t.date(c.day)}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{t.date(c.day)}</span>
                   <p className="break-words text-ink-muted">{c.note}</p>
                 </li>
               ))}
@@ -214,7 +214,7 @@ function Week({ days, checkIns, today }: { days: string[]; checkIns: CheckIn[]; 
               className={cn("mx-auto block h-2 rounded-full", done ? "bg-success" : day === today ? "bg-surface-3 ring-1 ring-line-strong" : "bg-surface-3")}
               aria-hidden
             />
-            <span className="mt-1.5 block font-mono text-xs uppercase text-ink-faint">
+            <span className="mt-1.5 block tabular-nums text-xs text-ink-faint">
               {new Date(`${day}T00:00:00Z`).toLocaleDateString(t.intl, { weekday: "short", timeZone: "UTC" })}
               <span className="sr-only">: {done ? t("checked in") : t("no check-in")}</span>
             </span>

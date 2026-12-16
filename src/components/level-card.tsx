@@ -23,7 +23,7 @@ export async function LevelCard({
       <p className="eyebrow">{t("Level {n}", { n: current.level })}</p>
       <div className="mt-2 flex items-baseline justify-between gap-3">
         <h2 className="text-2xl font-semibold tracking-tight text-ink">{t(current.title)}</h2>
-        <p className="font-mono text-sm tabular-nums text-ink-muted">
+        <p className="text-sm tabular-nums text-ink-muted">
           {t.num(xp)}
           {next ? <span className="text-ink-faint"> / {t.num(next.xp_required)} XP</span> : " XP"}
         </p>
@@ -61,7 +61,7 @@ export async function LevelCard({
       )}
 
       {next && state.blockingPillars.length > 0 ? (
-        <div className={`mt-4 rounded-[10px] border px-3.5 py-3 ${state.blockedByBalance ? "border-warning/40 bg-warning/10" : "border-line bg-surface-2"}`}>
+        <div className={`mt-4 rounded-[10px] border px-3.5 py-3 ${state.blockedByBalance ? "border-line-strong bg-surface-2" : "border-line bg-surface-2"}`}>
           <p className="text-sm text-ink">
             {state.blockedByBalance ? t("Level-up on hold: ") : ""}
             {t.rich(
@@ -81,7 +81,7 @@ export async function LevelCard({
               <li key={p} className="flex items-center gap-1.5 text-sm text-ink-muted">
                 <PillarIcon pillar={p} size={14} muted={muted} />
                 {t(PILLAR_META[p].label)}
-                <span className="font-mono tabular-nums text-ink">
+                <span className="tabular-nums text-ink">
                   {scores[p]}/{next.min_pillar_score}
                 </span>
               </li>

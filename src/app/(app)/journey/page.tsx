@@ -75,7 +75,7 @@ export default async function JourneyPage() {
                           : ""}
                       </span>
                     </span>
-                    <span className="font-mono tabular-nums text-ink-muted">
+                    <span className="tabular-nums text-ink-muted">
                       {scores[p]}
                       <span className="text-ink-faint"> / 100</span>
                     </span>
@@ -103,15 +103,15 @@ export default async function JourneyPage() {
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
                   "rounded-[10px] border px-3.5 py-3",
-                  isCurrent ? "border-primary/60 bg-primary-soft" : "border-line bg-surface-2/50",
+                  isCurrent ? "border-line-strong bg-surface-2" : "border-line bg-surface-2/50",
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-ink-faint">{t("LV {n}", { n: l.level })}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{t("LV {n}", { n: l.level })}</span>
                   {reached ? <Check size={14} className="text-primary" aria-label={t("Reached")} /> : <Lock size={13} className="text-ink-faint" aria-label={t("Locked")} />}
                 </div>
                 <p className={cn("mt-1.5 font-medium", reached ? "text-ink" : "text-ink-muted")}>{t(l.title)}</p>
-                <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-faint">
+                <p className="mt-0.5 text-xs tabular-nums text-ink-faint">
                   {t.num(l.xp_required)} XP{l.min_pillar_score > 0 ? ` · ${t("{n}+ each", { n: l.min_pillar_score })}` : ""}
                 </p>
                 {l.level > 1 ? <p className="mt-1 text-xs text-ink-faint">{t("Unlocks the {frame} frame and a special mission", { frame: t(frameOf(l.level).name) })}</p> : null}
@@ -127,10 +127,10 @@ export default async function JourneyPage() {
           <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
           <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {records.map((r) => (
-              <div key={r.key} className="rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
+              <div key={r.key} className="rounded-[10px] bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
                 <dt className="text-xs text-ink-muted">{t(RECORD_LABEL[r.key].label)}</dt>
                 <dd className="mt-1 text-sm text-ink">
-                  <span className="font-mono text-lg font-semibold tabular-nums">{t.num(r.value)}</span> {recordUnit(r.key, r.value, t)}
+                  <span className="text-lg font-semibold tabular-nums">{t.num(r.value)}</span> {recordUnit(r.key, r.value, t)}
                 </dd>
                 <dd className="mt-0.5 truncate text-xs text-ink-faint">
                   {r.key === "longest" && r.title ? `${r.title} · ` : ""}
@@ -176,7 +176,7 @@ export default async function JourneyPage() {
             <ol className="flex h-40 items-end gap-2" aria-label={t("XP earned per week")}>
               {analytics.weeks.map((w) => (
                 <li key={w.start} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-                  <span className="font-mono text-xs tabular-nums text-ink-muted">{w.xp || ""}</span>
+                  <span className="text-xs tabular-nums text-ink-muted">{w.xp || ""}</span>
                   <span className="bar-fill w-full rounded-t-[6px] bg-primary" style={{ height: `${Math.max(w.xp ? 6 : 2, (w.xp / maxXp) * 100)}%`, opacity: w.xp ? 1 : 0.25 }} />
                   <span className="text-xs text-ink-faint">
                     <span className="sr-only">{t("Week of ")}</span>
@@ -191,15 +191,15 @@ export default async function JourneyPage() {
           <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
             <div>
               <dt className="text-ink-faint">{t("Verified")}</dt>
-              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.verified}</dd>
+              <dd className="mt-0.5 text-lg tabular-nums text-ink">{analytics.totals.verified}</dd>
             </div>
             <div>
               <dt className="text-ink-faint">{t("Completion rate")}</dt>
-              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.completionRate === null ? "—" : `${analytics.totals.completionRate}%`}</dd>
+              <dd className="mt-0.5 text-lg tabular-nums text-ink">{analytics.totals.completionRate === null ? "—" : `${analytics.totals.completionRate}%`}</dd>
             </div>
             <div>
               <dt className="text-ink-faint">{t("Active days (30)")}</dt>
-              <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.activeDays30}</dd>
+              <dd className="mt-0.5 text-lg tabular-nums text-ink">{analytics.totals.activeDays30}</dd>
             </div>
           </dl>
         </Card>
@@ -216,7 +216,7 @@ export default async function JourneyPage() {
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
                   <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: "var(--text-muted)" }} />
                 </span>
-                <span className="w-6 text-right font-mono tabular-nums text-ink-muted">{analytics.byPillar[p]}</span>
+                <span className="w-6 text-right tabular-nums text-ink-muted">{analytics.byPillar[p]}</span>
               </li>
             ))}
           </ul>

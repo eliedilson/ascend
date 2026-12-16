@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Plus, SendHorizontal, Trash2 } from "lucide-react";
+import { MessagesSquare, Plus, SendHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -105,8 +105,8 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
         <div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
           {!messages.length ? (
             <div className="mx-auto max-w-md py-6 text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-line bg-surface-2 text-primary">
-                <Bot size={22} aria-hidden />
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-line bg-surface-2 text-ink-muted">
+                <MessagesSquare size={22} aria-hidden />
               </span>
               <h2 className="mt-4 text-lg font-semibold tracking-tight text-ink">{t("Ask me anything about your climb")}</h2>
               <p className="mt-1 text-sm text-ink-muted">{t("I answer from your real data: your challenges, scores, streak and dreams.")}</p>
@@ -117,7 +117,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                       type="button"
                       disabled={sending}
                       onClick={() => send(t(q))}
-                      className="w-full rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:border-line-strong hover:bg-surface-2"
+                      className="w-full rounded-[10px] border border-transparent bg-surface-2/60 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:border-line-strong hover:bg-surface-2"
                     >
                       {t(q)}
                     </button>

@@ -54,7 +54,7 @@ export function ChallengeEditor({
                 aria-pressed={on}
                 onClick={() => togglePillar(p)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+                  "inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3 text-sm transition-colors",
                   on ? "border-line-strong bg-surface-3 text-ink" : "border-line text-ink-faint hover:text-ink",
                 )}
               >

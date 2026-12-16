@@ -263,7 +263,7 @@ export default async function AdminLaunchPage() {
 
       <div
         data-verdict={fails ? "blocked" : warns ? "check" : "ready"}
-        className={`rounded-[14px] border p-5 ${fails ? "border-danger/40 bg-danger-soft" : warns ? "border-warning/40 bg-warning/10" : "border-success/40 bg-success/10"}`}
+        className={`rounded-[14px] border p-5 ${fails ? "border-danger/40 bg-danger-soft" : warns ? "border-line-strong bg-surface-2" : "border-success/40 bg-success/10"}`}
       >
         <p className="text-lg font-semibold text-ink">{fails ? `${fails} thing${fails === 1 ? "" : "s"} to fix before launch` : warns ? `Nothing blocking; ${warns} thing${warns === 1 ? "" : "s"} to check` : "Ready to launch"}</p>
         <p className="mt-1 text-sm text-ink-muted">

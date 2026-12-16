@@ -137,7 +137,7 @@ export function AuthForm({ mode, next, initialError }: { mode: "login" | "signup
         <ol className="mt-6 grid grid-cols-3 gap-2 border-t border-line pt-5 text-center" aria-label={t("What happens next")} data-signup-steps>
           {[t("Answer nine questions"), t("Review your draft plan"), t("Start your first challenge")].map((label, i) => (
             <li key={label} className="text-xs leading-snug text-ink-muted">
-              <span className="mx-auto mb-1.5 grid size-6 place-items-center rounded-full border border-line bg-surface-2 font-mono text-xs text-ink-muted" aria-hidden>
+              <span className="mx-auto mb-1.5 grid size-6 place-items-center rounded-full border border-line bg-surface-2 tabular-nums text-xs text-ink-muted" aria-hidden>
                 {i + 1}
               </span>
               {label}

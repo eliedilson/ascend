@@ -155,7 +155,7 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
   const safeLink = proof.link_url && /^https?:\/\//i.test(proof.link_url) ? proof.link_url : null;
 
   return (
-    <li className="rounded-[10px] border border-line bg-surface-2/60 p-4">
+    <li className="rounded-[10px] bg-surface-2/60 p-4">
       <div className="flex items-center gap-2">
         <FileText size={14} className="text-ink-faint" aria-hidden />
         <span className="text-sm font-medium text-ink">{label}</span>

@@ -27,7 +27,7 @@ const VISIBILITY = { private: "Private", squad: "Shared with your squad (title a
 
 function PrivateTag({ t }: { t: T }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-ink-faint">
+    <span className="inline-flex items-center gap-1 rounded-[8px] border border-line px-2 py-0.5 text-xs text-ink-faint">
       <Lock size={11} aria-hidden /> {t("Only you")}
     </span>
   );

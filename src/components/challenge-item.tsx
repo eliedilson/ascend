@@ -44,12 +44,12 @@ export async function ChallengeItem({
   const status = STATUS_LABEL[row.status];
 
   return (
-    <article className="relative min-w-0 rounded-[10px] border border-line bg-surface-2/60 p-4 transition-colors hover:border-line-strong">
+    <article className="relative min-w-0 rounded-[10px] border border-transparent bg-surface-2/60 p-4 transition-colors hover:border-line-strong">
       <div className="flex flex-wrap items-center gap-2">
         {c.pillars.map((p) => (
           <PillarChip key={p} pillar={p} muted={muted} />
         ))}
-        <span className={cn("ml-auto flex items-center gap-1.5 font-mono text-xs tabular-nums", overdue ? "text-danger" : urgent ? "text-warning" : "text-ink-muted")}>
+        <span className={cn("ml-auto flex items-center gap-1.5 text-xs tabular-nums", overdue ? "text-danger" : urgent ? "text-warning" : "text-ink-muted")}>
           {locked ? (
             <>
               <Lock size={12} aria-hidden /> {t("Locked")}
@@ -71,7 +71,7 @@ export async function ChallengeItem({
       {detailed && c.description ? <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{own(c.description)}</p> : null}
 
       {row.status === "draft" ? (
-        <p className="mt-3 font-mono text-xs text-ink-muted">
+        <p className="mt-3 tabular-nums text-xs text-ink-muted">
           {t.num(target)} {unit} · {daysLabel(c.duration_days, t)} · {c.verification_level === "self" ? c.xp_reward / 2 : c.xp_reward} XP
         </p>
       ) : (
@@ -86,7 +86,7 @@ export async function ChallengeItem({
           >
             <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
           </div>
-          <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
+          <span className="shrink-0 text-xs tabular-nums text-ink-muted">
             {t.num(progress)} / {t.num(target)} {unit}
           </span>
         </div>

@@ -30,7 +30,7 @@ const PERIOD_LABELS: Record<Period, string> = { week: "This week", month: "This 
 const SORT_LABELS: Record<Sort, string> = { active: "Most active", level: "Highest level", new: "Newest" };
 
 const pill = (active: boolean) =>
-  cn("inline-flex h-9 items-center rounded-full border px-3.5 text-sm transition-colors", active ? "border-primary/50 bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink");
+  cn("inline-flex h-9 items-center rounded-[8px] border px-3.5 text-sm transition-colors", active ? "border-primary/50 bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink");
 
 type Search = { tab?: string; scope?: string; q?: string; sort?: string; period?: string };
 
@@ -229,8 +229,8 @@ async function LeaderboardTab({ period, joined }: { period: Period; joined: bool
           {board.rows.map((r) => {
             const name = r.display_name || r.username;
             return (
-              <li key={r.id} className={cn("flex items-center gap-3 px-4 py-3", r.is_self && "bg-primary-soft")}>
-                <span className={cn("w-7 shrink-0 text-center font-mono text-sm", r.rank <= 3 ? "font-semibold text-primary" : "text-ink-faint")}>{r.rank}</span>
+              <li key={r.id} className={cn("flex items-center gap-3 px-4 py-3", r.is_self && "bg-surface-2")}>
+                <span className={cn("w-7 shrink-0 text-center tabular-nums text-sm", r.rank <= 3 ? "font-semibold text-primary" : "text-ink-faint")}>{r.rank}</span>
                 <Link href={`/community/u/${r.username}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar url={r.avatar_url} name={name} size={36} frame={r.frame} />
                   <span className="min-w-0">
@@ -246,7 +246,7 @@ async function LeaderboardTab({ period, joined }: { period: Period; joined: bool
                     </span>
                   </span>
                 </Link>
-                <span className="shrink-0 font-mono text-sm text-ink">{t.num(r.xp)} XP</span>
+                <span className="shrink-0 tabular-nums text-sm text-ink">{t.num(r.xp)} XP</span>
               </li>
             );
           })}

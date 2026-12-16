@@ -17,7 +17,7 @@ function duration(hours: number | null): string {
 function Stat({ label, value, hint, id }: { label: string; value: string | number; hint: string; id: string }) {
   return (
     <div className="h-full rounded-[14px] border border-line bg-surface p-4" data-stat={id}>
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{label}</p>
+      <p className="text-xs font-medium text-ink-faint">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p>
       <p className="mt-1 text-xs text-ink-muted">{hint}</p>
     </div>

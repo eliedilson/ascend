@@ -27,8 +27,8 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-ink">
             {name}
-            {u.is_admin ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">Admin</span> : null}
-            {u.suspended_at ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">Suspended</span> : null}
+            {u.is_admin ? <span className="rounded-[8px] bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">Admin</span> : null}
+            {u.suspended_at ? <span className="rounded-[8px] bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">Suspended</span> : null}
           </h1>
           <p className="mt-1 break-all text-sm text-ink-muted">
             @{u.username} · {u.email ?? "no email"}

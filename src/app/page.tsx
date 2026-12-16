@@ -181,7 +181,7 @@ export default async function LandingPage() {
           <ol className="grid gap-x-10 sm:grid-cols-2">
             {CYCLE.map((item, i) => (
               <li key={item.step} className="flex gap-5 border-t border-line py-5 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-                <span className="font-mono text-xs leading-6 text-ink-faint">{String(i + 1).padStart(2, "0")}</span>
+                <span className="tabular-nums text-xs leading-6 text-ink-faint">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <p className="font-medium text-ink">{t(item.step)}</p>
                   <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t(item.text)}</p>

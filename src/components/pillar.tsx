@@ -24,7 +24,7 @@ export function PillarChip({ pillar, className }: { pillar: Pillar; className?: 
   const meta = PILLAR_META[pillar];
   const t = useT();
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-muted", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-muted", className)}>
       <PillarIcon pillar={pillar} size={13} />
       {t(meta.short)}
     </span>

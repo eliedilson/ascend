@@ -181,7 +181,7 @@ export function OnboardingFlow({
       <header className="relative mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-6">
         <Logo />
         {stage === "questions" ? (
-          <span className="font-mono text-xs tracking-widest text-ink-faint" aria-live="polite" data-step-count>
+          <span className="tabular-nums text-xs text-ink-faint" aria-live="polite" data-step-count>
             {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
           </span>
         ) : null}
@@ -214,7 +214,7 @@ export function OnboardingFlow({
                 { title: t("You edit and approve"), body: t("Change, replace or remove anything. Only what you accept begins.") },
               ].map((item, i) => (
                 <li key={item.title} className="flex gap-4 rounded-[14px] border border-line bg-surface p-4">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2 font-mono text-xs text-ink-muted" aria-hidden>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2 tabular-nums text-xs text-ink-muted" aria-hidden>
                     {i + 1}
                   </span>
                   <span>
@@ -295,7 +295,7 @@ export function OnboardingFlow({
                           aria-pressed={on}
                           onClick={() => toggleIdea(current.key, label)}
                           className={cn(
-                            "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                            "inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                             on ? "border-primary/60 bg-primary/10 text-ink" : "border-line bg-surface text-ink-muted hover:text-ink",
                           )}
                         >
@@ -317,7 +317,7 @@ export function OnboardingFlow({
                           <PillarIcon pillar={r.pillar} muted />
                           {t(r.label)}
                         </label>
-                        <output htmlFor={r.key} className="font-mono text-sm tabular-nums text-ink">
+                        <output htmlFor={r.key} className="text-sm tabular-nums text-ink">
                           {draft[r.key]}
                           <span className="text-ink-faint"> / 10</span>
                         </output>
@@ -527,7 +527,7 @@ function Review({
                   <PillarIcon pillar={p} size={13} muted />
                   {t(PILLAR_META[p].label)}
                 </span>
-                <span className="mt-1 block font-mono text-lg tabular-nums text-ink">{plan.starting_scores[p]}</span>
+                <span className="mt-1 block text-lg tabular-nums text-ink">{plan.starting_scores[p]}</span>
               </li>
             ))}
           </ul>
@@ -563,7 +563,7 @@ function Review({
                     {c.pillars.map((p) => (
                       <PillarChip key={p} pillar={p} muted />
                     ))}
-                    <span className="ml-auto font-mono text-xs text-ink-faint">
+                    <span className="ml-auto tabular-nums text-xs text-ink-faint">
                       {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
                     </span>
                   </div>

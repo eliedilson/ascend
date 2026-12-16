@@ -79,10 +79,10 @@ export function ProgressLogSection({ id, unit, logs, editable, today, minDate, b
             <li key={log.id} className="flex items-start gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-ink">
-                  <span className="font-mono tabular-nums">+{t.num(Number(log.amount))}</span> {unit}
+                  <span className="tabular-nums">+{t.num(Number(log.amount))}</span> {unit}
                   <span className="ml-2 text-ink-faint">{t.date(log.logged_on)}</span>
                   {log.source !== "manual" ? (
-                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary" data-source={log.source}>
+                    <span className="ml-2 rounded-[8px] bg-surface-3 px-2 py-0.5 text-xs font-medium text-ink-muted" data-source={log.source}>
                       {t("from {app}", { app: APPS[log.source].name })}
                     </span>
                   ) : null}

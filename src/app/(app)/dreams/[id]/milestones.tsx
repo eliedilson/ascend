@@ -57,7 +57,7 @@ export function Milestones({
           const linkedTitles = new Set(m.linked.map((l) => l.title));
           const offered = (suggestions[m.percent] ?? []).map((c, index) => ({ c, index })).filter(({ c }) => !linkedTitles.has(c.title));
           return (
-            <li key={m.id} data-milestone={m.percent} className="rounded-[10px] border border-line bg-surface-2/50 p-4 sm:p-5">
+            <li key={m.id} data-milestone={m.percent} className="rounded-[10px] bg-surface-2/50 p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 <span
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums ${
