@@ -459,7 +459,7 @@ const publicPages: Messages = {
   "ASCEND helps you set goals and keep to them. It is not a doctor, therapist, financial adviser, lawyer or religious authority, and neither is its AI coach.":
     "A ASCEND ajuda-te a definir objetivos e a cumpri-los. Não é médico, terapeuta, consultor financeiro, advogado nem autoridade religiosa, e o seu coach de IA também não.",
   "<b>Health and body:</b> talk to a qualified professional before starting a demanding exercise or diet plan, especially if you have a medical condition. Stop if something hurts.":
-    "<b>Saúde e corpo:</b> fala com um profissional qualificado antes de começares um plano exigente de exercício ou de alimentação, sobretudo se tiveres algum problema de saúde. Para se alguma coisa doer.",
+    "<b>Saúde e corpo:</b> fala com um profissional qualificado antes de começares um plano exigente de exercício ou de alimentação, sobretudo se tiveres algum problema de saúde. Interrompe se alguma coisa doer.",
   "<b>Money:</b> nothing in ASCEND is financial, investment or tax advice. Decisions about your money are yours. ASCEND never recommends borrowing to fund a lifestyle or spending beyond your means.":
     "<b>Dinheiro:</b> nada na ASCEND constitui aconselhamento financeiro, de investimento ou fiscal. As decisões sobre o teu dinheiro são tuas. A ASCEND nunca recomenda pedir dinheiro emprestado para sustentar um estilo de vida nem gastar acima das tuas possibilidades.",
   "<b>Mind and heart:</b> ASCEND is not a crisis service. If you are in danger or thinking about harming yourself, contact your local emergency number or a crisis line now.":

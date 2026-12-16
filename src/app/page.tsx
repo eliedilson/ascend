@@ -256,7 +256,7 @@ export default async function LandingPage() {
           <div>
             <Logo />
             <p className="mt-3 text-sm text-ink-faint">{t("Become everything you are capable of becoming.")}</p>
-            <LanguageSwitch className="-ml-2 mt-4" />
+            <LanguageSwitch className="mt-4" />
           </div>
           <nav aria-label={t("Footer")} className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
             {NAV.map((item) => (
