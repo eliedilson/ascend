@@ -28,7 +28,7 @@ type Section = "About you" | "Your direction" | "Your starting line" | "Your pac
 const STEPS: Step[] = [
   { kind: "text", section: "About you", key: "who_am_i", question: "Who are you today?", help: "A few honest lines. Where you are in life, what your days look like.", placeholder: "I’m 24, working in retail, and I’ve been meaning to…" },
   { kind: "text", section: "About you", key: "who_i_become", question: "Who do you want to become?", help: "Describe the person, not just the achievements.", placeholder: "Someone who keeps promises to himself, who…" },
-  { kind: "text", section: "Your direction", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms — it’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
+  { kind: "text", section: "Your direction", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms. It’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
   { kind: "text", section: "Your direction", key: "biggest_dreams", question: "What are your biggest dreams?", help: "Big and specific is welcome. No one sees this unless you share it.", placeholder: "Start my own business, take my parents to…" },
   {
     kind: "text",
@@ -48,7 +48,7 @@ const STEPS: Step[] = [
     placeholder: "Training three times a week, reading before bed…",
     ideas: ["Training three times a week", "Reading before bed", "A regular sleep time", "Tracking my spending", "Daily prayer or reflection", "Calling family every week", "Cooking at home"],
   },
-  { kind: "ratings", section: "Your starting line", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering — this is only your starting line." },
+  { kind: "ratings", section: "Your starting line", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering: this is only your starting line." },
   { kind: "hours", section: "Your pace", question: "How many hours a week can you realistically commit?", help: "ASCEND sizes your challenges to fit. Less than you hope is usually right." },
   {
     kind: "text",
@@ -489,7 +489,7 @@ function Review({
         <div className="mt-5">
           <Notice tone="info">
             {t(
-              "ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote — edit it freely.",
+              "ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote. Edit it freely.",
             )}
           </Notice>
         </div>
@@ -518,7 +518,7 @@ function Review({
             {t("Your starting line")}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            {t("A baseline from your answers, out of 100. It starts low on purpose — the rest is earned through verified challenges.")}
+            {t("A baseline from your answers, out of 100. It starts low on purpose. The rest is earned through verified challenges.")}
           </p>
           <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {PILLARS.map((p) => (

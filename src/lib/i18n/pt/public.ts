@@ -116,7 +116,7 @@ const publicPages: Messages = {
   "Back to Mission Control": "Voltar ao Centro de Missão",
   "Your account and everything in it has been deleted.": "A tua conta e tudo o que ela continha foram eliminados.",
   "Not built yet · Phase {phase}": "Ainda por construir · Fase {phase}",
-  "Account suspended — ASCEND": "Conta suspensa — ASCEND",
+  "Account suspended · ASCEND": "Conta suspensa · ASCEND",
   "Your account is suspended": "A tua conta está suspensa",
   "An ASCEND admin has suspended this account, so you cannot use ASCEND for now. Your progress has not been deleted.":
     "Um administrador da ASCEND suspendeu esta conta, por isso não podes usar a ASCEND por agora. O teu progresso não foi eliminado.",
@@ -155,10 +155,10 @@ const publicPages: Messages = {
   "Use at most 72 characters.": "Usa no máximo 72 caracteres.",
   "That email and password don’t match an account.": "Esse email e essa palavra-passe não correspondem a nenhuma conta.",
   "An account with this email already exists. Sign in instead.": "Já existe uma conta com este email. Inicia sessão.",
-  "Confirm your email first — check your inbox for the link.": "Confirma primeiro o teu email — procura a ligação na tua caixa de entrada.",
+  "Confirm your email first. Check your inbox for the link.": "Confirma primeiro o teu email. Procura a ligação na tua caixa de entrada.",
   "Too many attempts. Wait a minute and try again.": "Demasiadas tentativas. Espera um minuto e tenta novamente.",
   "We couldn’t complete that. Check your details and try again.": "Não conseguimos concluir o pedido. Verifica os teus dados e tenta novamente.",
-  "Check your inbox — we sent a link to confirm your email.": "Vê a tua caixa de entrada — enviámos uma ligação para confirmares o teu email.",
+  "Check your inbox. We sent a link to confirm your email.": "Vê a tua caixa de entrada. Enviámos uma ligação para confirmares o teu email.",
 
   // ───────── Onboarding
   Onboarding: "Configuração inicial",
@@ -190,7 +190,7 @@ const publicPages: Messages = {
   "Describe the person, not just the achievements.": "Descreve a pessoa, não apenas as conquistas.",
   "Someone who keeps promises to himself, who…": "Alguém que cumpre o que promete a si mesmo, que…",
   "What does financial freedom mean to you?": "O que significa para ti liberdade financeira?",
-  "In your own terms — it’s different for everyone.": "Pelas tuas palavras — é diferente para cada pessoa.",
+  "In your own terms. It’s different for everyone.": "Pelas tuas palavras. É diferente para cada pessoa.",
   "Not worrying about rent. Being able to…": "Não me preocupar com a renda. Poder…",
   "What are your biggest dreams?": "Quais são os teus maiores sonhos?",
   "Big and specific is welcome. No one sees this unless you share it.":
@@ -220,8 +220,8 @@ const publicPages: Messages = {
   "Calling family every week": "Ligar à família todas as semanas",
   "Cooking at home": "Cozinhar em casa",
   "How are things right now?": "Como estão as coisas neste momento?",
-  "Rate each from 1 to 10. Honest beats flattering — this is only your starting line.":
-    "Avalia cada uma de 1 a 10. Mais vale sincero do que lisonjeiro — isto é só o teu ponto de partida.",
+  "Rate each from 1 to 10. Honest beats flattering: this is only your starting line.":
+    "Avalia cada uma de 1 a 10. Mais vale sincero do que lisonjeiro: isto é só o teu ponto de partida.",
   "Fitness and health": "Forma física e saúde",
   "Spiritual life": "Vida espiritual",
   "Emotional life": "Vida emocional",
@@ -253,12 +253,12 @@ const publicPages: Messages = {
   "Here’s where you begin.": "É aqui que começas.",
   "Everything below is a draft. Edit it, replace what doesn’t fit, remove what you don’t want.":
     "Tudo o que está abaixo é um rascunho. Edita-o, substitui o que não se ajusta, remove o que não queres.",
-  "ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote — edit it freely.":
-    "A ASCEND AI não está disponível neste momento, por isso este plano foi criado a partir das tuas respostas e da biblioteca de desafios. A tua missão são as palavras que escreveste — edita-a à vontade.",
+  "ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote. Edit it freely.":
+    "A ASCEND AI não está disponível neste momento, por isso este plano foi criado a partir das tuas respostas e da biblioteca de desafios. A tua missão são as palavras que escreveste. Edita-a à vontade.",
   "Your mission statement": "A tua declaração de missão",
   "Your mission statement needs at least 10 characters.": "A tua declaração de missão precisa de pelo menos 10 caracteres.",
-  "A baseline from your answers, out of 100. It starts low on purpose — the rest is earned through verified challenges.":
-    "Um valor de base a partir das tuas respostas, em 100. Começa baixo de propósito — o resto conquista-se com desafios verificados.",
+  "A baseline from your answers, out of 100. It starts low on purpose. The rest is earned through verified challenges.":
+    "Um valor de base a partir das tuas respostas, em 100. Começa baixo de propósito. O resto conquista-se com desafios verificados.",
   "Starter challenges": "Desafios iniciais",
   "{n} challenge": "{n} desafio",
   "{n} challenges": "{n} desafios",
@@ -393,17 +393,17 @@ const publicPages: Messages = {
   "Who else handles your data": "Quem mais trata os teus dados",
   "These companies process data on the operator’s behalf, only to provide their part of the service:":
     "Estas empresas tratam dados em nome do operador, apenas para prestarem a sua parte do serviço:",
-  "<b>Supabase</b> — database, sign-in and file storage.": "<b>Supabase</b> — base de dados, início de sessão e armazenamento de ficheiros.",
-  "<b>Vercel</b> — hosting of the website and app.": "<b>Vercel</b> — alojamento do site e da aplicação.",
-  "<b>An AI provider (Anthropic or OpenAI)</b> — when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.":
-    "<b>Um fornecedor de IA (Anthropic ou OpenAI)</b> — quando usas o coach de IA ou pedes planos e sugestões de IA, o texto necessário para responder é enviado ao fornecedor: a tua pergunta e o contexto relevante, como os teus objetivos, desafios, progresso e, quando perguntas sobre dinheiro, o progresso das tuas poupanças. Se não estiver configurado nenhum fornecedor de IA, são usadas respostas incorporadas e nada é enviado.",
-  "<b>Resend</b> — delivery of notification emails, if emails are switched on.":
-    "<b>Resend</b> — entrega dos emails de notificação, se os emails estiverem ativados.",
-  "<b>Your browser’s push service</b> (run by Apple, Google or Mozilla) — delivery of push notifications you turned on.":
-    "<b>O serviço push do teu navegador</b> (gerido pela Apple, Google ou Mozilla) — entrega das notificações push que ativaste.",
-  "<b>Strava, Fitbit (Google) and Open Library (Internet Archive)</b> — only if you connect them; requests are made to fetch your data from them. Book searches are sent to Open Library.":
-    "<b>Strava, Fitbit (Google) e Open Library (Internet Archive)</b> — apenas se os ligares; são feitos pedidos para obter deles os teus dados. As pesquisas de livros são enviadas à Open Library.",
-  "<b>GitHub</b> — stores encrypted database backups.": "<b>GitHub</b> — guarda cópias de segurança encriptadas da base de dados.",
+  "<b>Supabase</b>: database, sign-in and file storage.": "<b>Supabase</b>: base de dados, início de sessão e armazenamento de ficheiros.",
+  "<b>Vercel</b>: hosting of the website and app.": "<b>Vercel</b>: alojamento do site e da aplicação.",
+  "<b>An AI provider (Anthropic or OpenAI)</b>: when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.":
+    "<b>Um fornecedor de IA (Anthropic ou OpenAI)</b>: quando usas o coach de IA ou pedes planos e sugestões de IA, o texto necessário para responder é enviado ao fornecedor: a tua pergunta e o contexto relevante, como os teus objetivos, desafios, progresso e, quando perguntas sobre dinheiro, o progresso das tuas poupanças. Se não estiver configurado nenhum fornecedor de IA, são usadas respostas incorporadas e nada é enviado.",
+  "<b>Resend</b>: delivery of notification emails, if emails are switched on.":
+    "<b>Resend</b>: entrega dos emails de notificação, se os emails estiverem ativados.",
+  "<b>Your browser’s push service</b> (run by Apple, Google or Mozilla): delivery of push notifications you turned on.":
+    "<b>O serviço push do teu navegador</b> (gerido pela Apple, Google ou Mozilla): entrega das notificações push que ativaste.",
+  "<b>Strava, Fitbit (Google) and Open Library (Internet Archive)</b>: only if you connect them; requests are made to fetch your data from them. Book searches are sent to Open Library.":
+    "<b>Strava, Fitbit (Google) e Open Library (Internet Archive)</b>: apenas se os ligares; são feitos pedidos para obter deles os teus dados. As pesquisas de livros são enviadas à Open Library.",
+  "<b>GitHub</b>: stores encrypted database backups.": "<b>GitHub</b>: guarda cópias de segurança encriptadas da base de dados.",
   "Some of these companies are outside your country, including in the United States. Where the law requires it, transfers rely on the safeguards those providers offer, such as standard contractual clauses.":
     "Algumas destas empresas estão fora do teu país, incluindo nos Estados Unidos. Quando a lei o exige, as transferências assentam nas garantias que esses fornecedores oferecem, como as cláusulas contratuais-tipo.",
   "Your data may also be disclosed if the law requires it, or to protect someone’s safety.":

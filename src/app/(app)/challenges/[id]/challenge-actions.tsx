@@ -120,7 +120,7 @@ export function ChallengeActions(props: Props) {
         </div>
       ) : panel === "fail" ? (
         <div className="space-y-3 rounded-[10px] border border-line bg-surface-2/60 p-4">
-          <p className="text-sm text-ink-muted">{t("Not finishing is normal — it tells you what size of step fits your life right now. Nothing is taken away.")}</p>
+          <p className="text-sm text-ink-muted">{t("Not finishing is normal. It tells you what size of step fits your life right now. Nothing is taken away.")}</p>
           <Field label={t("What got in the way? (optional)")} htmlFor="fail-note" hint={t("ASCEND AI uses this to suggest a smaller version.")}>
             <Textarea id="fail-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
@@ -244,7 +244,7 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
         </p>
       ) : blocking.length ? (
         <p className="mt-4 rounded-[10px] border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm text-ink">
-          {t("You have the XP for Level {level} · {name}. Raise {pillars} to unlock it — growth has to be balanced.", {
+          {t("You have the XP for Level {level} · {name}. Raise {pillars} to unlock it. Growth has to be balanced.", {
             level: result.new_level + 1,
             name: t(levelNames[result.new_level + 1] ?? ""),
             pillars: blocking.map((p) => t(PILLAR_META[p].label)).join(t(" and ")),

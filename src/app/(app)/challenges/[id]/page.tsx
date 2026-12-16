@@ -110,14 +110,14 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         {overdue ? (
           <Notice tone="info">
             {row.extended_at
-              ? t("The deadline passed on {date}. Nothing happens automatically — you decide: complete it with what you’ve done or mark it as not finished.", { date: t.date(row.deadline!) })
-              : t("The deadline passed on {date}. Nothing happens automatically — you decide: complete it with what you’ve done, extend it once, or mark it as not finished.", { date: t.date(row.deadline!) })}
+              ? t("The deadline passed on {date}. Nothing happens automatically. You decide: complete it with what you’ve done or mark it as not finished.", { date: t.date(row.deadline!) })
+              : t("The deadline passed on {date}. Nothing happens automatically. You decide: complete it with what you’ve done, extend it once, or mark it as not finished.", { date: t.date(row.deadline!) })}
           </Notice>
         ) : null}
 
         {active && requested ? (
           <Notice tone="info">
-            {t("With your squad for verification — {approvals} of 2 approvals so far. Progress and proof are locked until they decide.", { approvals })}
+            {t("With your squad for verification: {approvals} of 2 approvals so far. Progress and proof are locked until they decide.", { approvals })}
           </Notice>
         ) : null}
         {active && !requested && row.verification_feedback ? (
@@ -128,7 +128,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {row.status === "failed" || row.status === "abandoned" ? (
           <Card>
-            <h2 className="text-base font-semibold text-ink">{t("This one didn’t land — and that’s useful.")}</h2>
+            <h2 className="text-base font-semibold text-ink">{t("This one didn’t land, and that’s useful.")}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               {t("Most people who grow miss more challenges than they finish. You got to {progress} of {target} {unit}. A smaller step you can actually keep is worth more than a big one you can’t.", {
                 progress: t.num(progress),

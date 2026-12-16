@@ -98,11 +98,11 @@ function focusAdvice(s: Snapshot, t: T): string {
     const vars = { title: due[0].title, progress: due[0].progress, target: due[0].target, unit: due[0].unit };
     lines.push(
       due[0].daysLeft === 0
-        ? t("Closest deadline: “{title}” — due today, at {progress}/{target} {unit}.", vars)
+        ? t("Closest deadline: “{title}”, due today, at {progress}/{target} {unit}.", vars)
         : t.n(
             due[0].daysLeft ?? 0,
-            "Closest deadline: “{title}” — {n} day left, at {progress}/{target} {unit}.",
-            "Closest deadline: “{title}” — {n} days left, at {progress}/{target} {unit}.",
+            "Closest deadline: “{title}”, {n} day left, at {progress}/{target} {unit}.",
+            "Closest deadline: “{title}”, {n} days left, at {progress}/{target} {unit}.",
             vars,
           ),
     );
@@ -114,8 +114,8 @@ function focusAdvice(s: Snapshot, t: T): string {
     const vars = { pillar: label(focus), score: s.scores[focus], level: t(s.next.title), min: s.next.minPillarScore };
     lines.push(
       covered
-        ? t("{pillar} is at {score} and {level} needs {min} in every pillar — keep going with the challenge you have there.", vars)
-        : t("{pillar} is at {score} and {level} needs {min} in every pillar — you have nothing running there, so start one.", vars),
+        ? t("{pillar} is at {score} and {level} needs {min} in every pillar. Keep going with the challenge you have there.", vars)
+        : t("{pillar} is at {score} and {level} needs {min} in every pillar. You have nothing running there, so start one.", vars),
     );
   } else if (!covered) {
     lines.push(t("Your lowest pillar is {pillar} ({score}) and nothing is running there. One small challenge would balance your week.", { pillar: label(focus), score: s.scores[focus] }));
@@ -123,15 +123,15 @@ function focusAdvice(s: Snapshot, t: T): string {
   if (!s.active.length) {
     lines.push(
       s.drafts.length
-        ? t("Nothing is running. Start one of your drafts — “{title}” is ready.", { title: s.drafts[0].title })
+        ? t("Nothing is running. Start one of your drafts: “{title}” is ready.", { title: s.drafts[0].title })
         : t("Nothing is running. Pick one challenge from the library or AI suggestions and start it today."),
     );
   }
   if (s.active.length > 5) {
     lines.push(
       s.hoursPerWeek === null
-        ? t("You have {count} challenges running. That is a lot for your hours a week — consider pausing new ones until two are verified.", { count: s.active.length })
-        : t("You have {count} challenges running. That is a lot for {hours} hours a week — consider pausing new ones until two are verified.", { count: s.active.length, hours: s.hoursPerWeek }),
+        ? t("You have {count} challenges running. That is a lot for your hours a week. Consider pausing new ones until two are verified.", { count: s.active.length })
+        : t("You have {count} challenges running. That is a lot for {hours} hours a week. Consider pausing new ones until two are verified.", { count: s.active.length, hours: s.hoursPerWeek }),
     );
   }
   if (!lines.length) {
@@ -196,7 +196,7 @@ function moneyAdvice(s: Snapshot, t: T): string {
   lines.push(
     wealthRunning.length
       ? t("Next step: finish “{title}”.", { title: wealthRunning[0].title })
-      : t("Next step: start one wealth challenge — tracking every expense for 30 days is the most useful first one."),
+      : t("Next step: start one wealth challenge. Tracking every expense for 30 days is the most useful first one."),
   );
   lines.push(t("Save first, buy after; I will never suggest borrowing for a lifestyle purchase. These figures are visible only to you."));
   return lines.join("\n\n");
@@ -253,7 +253,7 @@ export function libraryReply(s: Snapshot, message: string, t: T): string {
         : "") +
       (s.completed.length
         ? `\n\n${t("Most recent win: “{title}” on {date}.", { title: s.completed[0].title, date: pt ? t.date(s.completed[0].date) : s.completed[0].date })}`
-        : `\n\n${t("No verified challenges yet — the first one is the one that matters most.")}`) +
+        : `\n\n${t("No verified challenges yet. The first one is the one that matters most.")}`) +
       (s.dreams.length ? `\n\n${t("Dreams: {list}.", { list: s.dreams.map((d) => `${d.title} ${d.progress}%`).join("; ") })}` : "");
   } else {
     body = `${t("Here is what I would focus on this week, from your own data:")}\n${focusAdvice(s, t)}`;
@@ -332,8 +332,8 @@ function priorities(stats: ReportStats, s: Snapshot, t: T): string[] {
     const vars = { pillar: t(PILLAR_META[focus].label), score: s.scores[focus] };
     out.push(
       s.blockingPillars.length
-        ? t("Start one small {pillar} challenge — it is your pillar holding back the next level at {score}.", vars)
-        : t("Start one small {pillar} challenge — it is your lowest pillar at {score}.", vars),
+        ? t("Start one small {pillar} challenge. It is your pillar holding back the next level at {score}.", vars)
+        : t("Start one small {pillar} challenge. It is your lowest pillar at {score}.", vars),
     );
   }
   if (!stats.completed.length) out.push(t("Verify at least one challenge, even a small one, to restart your streak."));
@@ -365,8 +365,8 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
     stats.completed.length || stats.failed.length
       ? `${verified} ${gained.length ? t("Scores rose in {pillars}.", { pillars: gained.map(label).join(", ") }) : t("No pillar score moved.")} ${t("You were active on {active} of {days} days.", activity)}`
       : weekly
-        ? t("Nothing was verified this week, and you were active on {active} of {days} days. That is a fact, not a judgement — the useful question is what the smallest restart looks like.", activity)
-        : t("Nothing was verified this month, and you were active on {active} of {days} days. That is a fact, not a judgement — the useful question is what the smallest restart looks like.", activity);
+        ? t("Nothing was verified this week, and you were active on {active} of {days} days. That is a fact, not a judgement. The useful question is what the smallest restart looks like.", activity)
+        : t("Nothing was verified this month, and you were active on {active} of {days} days. That is a fact, not a judgement. The useful question is what the smallest restart looks like.", activity);
 
   const patterns: string[] = [];
   const untouched = PILLARS.filter((p) => stats.pillar_gains[p] === 0 && !s.active.some((c) => c.pillars.includes(p)));
@@ -376,7 +376,7 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
   const failedPillars = new Set(stats.failed.flatMap((f) => f.pillars));
   if (failedPillars.size) patterns.push(t("Missed challenges were in {pillars}. Consider a smaller version there.", { pillars: [...failedPillars].map(label).join(", ") }));
   if (stats.completed.length && stats.completed.every((c) => c.level === "self")) patterns.push(t("Everything verified was self-verified, which earns half XP. A challenge with proof or peer verification is worth more."));
-  if (stats.active_days >= Math.ceil(stats.days * 0.7)) patterns.push(t("You showed up on {active} of {days} days — consistency is your strength right now.", activity));
+  if (stats.active_days >= Math.ceil(stats.days * 0.7)) patterns.push(t("You showed up on {active} of {days} days. Consistency is your strength right now.", activity));
   if (stats.streak_weeks >= 2) patterns.push(t("Your streak stands at {weeks} weeks, adding {pct}% XP to each verified challenge.", { weeks: stats.streak_weeks, pct: Math.min(50, stats.streak_weeks * 10) }));
 
   const next = priorities(stats, s, t);
@@ -401,8 +401,8 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
                 list: money.dreams
                   .map((d) =>
                     d.cost
-                      ? t("{title} — {saved} of {cost} {currency}", { title: d.title, saved: t.num(d.saved), cost: t.num(d.cost), currency: d.currency })
-                      : t("{title} — {saved} {currency}", { title: d.title, saved: t.num(d.saved), currency: d.currency }),
+                      ? t("{title}: {saved} of {cost} {currency}", { title: d.title, saved: t.num(d.saved), cost: t.num(d.cost), currency: d.currency })
+                      : t("{title}: {saved} {currency}", { title: d.title, saved: t.num(d.saved), currency: d.currency }),
                   )
                   .join("; "),
               })

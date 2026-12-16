@@ -118,7 +118,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               label={t("Spiritual path")}
               htmlFor="spiritual_path"
               error={fe.spiritual_path}
-              hint={t("Optional. Your faith or philosophy, in your own words — ASCEND AI follows it and never imposes one.")}
+              hint={t("Optional. Your faith or philosophy, in your own words. ASCEND AI follows it and never imposes one.")}
             >
               <Input id="spiritual_path" name="spiritual_path" maxLength={80} defaultValue={v("spiritual_path")} placeholder={t("e.g. Christian, Muslim, Stoic, secular")} />
             </Field>
@@ -134,16 +134,16 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Money amounts")} htmlFor="money_visibility" hint={t("Private by default. Leaderboards never rank by money.")}>
             <Select id="money_visibility" name="money_visibility" defaultValue={v("money_visibility")}>
-              <option value="private">{t("Private — only me")}</option>
+              <option value="private">{t("Private: only me")}</option>
               <option value="squad">{t("My squad")}</option>
               <option value="public">{t("Public")}</option>
             </Select>
           </Field>
-          <Field label={t("Profile")} htmlFor="profile_visibility" hint={t("Your squad always sees your name, photo, level and frame. Public puts you in the Community: other ASCEND members see your level, badges, pillar scores and mission statement — never money.")}>
+          <Field label={t("Profile")} htmlFor="profile_visibility" hint={t("Your squad always sees your name, photo, level and frame. Public puts you in the Community: other ASCEND members see your level, badges, pillar scores and mission statement, never money.")}>
             <Select id="profile_visibility" name="profile_visibility" defaultValue={v("profile_visibility")}>
-              <option value="private">{t("Private — only me")}</option>
+              <option value="private">{t("Private: only me")}</option>
               <option value="squad">{t("My squad")}</option>
-              <option value="public">{t("Public — every ASCEND member")}</option>
+              <option value="public">{t("Public: every ASCEND member")}</option>
             </Select>
           </Field>
         </div>

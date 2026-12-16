@@ -38,7 +38,7 @@ export function PublishControl({ id, published }: { id: string; published: { id:
       ) : (
         <>
           <p className="text-sm text-ink-muted">
-            {t("Share this challenge as a template your squad mates can start themselves. They get the title, description, target and length — never your progress, proof or notes.")}
+            {t("Share this challenge as a template your squad mates can start themselves. They get the title, description, target and length, never your progress, proof or notes.")}
           </p>
           <Button variant="secondary" size="sm" className="mt-3" disabled={pending} onClick={() => run(() => publishTemplate(id))}>
             {pending ? t("Publishing…") : t("Publish to the squad library")}

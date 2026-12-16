@@ -233,7 +233,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
     ? t("At the monthly amount you entered.")
     : monthsToTarget && monthsToTarget > 0
       ? t("Based on your target date.")
-      : t("A typical pace for a dream of this kind — adjust it once you have real numbers.");
+      : t("A typical pace for a dream of this kind. Adjust it once you have real numbers.");
   const scenarios: Roadmap["scenarios"] = [
     { key: "conservative", months: clampMonths(realistic * 1.4), summary: t("Leaves room for slow months, surprises and setbacks without giving up.") },
     { key: "realistic", months: realistic, summary: basis },
@@ -247,12 +247,12 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
   let moneySummary = t("This dream is mostly built with time and practice, not money.");
   if (moneyApplies) {
     if (remaining === null) {
-      moneySummary = t("Add your estimated cost to this dream and ASCEND will work out how much to set aside each month. The plan is always the same: save first, buy after — never borrow for it.");
+      moneySummary = t("Add your estimated cost to this dream and ASCEND will work out how much to set aside each month. The plan is always the same: save first, buy after, never borrow for it.");
     } else if (remaining === 0) {
       moneySummary = t("You have already saved the full estimated cost. Keep an extra reserve for the running costs before you commit.");
     } else if (neededPerMonth !== null && monthly && neededPerMonth > monthly * 1.05) {
       moneySummary = t(
-        "To reach your target date you would need about {needed} {currency} a month, more than the {monthly} you can set aside now. At your current pace it takes about {months} months. Move the date, raise your income, or start with a smaller version — do not borrow to close the gap.",
+        "To reach your target date you would need about {needed} {currency} a month, more than the {monthly} you can set aside now. At your current pace it takes about {months} months. Move the date, raise your income, or start with a smaller version. Do not borrow to close the gap.",
         { needed: t.num(neededPerMonth), currency: dream.currency, monthly: t.num(monthly), months: monthsBySaving ?? "" },
       );
     } else if (neededPerMonth !== null) {
@@ -278,7 +278,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
 
   const ongoing = cost !== null ? (ONGOING[dream.category] ?? []).map((o) => ({ label: t("{label} (rule of thumb)", { label: t(o.label) }), amount_per_year: Math.round(cost * o.share) })) : [];
 
-  const strengths = [t("You have written the dream down and given it a shape — most dreams never get that far.")];
+  const strengths = [t("You have written the dream down and given it a shape. Most dreams never get that far.")];
   if (dream.saved_amount > 0) strengths.push(t("You have already started saving for it."));
   if (monthly) strengths.push(t("You know how much you can set aside each month."));
   if (dream.target_date) strengths.push(t("You have a target date to plan against."));
@@ -363,7 +363,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
           },
           {
             percent: 100,
-            title: t("Paid for in full — the dream is real"),
+            title: t("Paid for in full. The dream is real"),
             description: t("The full amount is saved, a reserve for running costs is in place, and you have made it happen without debt."),
             challenges: [
               challenge({
@@ -513,7 +513,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
             },
             {
               percent: 100,
-              title: t("Done — at the level you set out to reach"),
+              title: t("Done, at the level you set out to reach"),
               description: t("You have reached the standard you defined at the start and can show it."),
               challenges: [
                 challenge({
@@ -534,7 +534,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
   return roadmapSchema.parse({
     feasibility: {
       summary:
-        `${t("Whether {name} is realistic depends on time, consistency and — where money is involved — the gap between what it costs and what you can set aside.", { name })} ` +
+        `${t("Whether {name} is realistic depends on time, consistency and, where money is involved, the gap between what it costs and what you can set aside.", { name })} ` +
         `${
           monthsBySaving !== null
             ? t.n(monthsBySaving, "On your own numbers it takes about {n} month of steady saving.", "On your own numbers it takes about {n} months of steady saving.", { n: String(monthsBySaving) })
@@ -552,7 +552,7 @@ export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date
         cost === null
           ? t("No cost has been entered yet. Research real prices and add your estimate to this dream.")
           : ongoing.length
-            ? t("The total is your own estimate. Running costs are rough rules of thumb as a share of the price — get real quotes where you live.")
+            ? t("The total is your own estimate. Running costs are rough rules of thumb as a share of the price. Get real quotes where you live.")
             : t("The total is your own estimate. List any costs that continue after you reach the dream and plan for them too."),
     },
     money_plan: {

@@ -97,7 +97,7 @@ export async function ChallengeItem({
           {t("Due {date}", { date: t.date(row.deadline) })} · {c.verification_level === "self" ? t("{xp} XP · self-verified", { xp: c.xp_reward / 2 }) : t("{xp} XP · proof required", { xp: c.xp_reward })}
         </p>
       ) : null}
-      {overdue ? <p className="mt-2 text-xs text-danger">{t("Past its deadline — complete it, extend it once, or close it.")}</p> : null}
+      {overdue ? <p className="mt-2 text-xs text-danger">{t("Past its deadline: complete it, extend it once, or close it.")}</p> : null}
     </article>
   );
 }

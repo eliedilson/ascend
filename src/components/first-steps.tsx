@@ -68,7 +68,7 @@ export function FirstSteps({ steps }: { steps: FirstStep[] }) {
                   {t("Do this next")} <ArrowRight size={12} aria-hidden />
                 </span>
               ) : null}
-              <span className="sr-only">{s.done ? t(" — done") : t(" — not done yet")}</span>
+              <span className="sr-only">{s.done ? t(", done") : t(", not done yet")}</span>
             </>
           );
           return (

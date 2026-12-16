@@ -150,7 +150,7 @@ export default async function ProfilePage() {
       <Card className="mt-4">
         <CardHeader title={t("Your answers")} />
         <p className="text-sm text-ink-muted">
-          {t("Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.")}
+          {t("Life changes. Revisit your onboarding answers any time. ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.")}
         </p>
         <Link href="/onboarding" className={buttonClass("secondary", "sm", "mt-4")}>
           {t("Revisit onboarding")}

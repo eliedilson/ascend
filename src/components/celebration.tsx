@@ -60,7 +60,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
                   {data.level.frame ? (
                     <li>
                       {t.rich(
-                        "Unlocked: the <b>{frame}</b> profile frame — <a>wear it</a>",
+                        "Unlocked: the <b>{frame}</b> profile frame. <a>Wear it</a>",
                         {
                           b: (c) => (
                             <span key="frame" className="font-medium">
@@ -79,7 +79,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
                   ) : null}
                   {data.level.mission ? (
                     <li>
-                      {t("Unlocked: a special mission —")}{" "}
+                      {t("Special mission unlocked:")}{" "}
                       <Link href="/challenges?tab=library" onClick={close} className="underline underline-offset-2">
                         {t(data.level.mission)}
                       </Link>

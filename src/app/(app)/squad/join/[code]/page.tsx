@@ -34,7 +34,7 @@ export default async function JoinSquadPage({ params }: { params: Promise<{ code
         ) : current ? (
           <>
             <p className="text-sm text-ink-muted">
-              {current.squad.invite_code === code.toLowerCase() ? t("You’re already a member of this squad.") : t("You’re already in {name}. You can be in one squad at a time — leave it first if you want to join this one.", { name: current.squad.name })}
+              {current.squad.invite_code === code.toLowerCase() ? t("You’re already a member of this squad.") : t("You’re already in {name}. You can be in one squad at a time. Leave it first if you want to join this one.", { name: current.squad.name })}
             </p>
             <Link href="/squad" className={buttonClass("secondary", "sm", "mt-4")}>
               {t("Go to my squad")}

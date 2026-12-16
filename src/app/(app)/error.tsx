@@ -17,7 +17,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">{t("This page couldn’t load.")}</h1>
       <p className="mt-2 text-sm text-ink-muted">
         {error.digest ? t("The problem has been logged. ") : ""}
-        {t("Try again — if it keeps happening, check your connection.")}
+        {t("Try again. If it keeps happening, check your connection.")}
       </p>
       <Button className="mt-6" onClick={reset}>
         {t("Try again")}

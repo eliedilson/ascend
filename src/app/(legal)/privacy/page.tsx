@@ -177,25 +177,25 @@ export default async function PrivacyPage() {
       <h2 id="processors">{t("Who else handles your data")}</h2>
       <p>{t("These companies process data on the operator’s behalf, only to provide their part of the service:")}</p>
       <ul>
-        <li>{t.rich("<b>Supabase</b> — database, sign-in and file storage.", { b })}</li>
-        <li>{t.rich("<b>Vercel</b> — hosting of the website and app.", { b })}</li>
+        <li>{t.rich("<b>Supabase</b>: database, sign-in and file storage.", { b })}</li>
+        <li>{t.rich("<b>Vercel</b>: hosting of the website and app.", { b })}</li>
         <li>
           {t.rich(
-            "<b>An AI provider (Anthropic or OpenAI)</b> — when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.",
+            "<b>An AI provider (Anthropic or OpenAI)</b>: when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.",
             { b },
           )}
         </li>
-        <li>{t.rich("<b>Resend</b> — delivery of notification emails, if emails are switched on.", { b })}</li>
+        <li>{t.rich("<b>Resend</b>: delivery of notification emails, if emails are switched on.", { b })}</li>
         <li>
-          {t.rich("<b>Your browser’s push service</b> (run by Apple, Google or Mozilla) — delivery of push notifications you turned on.", { b })}
+          {t.rich("<b>Your browser’s push service</b> (run by Apple, Google or Mozilla): delivery of push notifications you turned on.", { b })}
         </li>
         <li>
           {t.rich(
-            "<b>Strava, Fitbit (Google) and Open Library (Internet Archive)</b> — only if you connect them; requests are made to fetch your data from them. Book searches are sent to Open Library.",
+            "<b>Strava, Fitbit (Google) and Open Library (Internet Archive)</b>: only if you connect them; requests are made to fetch your data from them. Book searches are sent to Open Library.",
             { b },
           )}
         </li>
-        <li>{t.rich("<b>GitHub</b> — stores encrypted database backups.", { b })}</li>
+        <li>{t.rich("<b>GitHub</b>: stores encrypted database backups.", { b })}</li>
       </ul>
       <p>
         {t(

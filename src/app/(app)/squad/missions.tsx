@@ -34,7 +34,7 @@ export function Missions({ missions, profiles, me, isAdmin, today }: Props) {
       {active.length ? (
         active.map((m) => <MissionCard key={m.id} mission={m} profiles={profiles} me={me} isAdmin={isAdmin} />)
       ) : creating ? null : (
-        <EmptyState title={t("No active missions")} body={t("A squad mission is a goal you reach together — “Squad reads 30 books this quarter”. Everyone adds what they did.")} />
+        <EmptyState title={t("No active missions")} body={t("A squad mission is a goal you reach together, such as “Squad reads 30 books this quarter”. Everyone adds what they did.")} />
       )}
 
       {done.length ? (
@@ -101,7 +101,7 @@ function MissionForm({ today, onDone }: { today: string; onDone: () => void }) {
             <Input id="mission-deadline" type="date" min={today} value={v.deadline} onChange={(e) => set({ deadline: e.target.value })} />
           </Field>
         </div>
-        <p className="text-sm text-ink-faint">{t("Everything added to a squad mission is visible to the whole squad — keep that in mind for money goals.")}</p>
+        <p className="text-sm text-ink-faint">{t("Everything added to a squad mission is visible to the whole squad. Keep that in mind for money goals.")}</p>
         {error ? <Notice>{error}</Notice> : null}
         <div className="flex gap-3">
           <Button type="submit" disabled={pending}>

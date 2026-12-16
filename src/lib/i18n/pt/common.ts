@@ -4,7 +4,7 @@ import type { Messages } from "../translate";
 const common: Messages = {
   English: "English",
   Language: "Idioma",
-  "ASCEND — The Human Potential Platform": "ASCEND — A Plataforma do Potencial Humano",
+  "ASCEND · The Human Potential Platform": "ASCEND · A Plataforma do Potencial Humano",
   "Become everything you are capable of becoming.": "Torna-te tudo aquilo que és capaz de ser.",
   "Become everything you are capable of becoming. Turn your dreams into challenges, prove them, and level up with your friends.":
     "Torna-te tudo aquilo que és capaz de ser. Transforma os teus sonhos em desafios, comprova-os e sobe de nível com os teus amigos.",

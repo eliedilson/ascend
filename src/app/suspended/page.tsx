@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("Account suspended — ASCEND") };
+  return { title: t("Account suspended · ASCEND") };
 }
 
 export default async function SuspendedPage() {

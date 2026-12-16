@@ -86,7 +86,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
           <Notice key={a.pillar} tone="info">
             {a.mode === "easier"
               ? t("Your last two {pillar} challenges didn’t finish, so this suggestion is deliberately smaller.", { pillar: t(PILLAR_META[a.pillar as keyof typeof PILLAR_META].label) })
-              : t("Three {pillar} challenges in a row — you’re ready for a step up.", { pillar: t(PILLAR_META[a.pillar as keyof typeof PILLAR_META].label) })}
+              : t("Three {pillar} challenges in a row. You’re ready for a step up.", { pillar: t(PILLAR_META[a.pillar as keyof typeof PILLAR_META].label) })}
           </Notice>
         ))}
         {chained ? <p className="text-sm text-ink-muted">{t("These are chained: each step unlocks when the one before it is verified.")}</p> : null}

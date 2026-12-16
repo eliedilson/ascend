@@ -107,7 +107,7 @@ function PostCard({ post }: { post: CommunityPost }) {
         {post.kind === "update" ? <p className="whitespace-pre-wrap break-words leading-relaxed text-ink">{post.body}</p> : null}
         {post.kind === "challenge_completed" ? (
           <Line icon={<Trophy size={16} className="text-ink-muted" aria-hidden />}>
-            {t.rich(post.meta.level === "peer" ? "Completed <title></title> — verified by their squad <xp></xp>" : "Completed <title></title> <xp></xp>", {
+            {t.rich(post.meta.level === "peer" ? "Completed <title></title>, verified by their squad <xp></xp>" : "Completed <title></title> <xp></xp>", {
               title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span>,
               xp: () => <span key="xp" className="font-mono text-ink">+{post.meta.xp} XP</span>,
             })}

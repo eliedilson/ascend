@@ -68,7 +68,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               } catch {
-                setError(t("Copying isn’t available here — select the link and copy it."));
+                setError(t("Copying isn’t available here. Select the link and copy it."));
               }
             }}
           >

@@ -89,7 +89,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
               </Button>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-ink-faint">{t("Invite someone to your squad first — partners are chosen from your squad.")}</p>
+            <p className="mt-4 text-sm text-ink-faint">{t("Invite someone to your squad first. Partners are chosen from your squad.")}</p>
           )}
           {error ? (
             <div className="mt-3">
@@ -160,7 +160,7 @@ export function Partner({ me, today, pair, partner, candidates, mine, theirs, de
 
         <ul className="mt-4 space-y-2 text-sm">
           <Status ok={partnerToday}>{partnerToday ? t("Checked in today") : t("Hasn’t checked in yet today")}</Status>
-          {missedYesterday ? <Status ok={false}>{t("Missed yesterday’s check-in — a message might help")}</Status> : null}
+          {missedYesterday ? <Status ok={false}>{t("Missed yesterday’s check-in. A message might help")}</Status> : null}
           <Status ok={deadlines.overdue === 0}>
             {deadlines.overdue === 0
               ? `${t("No missed deadlines")} · ${t.n(deadlines.active, "{n} active challenge", "{n} active challenges")}`

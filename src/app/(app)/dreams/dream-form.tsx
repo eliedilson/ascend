@@ -133,7 +133,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
         <CardHeader title={t("Who can see this dream")} />
         <Field label={t("Visibility")} htmlFor="visibility" hint={t("Squad mates see the title and progress only. Costs, savings and the roadmap stay private.")}>
           <Select id="visibility" value={v.visibility} onChange={(e) => set("visibility", e.target.value as DreamFormValues["visibility"])}>
-            <option value="private">{t("Private — only me")}</option>
+            <option value="private">{t("Private: only me")}</option>
             <option value="squad">{t("My squad")}</option>
             <option value="public">{t("Public")}</option>
           </Select>

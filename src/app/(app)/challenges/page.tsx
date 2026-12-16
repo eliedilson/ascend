@@ -129,7 +129,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
             ))}
           </div>
         ) : (
-          <EmptyState title={t("No drafts")} body={t("Drafts are challenges you’ve saved but not started — including AI suggestions you accepted.")} />
+          <EmptyState title={t("No drafts")} body={t("Drafts are challenges you’ve saved but not started, including AI suggestions you accepted.")} />
         )
       ) : null}
 

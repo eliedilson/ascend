@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    title: { default: t("ASCEND — The Human Potential Platform"), template: "%s · ASCEND" },
+    title: { default: t("ASCEND · The Human Potential Platform"), template: "%s · ASCEND" },
     description: t("Become everything you are capable of becoming. Turn your dreams into challenges, prove them, and level up with your friends."),
     applicationName: "ASCEND",
     appleWebApp: { capable: true, title: "ASCEND", statusBarStyle: "black-translucent" },

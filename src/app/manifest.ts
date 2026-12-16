@@ -5,7 +5,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getT();
   return {
     id: "/",
-    name: t("ASCEND — The Human Potential Platform"),
+    name: t("ASCEND · The Human Potential Platform"),
     short_name: "ASCEND",
     description: t("Turn your dreams into challenges, prove them, and level up with your friends."),
     start_url: "/dashboard",

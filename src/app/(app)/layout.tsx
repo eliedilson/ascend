@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </a>
 
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-bg px-4 py-6 lg:flex">
-        <Link href="/dashboard" className="px-2" aria-label={t("ASCEND — Mission Control")}>
+        <Link href="/dashboard" className="px-2" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
         <div className="mt-8 flex-1">
@@ -59,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
-        <Link href="/dashboard" aria-label={t("ASCEND — Mission Control")}>
+        <Link href="/dashboard" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
         <div className="flex items-center gap-2">

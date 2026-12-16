@@ -41,7 +41,7 @@ export default async function DreamsPage() {
       ) : (
         <EmptyState
           title={t("No dreams yet")}
-          body={t("A car, a home, a company, a language, a trip, financial independence — start with the one you think about most.")}
+          body={t("A car, a home, a company, a language, a trip, financial independence. Start with the one you think about most.")}
           action={
             <Link href="/dreams/new" className={buttonClass("primary", "sm")}>
               {t("Add your first dream")}

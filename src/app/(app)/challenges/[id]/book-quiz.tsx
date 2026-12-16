@@ -96,7 +96,7 @@ export function BookQuiz({ id }: { id: string }) {
           <form onSubmit={submitRecall} noValidate className="space-y-4">
             <Notice tone="info">
               {t(
-                "ASCEND AI can’t write a quiz on “{book}” right now, so here is the built-in recall quiz: five questions answered from memory. ASCEND checks that you answered each one, not whether you’re right — your proof says so.",
+                "ASCEND AI can’t write a quiz on “{book}” right now, so here is the built-in recall quiz: five questions answered from memory. ASCEND checks that you answered each one, not whether you’re right, and your proof says so.",
                 { book: book.trim() },
               )}
             </Notice>
@@ -188,7 +188,7 @@ export function BookQuiz({ id }: { id: string }) {
               <Notice tone={graded.passed ? "success" : "info"}>
                 {graded.passed
                   ? t("{score} of 5 correct. Your quiz has been added as proof.", { score: graded.score })
-                  : t("{score} of 5 correct — four are needed. Go back to the book, then try a new quiz, or submit a book summary instead.", { score: graded.score })}
+                  : t("{score} of 5 correct. Four are needed. Go back to the book, then try a new quiz, or submit a book summary instead.", { score: graded.score })}
               </Notice>
               {!graded.passed ? (
                 <Button

@@ -249,7 +249,7 @@ export function ChallengeForm({
           </Field>
           <Field label={t("Who can see it")} htmlFor="visibility" hint={t("Anything but private is posted to your squad’s feed when you complete it.")}>
             <Select id="visibility" value={v.visibility} onChange={(e) => set("visibility", e.target.value as ChallengeFormValues["visibility"])}>
-              <option value="private">{t("Private — only me")}</option>
+              <option value="private">{t("Private: only me")}</option>
               <option value="squad">{t("My squad")}</option>
               <option value="public">{t("Public")}</option>
             </Select>

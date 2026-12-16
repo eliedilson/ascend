@@ -44,8 +44,8 @@ const social: Messages = {
 
   // System lines in the feeds (the author's name is shown above them)
   "Completed <title></title> <xp></xp>": "Concluiu <title></title> <xp></xp>",
-  "Completed <title></title> — verified by the squad <xp></xp>": "Concluiu <title></title> — verificado pela equipa <xp></xp>",
-  "Completed <title></title> — verified by their squad <xp></xp>": "Concluiu <title></title> — verificado pela sua equipa <xp></xp>",
+  "Completed <title></title>, verified by the squad <xp></xp>": "Concluiu <title></title>, verificado pela equipa <xp></xp>",
+  "Completed <title></title>, verified by their squad <xp></xp>": "Concluiu <title></title>, verificado pela sua equipa <xp></xp>",
   "Reached <level></level>": "Atingiu <level></level>",
   "Earned the badge <name></name>": "Ganhou o emblema <name></name>",
   "Won the duel <title></title> against <name></name>": "Venceu o duelo <title></title> contra <name></name>",
@@ -87,8 +87,8 @@ const social: Messages = {
     "A ligação pode ter sido substituída pelo administrador da equipa. Pede uma nova ao teu amigo.",
   "Go to Squad": "Ir para Equipa",
   "You’re already a member of this squad.": "Já és membro desta equipa.",
-  "You’re already in {name}. You can be in one squad at a time — leave it first if you want to join this one.":
-    "Já estás em {name}. Só podes estar numa equipa de cada vez — sai primeiro dessa se quiseres entrar nesta.",
+  "You’re already in {name}. You can be in one squad at a time. Leave it first if you want to join this one.":
+    "Já estás em {name}. Só podes estar numa equipa de cada vez. Sai primeiro dessa se quiseres entrar nesta.",
   "Go to my squad": "Ir para a minha equipa",
   "{n} of 15 members": "{n} de 15 membros",
   "Members see your name, level and XP, what you post, and the challenges you choose to share. Private challenges and money amounts stay private.":
@@ -117,8 +117,8 @@ const social: Messages = {
   // ── Squad: missions and achievements ──
   "New squad mission": "Nova missão de equipa",
   "No active missions": "Sem missões ativas",
-  "A squad mission is a goal you reach together — “Squad reads 30 books this quarter”. Everyone adds what they did.":
-    "Uma missão de equipa é um objetivo que alcançam juntos — “A equipa lê 30 livros neste trimestre”. Cada um acrescenta o que fez.",
+  "A squad mission is a goal you reach together, such as “Squad reads 30 books this quarter”. Everyone adds what they did.":
+    "Uma missão de equipa é um objetivo que alcançam juntos, como “A equipa lê 30 livros neste trimestre”. Cada um acrescenta o que fez.",
   Completed: "Concluídas",
   "Completed {date}": "Concluída a {date}",
   Mission: "Missão",
@@ -129,8 +129,8 @@ const social: Messages = {
   books: "livros",
   Pillar: "Pilar",
   Deadline: "Prazo",
-  "Everything added to a squad mission is visible to the whole squad — keep that in mind for money goals.":
-    "Tudo o que é acrescentado a uma missão de equipa fica visível para toda a equipa — tem isso em conta nos objetivos de dinheiro.",
+  "Everything added to a squad mission is visible to the whole squad. Keep that in mind for money goals.":
+    "Tudo o que é acrescentado a uma missão de equipa fica visível para toda a equipa. Tem isso em conta nos objetivos de dinheiro.",
   "Start mission": "Iniciar missão",
   "Progress on {title}": "Progresso em {title}",
   "Contributions by member": "Contributos por membro",
@@ -180,7 +180,7 @@ const social: Messages = {
   "{name} won when the other side stepped out": "{name} ganhou porque o outro lado desistiu",
   "{name} draw": "{name}: empate",
   "{name} won": "{name} ganhou",
-  "A draw — level at the deadline": "Empate — iguais no prazo",
+  "A draw: level at the deadline": "Empate: iguais no prazo",
   "No duels yet": "Ainda não há duelos",
   "A duel is a friendly 1v1: the same challenge for both of you, and the first to complete it with proof wins.":
     "Um duelo é um 1 contra 1 amigável: o mesmo desafio para os dois, e ganha quem o concluir primeiro com prova.",
@@ -188,9 +188,9 @@ const social: Messages = {
   "{n} XP each when verified": "{n} XP para cada um quando verificado",
   "{name}’s progress": "Progresso de {name}",
   "Challenge a squad mate": "Desafia um colega de equipa",
-  "Invite someone to your squad first — a duel needs two people.": "Convida primeiro alguém para a tua equipa — um duelo precisa de duas pessoas.",
-  "The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage — never the amounts.":
-    "O mesmo desafio para os dois. Ganha quem o concluir primeiro com prova; se ninguém terminar, ganha quem estiver mais avançado no prazo. A tua equipa vê o título e a percentagem de cada lado — nunca os valores.",
+  "Invite someone to your squad first. A duel needs two people.": "Convida primeiro alguém para a tua equipa. Um duelo precisa de duas pessoas.",
+  "The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage, never the amounts.":
+    "O mesmo desafio para os dois. Ganha quem o concluir primeiro com prova; se ninguém terminar, ganha quem estiver mais avançado no prazo. A tua equipa vê o título e a percentagem de cada lado, nunca os valores.",
   "Sent. The duel starts when they accept.": "Enviado. O duelo começa quando for aceite.",
   "Squad mate": "Colega de equipa",
   Title: "Título",
@@ -216,7 +216,7 @@ const social: Messages = {
   "You each see the other’s daily check-ins, and whether a deadline has slipped. Nothing private is shared.":
     "Cada um vê os check-ins diários do outro e se algum prazo ficou para trás. Nada de privado é partilhado.",
   "Ask to partner": "Pedir para ser parceiro",
-  "Invite someone to your squad first — partners are chosen from your squad.": "Convida primeiro alguém para a tua equipa — os parceiros são escolhidos na tua equipa.",
+  "Invite someone to your squad first. Partners are chosen from your squad.": "Convida primeiro alguém para a tua equipa. Os parceiros são escolhidos na tua equipa.",
   "{name} asked to be your partner": "{name} pediu para ser teu parceiro",
   "Waiting for {name}": "À espera de {name}",
   "If you accept, you’ll each see the other’s daily check-ins and whether a deadline has slipped.":
@@ -229,7 +229,7 @@ const social: Messages = {
   "End partnership": "Terminar parceria",
   "Checked in today": "Fez check-in hoje",
   "Hasn’t checked in yet today": "Ainda não fez check-in hoje",
-  "Missed yesterday’s check-in — a message might help": "Faltou ao check-in de ontem — uma mensagem pode ajudar",
+  "Missed yesterday’s check-in. A message might help": "Faltou ao check-in de ontem. Uma mensagem pode ajudar",
   "No missed deadlines": "Sem prazos falhados",
   "{n} active challenge": "{n} desafio ativo",
   "{n} active challenges": "{n} desafios ativos",
@@ -247,7 +247,7 @@ const social: Messages = {
   "Anyone with this link can join until the squad is full ({n}/15). Share it only with people you trust.":
     "Qualquer pessoa com esta ligação pode entrar até a equipa estar cheia ({n}/15). Partilha-a só com pessoas em quem confias.",
   "Invite link": "Ligação de convite",
-  "Copying isn’t available here — select the link and copy it.": "Não é possível copiar aqui — seleciona a ligação e copia-a.",
+  "Copying isn’t available here. Select the link and copy it.": "Não é possível copiar aqui. Seleciona a ligação e copia-a.",
   Copied: "Copiado",
   Copy: "Copiar",
   "Replace link (the old one stops working)": "Substituir ligação (a antiga deixa de funcionar)",
@@ -311,12 +311,12 @@ const social: Messages = {
   "You approved this request. It needs two squad mates in total.": "Aprovaste este pedido. São precisos dois colegas de equipa no total.",
   "You sent back this request. It needs two squad mates in total.": "Devolveste este pedido. São precisos dois colegas de equipa no total.",
   "Say what’s missing so they can fix it (at least 10 characters).": "Diz o que falta para que possa ser corrigido (pelo menos 10 caracteres).",
-  "That was the second approval — {owner}’s challenge is verified.": "Foi a segunda aprovação — o desafio de {owner} está verificado.",
+  "That was the second approval. {owner}’s challenge is verified.": "Foi a segunda aprovação. O desafio de {owner} está verificado.",
   "Sent back to {owner} with the feedback.": "Devolvido a {owner} com o feedback.",
   "Approved. One more squad mate is needed.": "Aprovado. Falta mais um colega de equipa.",
   "Your feedback was recorded for {owner}.": "O teu feedback ficou registado para {owner}.",
-  "Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment — it tells them what’s missing.":
-    "Aprova só se as evidências mostrarem honestamente que a meta foi atingida. Devolver não é um castigo — mostra o que falta.",
+  "Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment. It tells them what’s missing.":
+    "Aprova só se as evidências mostrarem honestamente que a meta foi atingida. Devolver não é um castigo. Mostra o que falta.",
   "Note (required to send back)": "Nota (obrigatória para devolver)",
   Approve: "Aprovar",
   "Send back": "Devolver",

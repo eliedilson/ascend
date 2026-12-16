@@ -5,14 +5,14 @@ const home: Messages = {
   // ───────────── App shell
   Main: "Principal",
   "Skip to content": "Saltar para o conteúdo",
-  "ASCEND — Mission Control": "ASCEND — Centro de Missão",
+  "ASCEND · Mission Control": "ASCEND · Centro de Missão",
   "Profile and settings": "Perfil e definições",
   "Notifications, {n} unread": "Notificações, {n} por ler",
   Loading: "A carregar",
   "Something went wrong": "Algo correu mal",
   "This page couldn’t load.": "Não foi possível carregar esta página.",
   "The problem has been logged. ": "O problema ficou registado. ",
-  "Try again — if it keeps happening, check your connection.": "Tenta novamente — se continuar a acontecer, verifica a tua ligação.",
+  "Try again. If it keeps happening, check your connection.": "Tenta novamente. Se continuar a acontecer, verifica a tua ligação.",
 
   // ───────────── Relative time
   "just now": "agora mesmo",
@@ -115,8 +115,8 @@ const home: Messages = {
   "Hide this list": "Ocultar esta lista",
   "First steps done": "Primeiros passos concluídos",
   "Do this next": "Faz isto a seguir",
-  " — done": " — feito",
-  " — not done yet": " — ainda por fazer",
+  ", done": ", feito",
+  ", not done yet": ", ainda por fazer",
   "Write your mission": "Escrever a tua missão",
   "The sentence everything else points back to.": "A frase para a qual tudo o resto aponta.",
   "Start a challenge": "Começar um desafio",
@@ -496,8 +496,8 @@ const home: Messages = {
   "Level up": "Subida de nível",
   "Badge earned": "Emblema conquistado",
   "Earned through verified work across every pillar. A new title is yours.": "Conquistado com trabalho verificado em todos os pilares. Tens um novo título.",
-  "Unlocked: the <b>{frame}</b> profile frame — <a>wear it</a>": "Desbloqueado: a moldura de perfil <b>{frame}</b> — <a>usa-a</a>",
-  "Unlocked: a special mission —": "Desbloqueado: uma missão especial —",
+  "Unlocked: the <b>{frame}</b> profile frame. <a>Wear it</a>": "Desbloqueado: a moldura de perfil <b>{frame}</b>. <a>Usa-a</a>",
+  "Special mission unlocked:": "Missão especial desbloqueada:",
   "Shared with your squad.": "Partilhado com a tua equipa.",
   "Share with my squad": "Partilhar com a minha equipa",
   "Keep climbing": "Continuar a subir",
@@ -566,8 +566,8 @@ const home: Messages = {
     "Sem notificações push nem emails durante estas horas. O que seria enviado fica à espera e segue no envio seguinte.",
   Onboarding: "Configuração inicial",
   "Your answers": "As tuas respostas",
-  "Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.":
-    "A vida muda. Revê as respostas da tua configuração inicial quando quiseres — a ASCEND AI prepara uma missão atualizada e um novo conjunto de desafios para reveres. As pontuações e o XP que conquistaste nunca são repostos a zero.",
+  "Life changes. Revisit your onboarding answers any time. ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.":
+    "A vida muda. Revê as respostas da tua configuração inicial quando quiseres. A ASCEND AI prepara uma missão atualizada e um novo conjunto de desafios para reveres. As pontuações e o XP que conquistaste nunca são repostos a zero.",
   "Revisit onboarding": "Rever a configuração inicial",
   Account: "Conta",
   Session: "Sessão",
@@ -601,8 +601,8 @@ const home: Messages = {
   "Long-term goals": "Objetivos de longo prazo",
   "The next 3–10 years.": "Os próximos 3–10 anos.",
   "Spiritual path": "Caminho espiritual",
-  "Optional. Your faith or philosophy, in your own words — ASCEND AI follows it and never imposes one.":
-    "Opcional. A tua fé ou filosofia, pelas tuas palavras — a ASCEND AI segue-a e nunca impõe nenhuma.",
+  "Optional. Your faith or philosophy, in your own words. ASCEND AI follows it and never imposes one.":
+    "Opcional. A tua fé ou filosofia, pelas tuas palavras. A ASCEND AI segue-a e nunca impõe nenhuma.",
   "e.g. Christian, Muslim, Stoic, secular": "p. ex.: cristão, muçulmano, estoico, secular",
   "Hours per week": "Horas por semana",
   "What you can realistically commit.": "Aquilo com que te podes comprometer de forma realista.",
@@ -610,12 +610,12 @@ const home: Messages = {
   "Who sees what": "Quem vê o quê",
   "Money amounts": "Valores em dinheiro",
   "Private by default. Leaderboards never rank by money.": "Privado por predefinição. As classificações nunca ordenam por dinheiro.",
-  "Private — only me": "Privado — só eu",
+  "Private: only me": "Privado: só eu",
   "My squad": "A minha equipa",
   Public: "Público",
-  "Your squad always sees your name, photo, level and frame. Public puts you in the Community: other ASCEND members see your level, badges, pillar scores and mission statement — never money.":
-    "A tua equipa vê sempre o teu nome, foto, nível e moldura. Público coloca-te na Comunidade: os outros membros da ASCEND veem o teu nível, emblemas, pontuações dos pilares e declaração de missão — nunca dinheiro.",
-  "Public — every ASCEND member": "Público — todos os membros da ASCEND",
+  "Your squad always sees your name, photo, level and frame. Public puts you in the Community: other ASCEND members see your level, badges, pillar scores and mission statement, never money.":
+    "A tua equipa vê sempre o teu nome, foto, nível e moldura. Público coloca-te na Comunidade: os outros membros da ASCEND veem o teu nível, emblemas, pontuações dos pilares e declaração de missão, nunca dinheiro.",
+  "Public: every ASCEND member": "Público: todos os membros da ASCEND",
   "Your profile is saved.": "O teu perfil foi guardado.",
   "Save changes": "Guardar alterações",
   "Check the highlighted fields.": "Verifica os campos assinalados.",

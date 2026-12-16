@@ -25,7 +25,7 @@ export function ReviewForm({ userChallengeId, owner }: { userChallengeId: string
       const status = (result.data as { status?: string } | null)?.status;
       setDone(
         status === "verified"
-          ? t("That was the second approval — {owner}’s challenge is verified.", { owner })
+          ? t("That was the second approval. {owner}’s challenge is verified.", { owner })
           : status === "returned"
             ? t("Sent back to {owner} with the feedback.", { owner })
             : approve
@@ -40,7 +40,7 @@ export function ReviewForm({ userChallengeId, owner }: { userChallengeId: string
 
   return (
     <div className="-mt-2 space-y-4">
-      <p className="text-sm text-ink-muted">{t("Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment — it tells them what’s missing.")}</p>
+      <p className="text-sm text-ink-muted">{t("Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment. It tells them what’s missing.")}</p>
       <Field label={t("Note (required to send back)")} htmlFor="review-note">
         <Textarea id="review-note" rows={2} maxLength={500} className="min-h-16!" value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>

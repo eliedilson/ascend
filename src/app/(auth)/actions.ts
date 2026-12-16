@@ -28,7 +28,7 @@ async function siteOrigin(): Promise<string> {
 function friendly(message: string): string {
   if (/invalid login credentials/i.test(message)) return "That email and password don’t match an account.";
   if (/already registered|already been registered/i.test(message)) return "An account with this email already exists. Sign in instead.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first — check your inbox for the link.";
+  if (/email not confirmed/i.test(message)) return "Confirm your email first. Check your inbox for the link.";
   if (/rate limit|too many/i.test(message)) return "Too many attempts. Wait a minute and try again.";
   return "We couldn’t complete that. Check your details and try again.";
 }
@@ -62,7 +62,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   // With email confirmation on, Supabase returns no session (and, for an address that is
   // already registered, an obfuscated user) — in both cases the next step is the inbox.
   if (!data.session) {
-    return { notice: t("Check your inbox — we sent a link to confirm your email."), email };
+    return { notice: t("Check your inbox. We sent a link to confirm your email."), email };
   }
   redirect("/onboarding");
 }

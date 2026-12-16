@@ -148,7 +148,7 @@ export function smallerVersion(
   // A target of one can't be halved, so give it more time instead.
   const days = failed.target_value > 1 ? Math.max(3, Math.ceil((failed.duration_days * 2) / 3)) : Math.min(3650, Math.ceil(failed.duration_days * 1.5));
   const parsed = planChallengeSchema.safeParse({
-    title: t("{title} — smaller step", { title: failed.title.slice(0, 100) }),
+    title: t("{title}: smaller step", { title: failed.title.slice(0, 100) }),
     description: failed.description,
     pillars: failed.pillars,
     difficulty: Math.max(1, failed.difficulty - 1),
@@ -213,10 +213,10 @@ const PATHS: Path[] = [
     summary: "This is the standard path for a physical goal: start from where you are, build the routine gradually, then test yourself. Rest when you need to, and check with a doctor before a big change.",
     steps: [
       { title: "Record your starting point", description: "Do one easy session and write down honestly where you are today: what you managed and how it felt.", target_value: 1, unit: "baseline session", duration_days: 7, proof_type: "reflection", difficulty: 1 },
-      { title: "Move three times a week for two weeks", description: "Six sessions in fourteen days. Short and easy counts — the goal is showing up.", target_value: 6, unit: "sessions", duration_days: 14, proof_type: "reflection", difficulty: 2 },
+      { title: "Move three times a week for two weeks", description: "Six sessions in fourteen days. Short and easy counts. The goal is showing up.", target_value: 6, unit: "sessions", duration_days: 14, proof_type: "reflection", difficulty: 2 },
       { title: "Build the routine: 12 sessions in four weeks", description: "Three a week for a month, a little longer or harder than before. Keep one full rest day between hard sessions.", target_value: 12, unit: "sessions", duration_days: 28, proof_type: "photo", difficulty: 2 },
       { title: "Step it up: 16 sessions in five weeks", description: "Add a fourth session most weeks, or lengthen the ones you do. Back off if anything hurts.", target_value: 16, unit: "sessions", duration_days: 35, proof_type: "photo", difficulty: 3 },
-      { title: "Test yourself", description: "Pick one checkable test of your goal — a distance, a time, a lift, an event — and do it. Record the result.", target_value: 1, unit: "test completed", duration_days: 21, proof_type: "screenshot", difficulty: 3 },
+      { title: "Test yourself", description: "Pick one checkable test of your goal (a distance, a time, a lift, an event) and do it. Record the result.", target_value: 1, unit: "test completed", duration_days: 21, proof_type: "screenshot", difficulty: 3 },
     ],
   },
   {
@@ -240,7 +240,7 @@ const PATHS: Path[] = [
     steps: [
       { title: "Ten quiet minutes a day for a week", description: "Each day, spend ten minutes in the practice that fits your path. Note the days you kept it.", target_value: 7, unit: "days", duration_days: 7, proof_type: "reflection", difficulty: 1 },
       { title: "Write down what matters most to you", description: "One page on the values you want to live by and where your life already matches them.", target_value: 1, unit: "page", duration_days: 10, proof_type: "document", difficulty: 1 },
-      { title: "Keep your practice for 21 days", description: "Twenty-one days of your daily practice. Missing a day is not failing — pick it up the next day.", target_value: 21, unit: "days", duration_days: 24, proof_type: "reflection", difficulty: 2 },
+      { title: "Keep your practice for 21 days", description: "Twenty-one days of your daily practice. Missing a day is not failing. Pick it up the next day.", target_value: 21, unit: "days", duration_days: 24, proof_type: "reflection", difficulty: 2 },
       { title: "Serve someone else four times", description: "Volunteer, help a neighbour or support someone who needs it, four times. Reflect briefly on each.", target_value: 4, unit: "acts of service", duration_days: 30, proof_type: "reflection", difficulty: 2, pillars: ["spirit", "heart"] },
     ],
   },
@@ -280,7 +280,7 @@ export function libraryMission(ctx: CoachContext, goal: string, t: T): { summary
   const pt = t.locale === "pt";
   if (UNSAFE_GOAL.test(goal) || (pt && UNSAFE_GOAL_PT.test(goal))) {
     throw new PlanGenerationError(
-      "ASCEND doesn’t build missions around gambling, leveraged or speculative trading, get-rich-quick schemes or extreme diets. Describe what you want underneath it — financial security, a skill, better health — and try again.",
+      "ASCEND doesn’t build missions around gambling, leveraged or speculative trading, get-rich-quick schemes or extreme diets. Describe what you want underneath it (financial security, a skill, better health) and try again.",
     );
   }
   const rules = pillarRules(ctx.finished);

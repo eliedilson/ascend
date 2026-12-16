@@ -142,7 +142,7 @@ export function Duels({ duels, profiles, candidates, me }: Props) {
                         ? d.winner_id === me
                           ? t(d.outcome ? OUTCOME_YOU[d.outcome] : "You won")
                           : t(d.outcome ? OUTCOME_OTHER[d.outcome] : "{name} won", { name: label(winner, t) })
-                        : t("A draw — level at the deadline")}{" "}
+                        : t("A draw: level at the deadline")}{" "}
                       · {label(profiles[d.challenger_id], t)} {d.challenger_pct}% · {label(profiles[d.opponent_id], t)} {d.opponent_pct}%
                       {d.finished_at ? ` · ${t.date(d.finished_at.slice(0, 10))}` : ""}
                     </p>
@@ -209,7 +209,7 @@ function NewDuel({ candidates, pending, run }: { candidates: MemberProfile[]; pe
     return (
       <Card>
         <CardHeader title={t("Challenge a squad mate")} />
-        <p className="-mt-2 text-sm text-ink-muted">{t("Invite someone to your squad first — a duel needs two people.")}</p>
+        <p className="-mt-2 text-sm text-ink-muted">{t("Invite someone to your squad first. A duel needs two people.")}</p>
       </Card>
     );
   }
@@ -218,7 +218,7 @@ function NewDuel({ candidates, pending, run }: { candidates: MemberProfile[]; pe
     <Card>
       <CardHeader title={t("Challenge a squad mate")} />
       <p className="-mt-2 text-sm text-ink-muted">
-        {t("The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage — never the amounts.")}
+        {t("The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage, never the amounts.")}
       </p>
       {sent ? (
         <div className="mt-4">
