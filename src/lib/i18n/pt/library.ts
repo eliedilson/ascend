@@ -40,6 +40,7 @@ const library: Messages = {
   "Take {title} off your list": "Tirar {title} da tua lista",
   "Text size": "Tamanho do texto",
   "That book could not be taken off the list just now.": "Não foi possível tirar esse livro da lista neste momento.",
+  "The end of the book": "Fim do livro",
   "The library search is not answering right now. The shelves below still open.": "A pesquisa nas bibliotecas não está a responder neste momento. As estantes abaixo continuam a abrir.",
   "The library that holds it did not answer. Try again in a moment.": "A biblioteca que o guarda não respondeu. Tenta novamente daqui a pouco.",
   "The shelves are empty for now": "As estantes estão vazias por agora",
@@ -49,7 +50,6 @@ const library: Messages = {
   "This book could not be opened": "Não foi possível abrir este livro",
   "Try the title alone, or the author’s name, or look in all libraries.": "Experimenta só o título, ou o nome do autor, ou procura em todas as bibliotecas.",
   "Which library": "Qual biblioteca",
-  "You have reached the end of this book.": "Chegaste ao fim deste livro.",
   "Your place is kept on this device for now.": "Por agora, o sítio onde ficaste está guardado neste dispositivo.",
   "{names} did not answer just now. Results from the other libraries are shown.": "{names} não respondeu agora. São mostrados os resultados das outras bibliotecas.",
 };

@@ -770,6 +770,14 @@ input[type="range"]::-moz-range-thumb {
   text-indent: 0;
   font-size: 0.95em;
 }
+/*
+ * Measuring reads sizes the instant they are set. Under reduced motion every property has a
+ * (very short) transition, and a size read mid-transition is the old one: none of that here.
+ */
+.lib-measure,
+.lib-measure * {
+  transition-property: none !important;
+}
 .lib-measure {
   position: absolute;
   left: 0;

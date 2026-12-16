@@ -704,21 +704,25 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
             </div>
             <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs tabular-nums text-ink-muted">
               <span>{`${t.num(percent)}%`}</span>
-              {shown && chapterPages.length ? <span>{t("Page {x} of {y} in this chapter", { x: pageNumber, y: chapterPages.length })}</span> : null}
+              {shown && chapterPages.length ? <span data-reader-page-count="">{t("Page {x} of {y} in this chapter", { x: pageNumber, y: chapterPages.length })}</span> : null}
             </p>
           </div>
           <button type="button" className={cn(icon, "border border-line")} aria-label={t("Next page")} disabled={atEnd} onClick={() => turn(1)} data-reader-next="">
             <ChevronRight size={18} aria-hidden />
           </button>
         </div>
-        <p className="mt-1 min-h-5 text-center text-xs text-ink-faint">
-          {text && atEnd && phase === "open" ? <span>{t("You have reached the end of this book.")} </span> : null}
+        {/* One line, always: a second line here would change the height of the page above it. */}
+        <p className="mt-1 h-5 truncate text-center text-xs text-ink-faint">
+          {text && atEnd && phase === "open" ? <span data-reader-end="">{t("The end of the book")}</span> : null}
           {source && book?.sourceUrl ? (
-            <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong underline-offset-4 hover:text-ink" data-reader-source="">
-              {t("From {source}", { source: source.name })}
-            </a>
+            <span className={unsaved || (text && atEnd) ? "max-sm:hidden" : undefined}>
+              {text && atEnd && phase === "open" ? " · " : null}
+              <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong underline-offset-4 hover:text-ink" data-reader-source="">
+                {t("From {source}", { source: source.name })}
+              </a>
+            </span>
           ) : null}
-          {unsaved ? <span data-reader-unsaved=""> · {t("Your place is kept on this device for now.")}</span> : null}
+          {unsaved ? <span data-reader-unsaved=""><span className={text && atEnd ? undefined : "max-sm:hidden"}> · </span>{t("Your place is kept on this device for now.")}</span> : null}
         </p>
       </div>
 
@@ -764,6 +768,11 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
                 {t("Start a reading challenge for this book")}
               </Link>
               <p className="text-xs leading-relaxed text-ink-faint">{t("Reading here earns no XP by itself. XP comes from the proof you give in a challenge: a summary or a quiz.")}</p>
+              {source && book?.sourceUrl ? (
+                <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" className="block pt-1 text-xs text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">
+                  {t("From {source}", { source: source.name })}
+                </a>
+              ) : null}
             </div>
           </div>
         </div>
