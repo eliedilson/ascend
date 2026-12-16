@@ -19,6 +19,7 @@ import {
 } from "./coach";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "./data";
 import { daysUntil } from "./dates";
+import { getT } from "./i18n/server";
 import { emptyScores, levelState, weakestPillar, type PillarScores } from "./levels";
 import { isPillar, type Pillar } from "./pillars";
 import { weeklyStreak } from "./streak";
@@ -279,7 +280,7 @@ export type JourneyAnalytics = {
 };
 
 export async function getJourneyAnalytics(): Promise<JourneyAnalytics> {
-  const { supabase, user, profile } = await getSession();
+  const [{ supabase, user, profile }, t] = await Promise.all([getSession(), getT()]);
   const today = new Date().toISOString().slice(0, 10);
   const monthAgo = shiftDays(today, -29);
   const [{ data: verifications }, { count: failed }, { data: logs }, { data: checkIns }, { data: badges }, { data: dreams }] = await Promise.all([
@@ -312,11 +313,11 @@ export async function getJourneyAnalytics(): Promise<JourneyAnalytics> {
   const activeDays = new Set([...(logs ?? []).map((l) => l.logged_on), ...(checkIns ?? []).map((c) => c.day), ...rows.filter((v) => v.verified_at.slice(0, 10) >= monthAgo).map((v) => v.verified_at.slice(0, 10))]);
 
   const timeline: JourneyAnalytics["timeline"] = [
-    ...rows.slice(0, 20).map((v) => ({ date: v.verified_at, label: `Verified “${v.uc.challenge.title}” · +${v.xp_awarded} XP`, kind: "challenge" as const })),
-    ...((badges ?? []) as unknown as { earned_at: string; badge: { name: string } }[]).map((b) => ({ date: b.earned_at, label: `Earned the badge ${b.badge.name}`, kind: "badge" as const })),
-    ...(dreams ?? []).map((d) => ({ date: d.achieved_at as string, label: `Made a dream real: ${d.title}`, kind: "dream" as const })),
-    ...(profile.onboarding_completed_at ? [{ date: profile.onboarding_completed_at, label: "Wrote your mission and started your first challenges", kind: "start" as const }] : []),
-    { date: profile.created_at, label: "Joined ASCEND", kind: "start" as const },
+    ...rows.slice(0, 20).map((v) => ({ date: v.verified_at, label: t("Verified “{title}” · +{xp} XP", { title: v.uc.challenge.title, xp: v.xp_awarded }), kind: "challenge" as const })),
+    ...((badges ?? []) as unknown as { earned_at: string; badge: { name: string } }[]).map((b) => ({ date: b.earned_at, label: t("Earned the badge {name}", { name: t(b.badge.name) }), kind: "badge" as const })),
+    ...(dreams ?? []).map((d) => ({ date: d.achieved_at as string, label: t("Made a dream real: {title}", { title: d.title }), kind: "dream" as const })),
+    ...(profile.onboarding_completed_at ? [{ date: profile.onboarding_completed_at, label: t("Wrote your mission and started your first challenges"), kind: "start" as const }] : []),
+    { date: profile.created_at, label: t("Joined ASCEND"), kind: "start" as const },
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   return {

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { MILESTONE_PERCENTS, roadmapSchema, type DreamCategory, type Roadmap } from "../dreams";
+import type { T } from "../i18n/translate";
 import { planChallengeSchema, type PlanChallenge } from "../plan";
 import type { Pillar } from "../pillars";
 import { ASCEND_GUARDRAILS } from "./client";
@@ -216,10 +217,10 @@ function monthsBetween(fromIso: string, toIso: string): number {
 
 const clampMonths = (n: number) => Math.min(600, Math.max(1, Math.round(n)));
 
-export function libraryRoadmap(dream: DreamInput, today: string = new Date().toISOString().slice(0, 10)): Roadmap {
+export function libraryRoadmap(dream: DreamInput, t: T, today: string = new Date().toISOString().slice(0, 10)): Roadmap {
   const shape = SHAPE[dream.category];
-  const name = dream.title.length > 60 ? "this dream" : `“${dream.title}”`;
-  const link = `A step toward ${name}.`;
+  const name = dream.title.length > 60 ? t("this dream") : `“${dream.title}”`;
+  const link = t("A step toward {name}.", { name });
   const cost = dream.estimated_cost && dream.estimated_cost > 0 ? dream.estimated_cost : null;
   const remaining = cost === null ? null : Math.max(0, cost - dream.saved_amount);
   const monthly = dream.monthly_saving && dream.monthly_saving > 0 ? dream.monthly_saving : null;
@@ -229,58 +230,73 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
   // Timeline: from the member's own saving rate when there is one, else their target date, else a default.
   const realistic = clampMonths(monthsBySaving ?? (monthsToTarget && monthsToTarget > 0 ? monthsToTarget : shape === "skill" ? 12 : 24));
   const basis = monthsBySaving !== null
-    ? "At the monthly amount you entered."
+    ? t("At the monthly amount you entered.")
     : monthsToTarget && monthsToTarget > 0
-      ? "Based on your target date."
-      : "A typical pace for a dream of this kind — adjust it once you have real numbers.";
+      ? t("Based on your target date.")
+      : t("A typical pace for a dream of this kind — adjust it once you have real numbers.");
   const scenarios: Roadmap["scenarios"] = [
-    { key: "conservative", months: clampMonths(realistic * 1.4), summary: "Leaves room for slow months, surprises and setbacks without giving up." },
+    { key: "conservative", months: clampMonths(realistic * 1.4), summary: t("Leaves room for slow months, surprises and setbacks without giving up.") },
     { key: "realistic", months: realistic, summary: basis },
-    { key: "ambitious", months: clampMonths(realistic * 0.75), summary: "Needs extra income or extra hours every week, sustained the whole way." },
+    { key: "ambitious", months: clampMonths(realistic * 0.75), summary: t("Needs extra income or extra hours every week, sustained the whole way.") },
   ];
 
   // Money plan.
   const neededPerMonth = remaining !== null && monthsToTarget && monthsToTarget > 0 ? Math.ceil(remaining / monthsToTarget) : null;
   const suggestion = Math.round(neededPerMonth ?? monthly ?? 0);
   const moneyApplies = shape === "money" || cost !== null;
-  let moneySummary = "This dream is mostly built with time and practice, not money.";
+  let moneySummary = t("This dream is mostly built with time and practice, not money.");
   if (moneyApplies) {
     if (remaining === null) {
-      moneySummary = "Add your estimated cost to this dream and ASCEND will work out how much to set aside each month. The plan is always the same: save first, buy after — never borrow for it.";
+      moneySummary = t("Add your estimated cost to this dream and ASCEND will work out how much to set aside each month. The plan is always the same: save first, buy after — never borrow for it.");
     } else if (remaining === 0) {
-      moneySummary = "You have already saved the full estimated cost. Keep an extra reserve for the running costs before you commit.";
+      moneySummary = t("You have already saved the full estimated cost. Keep an extra reserve for the running costs before you commit.");
     } else if (neededPerMonth !== null && monthly && neededPerMonth > monthly * 1.05) {
-      moneySummary = `To reach your target date you would need about ${neededPerMonth.toLocaleString("en")} ${dream.currency} a month, more than the ${monthly.toLocaleString("en")} you can set aside now. At your current pace it takes about ${monthsBySaving} months. Move the date, raise your income, or start with a smaller version — do not borrow to close the gap.`;
+      moneySummary = t(
+        "To reach your target date you would need about {needed} {currency} a month, more than the {monthly} you can set aside now. At your current pace it takes about {months} months. Move the date, raise your income, or start with a smaller version — do not borrow to close the gap.",
+        { needed: t.num(neededPerMonth), currency: dream.currency, monthly: t.num(monthly), months: monthsBySaving ?? "" },
+      );
     } else if (neededPerMonth !== null) {
-      moneySummary = `Setting aside about ${neededPerMonth.toLocaleString("en")} ${dream.currency} a month reaches the remaining ${remaining.toLocaleString("en")} ${dream.currency} by your target date. Save first, buy after.`;
+      moneySummary = t("Setting aside about {needed} {currency} a month reaches the remaining {remaining} {currency} by your target date. Save first, buy after.", {
+        needed: t.num(neededPerMonth),
+        currency: dream.currency,
+        remaining: t.num(remaining),
+      });
     } else if (monthly) {
-      moneySummary = `At ${monthly.toLocaleString("en")} ${dream.currency} a month, the remaining ${remaining.toLocaleString("en")} ${dream.currency} takes about ${monthsBySaving} months. Save first, buy after.`;
+      moneySummary = t("At {monthly} {currency} a month, the remaining {remaining} {currency} takes about {months} months. Save first, buy after.", {
+        monthly: t.num(monthly),
+        currency: dream.currency,
+        remaining: t.num(remaining),
+        months: monthsBySaving ?? "",
+      });
     } else {
-      moneySummary = `You still need ${remaining.toLocaleString("en")} ${dream.currency}. Enter how much you can set aside each month, or a target date, to get a monthly figure. Save first, buy after.`;
+      moneySummary = t("You still need {remaining} {currency}. Enter how much you can set aside each month, or a target date, to get a monthly figure. Save first, buy after.", {
+        remaining: t.num(remaining),
+        currency: dream.currency,
+      });
     }
   }
 
-  const ongoing = cost !== null ? (ONGOING[dream.category] ?? []).map((o) => ({ label: `${o.label} (rule of thumb)`, amount_per_year: Math.round(cost * o.share) })) : [];
+  const ongoing = cost !== null ? (ONGOING[dream.category] ?? []).map((o) => ({ label: t("{label} (rule of thumb)", { label: t(o.label) }), amount_per_year: Math.round(cost * o.share) })) : [];
 
-  const strengths = ["You have written the dream down and given it a shape — most dreams never get that far."];
-  if (dream.saved_amount > 0) strengths.push("You have already started saving for it.");
-  if (monthly) strengths.push("You know how much you can set aside each month.");
-  if (dream.target_date) strengths.push("You have a target date to plan against.");
-  const obstacles = ["Staying consistent for months when progress feels slow."];
-  if (moneyApplies && cost === null) obstacles.push("The real cost is not known yet. Finding it out is the first step.");
-  if (moneyApplies) obstacles.push("Running costs after you reach it, which are easy to underestimate.");
-  if (monthsToTarget !== null && monthsToTarget <= 0) obstacles.push("Your target date has passed or is this month. Set a new one.");
-  if (shape !== "money") obstacles.push("Protecting weekly time for it alongside everything else.");
+  const strengths = [t("You have written the dream down and given it a shape — most dreams never get that far.")];
+  if (dream.saved_amount > 0) strengths.push(t("You have already started saving for it."));
+  if (monthly) strengths.push(t("You know how much you can set aside each month."));
+  if (dream.target_date) strengths.push(t("You have a target date to plan against."));
+  const obstacles = [t("Staying consistent for months when progress feels slow.")];
+  if (moneyApplies && cost === null) obstacles.push(t("The real cost is not known yet. Finding it out is the first step."));
+  if (moneyApplies) obstacles.push(t("Running costs after you reach it, which are easy to underestimate."));
+  if (monthsToTarget !== null && monthsToTarget <= 0) obstacles.push(t("Your target date has passed or is this month. Set a new one."));
+  if (shape !== "money") obstacles.push(t("Protecting weekly time for it alongside everything else."));
 
   const save = (weeks: number) =>
     challenge({
-      title: `Set money aside for ${name} every week for ${weeks} weeks`,
-      description: `Move a fixed amount into savings for this dream every week for ${weeks} weeks. Log each transfer; the amount stays private.`,
+      title: t("Set money aside for {name} every week for {weeks} weeks", { name, weeks }),
+      description: t("Move a fixed amount into savings for this dream every week for {weeks} weeks. Log each transfer; the amount stays private.", { weeks }),
       pillars: ["wealth", "freedom"],
       difficulty: 2,
       cadence: "weekly",
       target_value: weeks,
-      unit: "weekly transfers",
+      unit: t("weekly transfers"),
       duration_days: weeks * 7,
       proof_type: "reflection",
       goal_link: link,
@@ -291,16 +307,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
       ? [
           {
             percent: 25,
-            title: "The real number is known and saving has started",
-            description: "You know the full cost, including what it costs to keep, and a quarter of the way is behind you.",
+            title: t("The real number is known and saving has started"),
+            description: t("You know the full cost, including what it costs to keep, and a quarter of the way is behind you."),
             challenges: [
               challenge({
-                title: `Write the full cost breakdown for ${name}`,
-                description: "Research real prices from at least 3 sources and write down every one-time cost and every yearly running cost.",
+                title: t("Write the full cost breakdown for {name}", { name }),
+                description: t("Research real prices from at least 3 sources and write down every one-time cost and every yearly running cost."),
                 pillars: ["wealth", "freedom"],
                 difficulty: 1,
                 target_value: 3,
-                unit: "sources compared",
+                unit: t("sources compared"),
                 duration_days: 14,
                 proof_type: "reflection",
                 goal_link: link,
@@ -310,17 +326,17 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
           },
           {
             percent: 50,
-            title: "Halfway funded",
-            description: "Half of the amount is saved and the habit runs without effort.",
+            title: t("Halfway funded"),
+            description: t("Half of the amount is saved and the habit runs without effort."),
             challenges: [
               challenge({
-                title: "Track every expense for 30 days",
-                description: "Write down everything you spend for 30 days, then pick one cost to cut and move that money to this dream.",
+                title: t("Track every expense for 30 days"),
+                description: t("Write down everything you spend for 30 days, then pick one cost to cut and move that money to this dream."),
                 pillars: ["wealth"],
                 difficulty: 2,
                 cadence: "daily",
                 target_value: 30,
-                unit: "days tracked",
+                unit: t("days tracked"),
                 duration_days: 30,
                 proof_type: "reflection",
                 goal_link: link,
@@ -329,16 +345,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
           },
           {
             percent: 75,
-            title: "Three quarters there and the options are compared",
-            description: "Most of the money is saved and you know exactly which option you will choose.",
+            title: t("Three quarters there and the options are compared"),
+            description: t("Most of the money is saved and you know exactly which option you will choose."),
             challenges: [
               challenge({
-                title: `Compare 3 real options for ${name}`,
-                description: "Find 3 concrete options, compare price, running costs and trade-offs, and write down which one you would choose and why.",
+                title: t("Compare 3 real options for {name}", { name }),
+                description: t("Find 3 concrete options, compare price, running costs and trade-offs, and write down which one you would choose and why."),
                 pillars: ["mind", "freedom"],
                 difficulty: 2,
                 target_value: 3,
-                unit: "options compared",
+                unit: t("options compared"),
                 duration_days: 21,
                 proof_type: "reflection",
                 goal_link: link,
@@ -347,16 +363,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
           },
           {
             percent: 100,
-            title: "Paid for in full — the dream is real",
-            description: "The full amount is saved, a reserve for running costs is in place, and you have made it happen without debt.",
+            title: t("Paid for in full — the dream is real"),
+            description: t("The full amount is saved, a reserve for running costs is in place, and you have made it happen without debt."),
             challenges: [
               challenge({
-                title: `Complete the final checklist for ${name}`,
-                description: "List every last step (documents, checks, reserve for the first year of running costs) and tick each one off.",
+                title: t("Complete the final checklist for {name}", { name }),
+                description: t("List every last step (documents, checks, reserve for the first year of running costs) and tick each one off."),
                 pillars: ["freedom"],
                 difficulty: 3,
                 target_value: 1,
-                unit: "checklist completed",
+                unit: t("checklist completed"),
                 duration_days: 30,
                 proof_type: "photo",
                 goal_link: link,
@@ -368,16 +384,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
         ? [
             {
               percent: 25,
-              title: "The idea is tested with real people",
-              description: "You have spoken to potential customers and know which problem you solve and for whom.",
+              title: t("The idea is tested with real people"),
+              description: t("You have spoken to potential customers and know which problem you solve and for whom."),
               challenges: [
                 challenge({
-                  title: "Talk to 10 potential customers",
-                  description: "Have 10 real conversations about the problem you want to solve. Write down what each person said in their own words.",
+                  title: t("Talk to 10 potential customers"),
+                  description: t("Have 10 real conversations about the problem you want to solve. Write down what each person said in their own words."),
                   pillars: ["wealth", "heart"],
                   difficulty: 2,
                   target_value: 10,
-                  unit: "conversations",
+                  unit: t("conversations"),
                   duration_days: 30,
                   proof_type: "reflection",
                   goal_link: link,
@@ -386,16 +402,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 50,
-              title: "A first version exists and someone has paid for it",
-              description: "A simple version of the product or service is live and has its first paying customer.",
+              title: t("A first version exists and someone has paid for it"),
+              description: t("A simple version of the product or service is live and has its first paying customer."),
               challenges: [
                 challenge({
-                  title: "Get your first paying customer",
-                  description: "Build the simplest version someone would pay for and sell it once. Keep the costs low: spend only what you have.",
+                  title: t("Get your first paying customer"),
+                  description: t("Build the simplest version someone would pay for and sell it once. Keep the costs low: spend only what you have."),
                   pillars: ["wealth", "freedom"],
                   difficulty: 3,
                   target_value: 1,
-                  unit: "paying customer",
+                  unit: t("paying customer"),
                   duration_days: 60,
                   proof_type: "screenshot",
                   goal_link: link,
@@ -404,16 +420,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 75,
-              title: "Customers come back and the numbers are tracked",
-              description: "You have repeat revenue and you know your costs, prices and margins each month.",
+              title: t("Customers come back and the numbers are tracked"),
+              description: t("You have repeat revenue and you know your costs, prices and margins each month."),
               challenges: [
                 challenge({
-                  title: "Keep the books for 3 months in a row",
-                  description: "Record every sale and every cost each month for 3 months, and write one lesson per month.",
+                  title: t("Keep the books for 3 months in a row"),
+                  description: t("Record every sale and every cost each month for 3 months, and write one lesson per month."),
                   pillars: ["wealth", "mind"],
                   difficulty: 3,
                   target_value: 3,
-                  unit: "months of books",
+                  unit: t("months of books"),
                   duration_days: 92,
                   proof_type: "document",
                   goal_link: link,
@@ -422,16 +438,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 100,
-              title: "The company is registered and running",
-              description: "It is a real, legally registered business with customers, and it pays its own way.",
+              title: t("The company is registered and running"),
+              description: t("It is a real, legally registered business with customers, and it pays its own way."),
               challenges: [
                 challenge({
-                  title: "Complete the registration and launch checklist",
-                  description: "Finish the legal registration where you live and write down your first-year plan. Ask a qualified professional about the legal and tax steps.",
+                  title: t("Complete the registration and launch checklist"),
+                  description: t("Finish the legal registration where you live and write down your first-year plan. Ask a qualified professional about the legal and tax steps."),
                   pillars: ["freedom", "wealth"],
                   difficulty: 4,
                   target_value: 1,
-                  unit: "checklist completed",
+                  unit: t("checklist completed"),
                   duration_days: 60,
                   proof_type: "document",
                   goal_link: link,
@@ -442,17 +458,17 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
         : [
             {
               percent: 25,
-              title: "The foundation is in place",
-              description: "You have a routine, good material and the basics under control.",
+              title: t("The foundation is in place"),
+              description: t("You have a routine, good material and the basics under control."),
               challenges: [
                 challenge({
-                  title: `Complete 20 focused sessions on ${name}`,
-                  description: "Do 20 sessions of at least 30 minutes each. Log every session with what you worked on.",
+                  title: t("Complete 20 focused sessions on {name}", { name }),
+                  description: t("Do 20 sessions of at least 30 minutes each. Log every session with what you worked on."),
                   pillars: ["mind"],
                   difficulty: 2,
                   cadence: "weekly",
                   target_value: 20,
-                  unit: "sessions",
+                  unit: t("sessions"),
                   duration_days: 42,
                   proof_type: "reflection",
                   goal_link: link,
@@ -461,16 +477,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 50,
-              title: "A first real result exists",
-              description: "You have produced something concrete that shows your level: a conversation, a piece, a working draft.",
+              title: t("A first real result exists"),
+              description: t("You have produced something concrete that shows your level: a conversation, a piece, a working draft."),
               challenges: [
                 challenge({
-                  title: "Produce one real result and share it",
-                  description: "Make one concrete piece of work that shows where you are now, and show it to at least one person.",
+                  title: t("Produce one real result and share it"),
+                  description: t("Make one concrete piece of work that shows where you are now, and show it to at least one person."),
                   pillars: ["mind", "freedom"],
                   difficulty: 3,
                   target_value: 1,
-                  unit: "result shared",
+                  unit: t("result shared"),
                   duration_days: 45,
                   proof_type: "link",
                   goal_link: link,
@@ -479,16 +495,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 75,
-              title: "Tested with people who know better",
-              description: "Someone more experienced has given you feedback and you have acted on it.",
+              title: t("Tested with people who know better"),
+              description: t("Someone more experienced has given you feedback and you have acted on it."),
               challenges: [
                 challenge({
-                  title: "Get feedback from 3 people and act on it",
-                  description: "Ask 3 people who are further along for honest feedback. Write down what each said and what you changed.",
+                  title: t("Get feedback from 3 people and act on it"),
+                  description: t("Ask 3 people who are further along for honest feedback. Write down what each said and what you changed."),
                   pillars: ["mind", "heart"],
                   difficulty: 3,
                   target_value: 3,
-                  unit: "feedback rounds",
+                  unit: t("feedback rounds"),
                   duration_days: 45,
                   proof_type: "reflection",
                   goal_link: link,
@@ -497,16 +513,16 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
             },
             {
               percent: 100,
-              title: "Done — at the level you set out to reach",
-              description: "You have reached the standard you defined at the start and can show it.",
+              title: t("Done — at the level you set out to reach"),
+              description: t("You have reached the standard you defined at the start and can show it."),
               challenges: [
                 challenge({
-                  title: `Pass your own final test for ${name}`,
-                  description: "Define the test that proves you have arrived (an exam, a performance, a finished and published work) and pass it.",
+                  title: t("Pass your own final test for {name}", { name }),
+                  description: t("Define the test that proves you have arrived (an exam, a performance, a finished and published work) and pass it."),
                   pillars: ["mind", "freedom"],
                   difficulty: 4,
                   target_value: 1,
-                  unit: "final test passed",
+                  unit: t("final test passed"),
                   duration_days: 60,
                   proof_type: "document",
                   goal_link: link,
@@ -518,30 +534,32 @@ export function libraryRoadmap(dream: DreamInput, today: string = new Date().toI
   return roadmapSchema.parse({
     feasibility: {
       summary:
-        `Whether ${name} is realistic depends on time, consistency and — where money is involved — the gap between what it costs and what you can set aside. ` +
-        (monthsBySaving !== null
-          ? `On your own numbers it takes about ${monthsBySaving} month${monthsBySaving === 1 ? "" : "s"} of steady saving. `
-          : "With the numbers entered so far, a precise answer is not possible yet. ") +
-        "Nothing here is a guarantee. It is a structure to work through one milestone at a time.",
+        `${t("Whether {name} is realistic depends on time, consistency and — where money is involved — the gap between what it costs and what you can set aside.", { name })} ` +
+        `${
+          monthsBySaving !== null
+            ? t.n(monthsBySaving, "On your own numbers it takes about {n} month of steady saving.", "On your own numbers it takes about {n} months of steady saving.", { n: String(monthsBySaving) })
+            : t("With the numbers entered so far, a precise answer is not possible yet.")
+        } ` +
+        t("Nothing here is a guarantee. It is a structure to work through one milestone at a time."),
       strengths: strengths.slice(0, 4),
       challenges: obstacles.slice(0, 4),
     },
-    skills: SKILLS[dream.category],
+    skills: SKILLS[dream.category].map((skill) => t(skill)),
     cost: {
-      one_time_items: cost !== null ? [{ label: "Your estimate", amount: cost }] : [],
+      one_time_items: cost !== null ? [{ label: t("Your estimate"), amount: cost }] : [],
       ongoing_items: ongoing,
       notes:
         cost === null
-          ? "No cost has been entered yet. Research real prices and add your estimate to this dream."
+          ? t("No cost has been entered yet. Research real prices and add your estimate to this dream.")
           : ongoing.length
-            ? "The total is your own estimate. Running costs are rough rules of thumb as a share of the price — get real quotes where you live."
-            : "The total is your own estimate. List any costs that continue after you reach the dream and plan for them too.",
+            ? t("The total is your own estimate. Running costs are rough rules of thumb as a share of the price — get real quotes where you live.")
+            : t("The total is your own estimate. List any costs that continue after you reach the dream and plan for them too."),
     },
     money_plan: {
       applies: moneyApplies,
       monthly_saving_suggestion: moneyApplies ? suggestion : 0,
       income_ideas: moneyApplies
-        ? ["Sell a skill you already have as a small service", "Cut one recurring cost and redirect it to this dream", "Take on a challenge in the Financial pillar to grow your income"]
+        ? [t("Sell a skill you already have as a small service"), t("Cut one recurring cost and redirect it to this dream"), t("Take on a challenge in the Financial pillar to grow your income")]
         : [],
       summary: moneySummary,
     },

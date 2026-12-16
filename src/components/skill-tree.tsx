@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { unlockSkill } from "@/app/(app)/journey/actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import type { Skill, SkillTree as Tree } from "@/lib/pillar-journey";
 
 type State = "unlocked" | "available" | "short" | "locked";
@@ -23,6 +24,7 @@ function stateOf(skill: Skill, tree: Tree): State {
  */
 export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
   const router = useRouter();
+  const t = useT();
   const first = tree.skills.find((s) => stateOf(s, tree) === "available") ?? tree.skills.find((s) => !s.unlocked_at) ?? tree.skills[0];
   const [selected, setSelected] = useState<string | null>(first?.id ?? null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -39,7 +41,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
       setMessage(null);
       const result = await unlockSkill(id);
       if (!result.ok) return setMessage({ ok: false, text: result.error });
-      setMessage({ ok: true, text: `${result.name} unlocked.` });
+      setMessage({ ok: true, text: t("{skill} unlocked.", { skill: t(result.name) }) });
       setJust(id);
       router.refresh();
     });
@@ -47,16 +49,25 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
   return (
     <div data-skill-tree>
       <p className="text-sm text-ink-muted">
-        <span className="font-mono text-ink" data-skill-points>
-          {tree.available}
-        </span>{" "}
-        skill point{tree.available === 1 ? "" : "s"} to spend · {tree.earned} earned from verified challenges
+        {t.rich(
+          tree.available === 1
+            ? "<n>{n}</n> skill point to spend · {earned} earned from verified challenges"
+            : "<n>{n}</n> skill points to spend · {earned} earned from verified challenges",
+          {
+            n: (c) => (
+              <span key="points" className="font-mono text-ink" data-skill-points>
+                {c}
+              </span>
+            ),
+          },
+          { n: tree.available, earned: tree.earned },
+        )}
       </p>
 
-      <div className="stagger mt-5 grid gap-5 md:grid-cols-3" role="group" aria-label="Skill tree">
+      <div className="stagger mt-5 grid gap-5 md:grid-cols-3" role="group" aria-label={t("Skill tree")}>
         {branches.map((branch) => (
           <div key={branch[0].branch} data-branch={branch[0].branch}>
-            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{branch[0].branch_name}</h4>
+            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{t(branch[0].branch_name)}</h4>
             <ol className="mt-3 flex items-stretch md:flex-col">
               {branch.map((skill, i) => {
                 const state = stateOf(skill, tree);
@@ -96,9 +107,9 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
                     >
                       <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:text-[11px] sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
                         {on ? <Check size={12} aria-hidden /> : state === "locked" ? <Lock size={11} aria-hidden /> : null}
-                        {on ? "Unlocked" : state === "locked" ? "Locked" : `${skill.cost} pt${skill.cost === 1 ? "" : "s"}`}
+                        {on ? t("Unlocked") : state === "locked" ? t("Locked") : t.n(skill.cost, "{n} pt", "{n} pts")}
                       </span>
-                      <span className="line-clamp-2 block w-full break-words text-[13px] font-medium leading-tight sm:text-sm">{skill.name}</span>
+                      <span className="line-clamp-2 block w-full break-words text-[13px] font-medium leading-tight sm:text-sm">{t(skill.name)}</span>
                     </button>
                   </li>
                 );
@@ -111,23 +122,32 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
       {current && currentState ? (
         <div className="mt-5 rounded-[12px] border border-line bg-surface-2/60 p-4" data-skill-detail aria-live="polite">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">
-            {current.branch_name} · step {current.tier} of 3
+            {t("{branch} · step {n} of 3", { branch: t(current.branch_name), n: current.tier })}
           </p>
-          <p className="mt-1.5 font-medium text-ink">{current.name}</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink-muted">{current.description}</p>
+          <p className="mt-1.5 font-medium text-ink">{t(current.name)}</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t(current.description)}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {currentState === "unlocked" ? (
-              <p className="text-sm text-ink-muted">Unlocked {new Date(current.unlocked_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.</p>
+              <p className="text-sm text-ink-muted">
+                {t("Unlocked {date}.", {
+                  date: new Date(current.unlocked_at as string).toLocaleDateString(t.locale === "en" ? "en-GB" : t.intl, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+                })}
+              </p>
             ) : currentState === "available" ? (
               <Button size="sm" disabled={pending} onClick={() => unlock(current.id)} data-skill-unlock>
-                Unlock for {current.cost} point{current.cost === 1 ? "" : "s"}
+                {t.n(current.cost, "Unlock for {n} point", "Unlock for {n} points")}
               </Button>
             ) : currentState === "short" ? (
               <p className="text-sm text-ink-muted">
-                Needs {current.cost} point{current.cost === 1 ? "" : "s"}; you have {tree.available}. Each verified challenge in this pillar earns 1, or 2 with proof or peer review.
+                {t.n(
+                  current.cost,
+                  "Needs {n} point; you have {available}. Each verified challenge in this pillar earns 1, or 2 with proof or peer review.",
+                  "Needs {n} points; you have {available}. Each verified challenge in this pillar earns 1, or 2 with proof or peer review.",
+                  { available: tree.available },
+                )}
               </p>
             ) : (
-              <p className="text-sm text-ink-muted">Opens after {parent?.name ?? "the step before it"}.</p>
+              <p className="text-sm text-ink-muted">{t("Opens after {skill}.", { skill: parent ? t(parent.name) : t("the step before it") })}</p>
             )}
             {message ? (
               <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-success" : "text-sm text-danger"}>

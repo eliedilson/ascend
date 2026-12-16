@@ -4,6 +4,7 @@ import { z } from "zod";
 import { libraryReport, writeReport } from "@/lib/ai/coach";
 import { monthStart, periodEnd, shiftDays, shiftMonths, weekStart, type MonthlyNarrative, type WeeklyNarrative } from "@/lib/coach";
 import { computeReportStats, getSnapshot } from "@/lib/coach-data";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
@@ -13,15 +14,16 @@ const body = z.object({ kind: z.enum(["weekly", "monthly"]), period: z.enum(["cu
 
 /** Builds (or refreshes) a weekly or monthly report. The numbers come from the database; the AI only writes the commentary. */
 export async function POST(request: NextRequest) {
+  const t = await getT();
   const parsed = body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "That request was not valid." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: t("That request was not valid.") }, { status: 400 });
   const { kind, period } = parsed.data;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Sign in to continue.") }, { status: 401 });
 
   const today = new Date().toISOString().slice(0, 10);
   const start =
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
   }
   const fallback = narrative === null;
-  narrative ??= libraryReport(kind, stats, snapshot);
+  narrative ??= libraryReport(kind, stats, snapshot, t);
 
   const { data, error } = await supabase
     .from("ai_reports")
@@ -54,7 +56,7 @@ export async function POST(request: NextRequest) {
     .single();
   if (error || !data) {
     console.error("[coach/report]", error);
-    return NextResponse.json({ error: "The report could not be saved. Try again." }, { status: 500 });
+    return NextResponse.json({ error: t("The report could not be saved. Try again.") }, { status: 500 });
   }
   revalidatePath("/coach");
   return NextResponse.json({ ok: true, id: data.id, fallback });

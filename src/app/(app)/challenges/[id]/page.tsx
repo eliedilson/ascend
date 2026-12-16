@@ -11,8 +11,9 @@ import { cn } from "@/lib/cn";
 import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
 import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
-import { addDays, countdownLabel, daysUntil, formatDate, todayIso } from "@/lib/dates";
-import { DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
+import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
+import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel } from "@/lib/plan";
 import { PauseToggle } from "@/components/rhythm-controls";
 import { MOMENT_TEXT } from "@/lib/moment-text";
 import { getMoments } from "@/lib/records";
@@ -22,17 +23,23 @@ import { ProgressLogSection } from "./progress-log";
 import { ProofSection } from "./proof-section";
 import { PublishControl } from "./publish-control";
 
-export const metadata: Metadata = { title: "Challenge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Challenge") };
+}
 
 const STATUS: Record<string, string> = { draft: "Draft", active: "Active", completed: "Completed", failed: "Didn’t finish", abandoned: "Abandoned" };
 
 export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, levels, { user }, connections, rhythm] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm()]);
+  const [detail, levels, { user }, connections, rhythm, t] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm(), getT()]);
   const moments = await getMoments({ userChallengeId: id });
   if (!detail) notFound();
   const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
+  // A challenge started from the library carries the library's English text: show it in the person's language.
+  const own = (text: string) => (c.source === "template" ? t(text) : text);
+  const unit = own(c.unit);
   const duel = c.mode === "duel";
   const canPublish = c.source !== "template" && !duel;
   const published = canPublish ? await getPublishedTemplate(c.id) : null;
@@ -55,10 +62,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const completeHint = !active || canComplete
     ? null
     : !reached
-      ? `Log ${(target - progress).toLocaleString("en-US")} more ${c.unit} to complete this challenge.`
+      ? t("Log {amount} more {unit} to complete this challenge.", { amount: t.num(target - progress), unit })
       : peer && squadSize < 3
-        ? "Peer verification needs a squad with at least two other members. Join or grow your squad, or edit a new challenge to use proof instead."
-        : "Submit your proof below to complete this challenge.";
+        ? t("Peer verification needs a squad with at least two other members. Join or grow your squad, or edit a new challenge to use proof instead.")
+        : t("Submit your proof below to complete this challenge.");
   const editable = active && !requested;
   const extendBase = row.deadline && row.deadline > today ? row.deadline : today;
   const closed = ["completed", "failed", "abandoned"].includes(row.status);
@@ -66,7 +73,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   return (
     <div className="rise-in max-w-3xl">
       <Link href="/challenges" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
-        <ArrowLeft size={15} aria-hidden /> All challenges
+        <ArrowLeft size={15} aria-hidden /> {t("All challenges")}
       </Link>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -79,14 +86,14 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             row.status === "completed" ? "border-success/30 text-success" : active ? "border-primary/40 text-ink" : "border-line text-ink-muted",
           )}
         >
-          {STATUS[row.status]}
+          {t(STATUS[row.status])}
         </span>
       </div>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{c.title}</h1>
-      {c.description ? <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink-muted">{c.description}</p> : null}
+      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{own(c.title)}</h1>
+      {c.description ? <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink-muted">{own(c.description)}</p> : null}
       {row.goal_link ? (
         <p className="mt-3 text-sm text-ink-muted">
-          <span className="text-ink-faint">Why it matters · </span>
+          <span className="text-ink-faint">{t("Why it matters")} · </span>
           {row.goal_link}
         </p>
       ) : null}
@@ -94,53 +101,61 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
       <div className="mt-6 space-y-4">
         {duel ? (
           <Notice tone="info">
-            This is your side of a duel with a squad mate. First to complete it with proof wins; abandoning it hands them the duel.{" "}
+            {t("This is your side of a duel with a squad mate. First to complete it with proof wins; abandoning it hands them the duel.")}{" "}
             <Link href="/squad?tab=duels" className="underline underline-offset-2">
-              See how it stands
+              {t("See how it stands")}
             </Link>
           </Notice>
         ) : null}
         {overdue ? (
           <Notice tone="info">
-            The deadline passed on {formatDate(row.deadline!)}. Nothing happens automatically — you decide: complete it with what you’ve done
-            {row.extended_at ? "" : ", extend it once,"} or mark it as not finished.
+            {row.extended_at
+              ? t("The deadline passed on {date}. Nothing happens automatically — you decide: complete it with what you’ve done or mark it as not finished.", { date: t.date(row.deadline!) })
+              : t("The deadline passed on {date}. Nothing happens automatically — you decide: complete it with what you’ve done, extend it once, or mark it as not finished.", { date: t.date(row.deadline!) })}
           </Notice>
         ) : null}
 
         {active && requested ? (
           <Notice tone="info">
-            With your squad for verification — {approvals} of 2 approvals so far. Progress and proof are locked until they decide.
+            {t("With your squad for verification — {approvals} of 2 approvals so far. Progress and proof are locked until they decide.", { approvals })}
           </Notice>
         ) : null}
         {active && !requested && row.verification_feedback ? (
           <Notice tone="info">
-            <span className="font-medium">Your squad sent this back.</span> <span className="whitespace-pre-wrap">{row.verification_feedback}</span> Update your proof, then ask again.
+            <span className="font-medium">{t("Your squad sent this back.")}</span> <span className="whitespace-pre-wrap">{row.verification_feedback}</span> {t("Update your proof, then ask again.")}
           </Notice>
         ) : null}
 
         {row.status === "failed" || row.status === "abandoned" ? (
           <Card>
-            <h2 className="text-base font-semibold text-ink">This one didn’t land — and that’s useful.</h2>
+            <h2 className="text-base font-semibold text-ink">{t("This one didn’t land — and that’s useful.")}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Most people who grow miss more challenges than they finish. You got to {progress.toLocaleString("en-US")} of {target.toLocaleString("en-US")} {c.unit}. A smaller
-              step you can actually keep is worth more than a big one you can’t.
+              {t("Most people who grow miss more challenges than they finish. You got to {progress} of {target} {unit}. A smaller step you can actually keep is worth more than a big one you can’t.", {
+                progress: t.num(progress),
+                target: t.num(target),
+                unit,
+              })}
             </p>
             {row.failure_note ? <p className="mt-3 border-l-2 border-line pl-3 text-sm text-ink-muted">{row.failure_note}</p> : null}
             <Link href={`/challenges/suggest?smaller=${row.id}`} className={buttonClass("primary", "sm", "mt-4")}>
-              <Sparkles size={15} aria-hidden /> Suggest a smaller version
+              <Sparkles size={15} aria-hidden /> {t("Suggest a smaller version")}
             </Link>
           </Card>
         ) : null}
 
         {verification ? (
           <Card>
-            <CardHeader eyebrow="Verified" title={`+${verification.xp_awarded.toLocaleString("en-US")} XP earned`} />
+            <CardHeader eyebrow={t("Verified")} title={t("+{xp} XP earned", { xp: t.num(verification.xp_awarded) })} />
             <p className="text-sm text-ink-muted">
-              {verification.base_xp.toLocaleString("en-US")} base XP
-              {verification.streak_bonus_pct > 0 ? ` + ${verification.streak_bonus_pct}% streak bonus (${verification.streak_weeks} weeks)` : ""}
-              {verification.peer_bonus_pct > 0 ? ` + ${verification.peer_bonus_pct}% peer bonus` : ""} · +{verification.pillar_points}{" "}
-              pillar {verification.pillar_points === 1 ? "point" : "points"} · {verification.level === "self" ? "self-verified" : verification.level === "peer" ? "verified by two squad mates" : "verified with proof"} on{" "}
-              {formatDate(verification.verified_at.slice(0, 10))}
+              {t("{xp} base XP", { xp: t.num(verification.base_xp) })}
+              {verification.streak_bonus_pct > 0 ? ` + ${t("{pct}% streak bonus ({weeks} weeks)", { pct: verification.streak_bonus_pct, weeks: verification.streak_weeks })}` : ""}
+              {verification.peer_bonus_pct > 0 ? ` + ${t("{pct}% peer bonus", { pct: verification.peer_bonus_pct })}` : ""} ·{" "}
+              {t.n(verification.pillar_points, "+{n} pillar point", "+{n} pillar points", { n: String(verification.pillar_points) })} ·{" "}
+              {verification.level === "self"
+                ? t("self-verified on {date}", { date: t.date(verification.verified_at) })
+                : verification.level === "peer"
+                  ? t("verified by two squad mates on {date}", { date: t.date(verification.verified_at) })
+                  : t("verified with proof on {date}", { date: t.date(verification.verified_at) })}
             </p>
           </Card>
         ) : null}
@@ -148,16 +163,26 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         <Card>
           {row.status === "draft" ? (
             <p className="text-sm text-ink-muted">
-              Target: <span className="text-ink">{target.toLocaleString("en-US")} {c.unit}</span> in {c.duration_days} days. The clock starts when you start it.
+              {t.rich(
+                "Target: <b>{target} {unit}</b> in {days}. The clock starts when you start it.",
+                {
+                  b: (text) => (
+                    <span key="target" className="text-ink">
+                      {text}
+                    </span>
+                  ),
+                },
+                { target: t.num(target), unit, days: daysLabel(c.duration_days, t) },
+              )}
             </p>
           ) : (
             <>
               <div className="flex items-end justify-between gap-3">
                 <p className="font-mono text-3xl font-semibold tabular-nums text-ink">
-                  {progress.toLocaleString("en-US")}
+                  {t.num(progress)}
                   <span className="text-base font-normal text-ink-muted">
                     {" "}
-                    / {target.toLocaleString("en-US")} {c.unit}
+                    / {t.num(target)} {unit}
                   </span>
                 </p>
                 <p className="font-mono text-sm tabular-nums text-ink-muted">{pct}%</p>
@@ -165,7 +190,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               <div
                 className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3"
                 role="progressbar"
-                aria-label="Progress"
+                aria-label={t("Progress")}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={pct}
@@ -179,26 +204,26 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                     .map((m) => (
                       <li key={m.percent} className={cn("flex items-center gap-1.5", m.reached_on === today && "moment-in font-medium text-ink")} data-moment={m.percent}>
                         <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-                        {MOMENT_TEXT[m.percent]} · {m.reached_on === today ? "today" : formatDate(m.reached_on)}
+                        {t(MOMENT_TEXT[m.percent])} · {m.reached_on === today ? t("today") : t.date(m.reached_on)}
                       </li>
                     ))}
                 </ol>
               ) : null}
               {active && row.deadline ? (
                 <p className={cn("mt-3 text-sm", overdue ? "text-danger" : days !== null && days <= 3 ? "text-warning" : "text-ink-muted")}>
-                  {countdownLabel(row.deadline)} · due {formatDate(row.deadline)}
-                  {row.extended_at && row.original_deadline ? <span className="text-ink-faint"> · extended from {formatDate(row.original_deadline)}</span> : null}
+                  {countdownLabel(row.deadline, t)} · {t("due {date}", { date: t.date(row.deadline) })}
+                  {row.extended_at && row.original_deadline ? <span className="text-ink-faint"> · {t("extended from {date}", { date: t.date(row.original_deadline) })}</span> : null}
                 </p>
               ) : null}
             </>
           )}
 
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
-            <Fact label="Difficulty" value={`${c.difficulty} · ${DIFFICULTY_LABELS[c.difficulty]}`} />
-            <Fact label="Reward" value={`${xp} XP`} />
-            <Fact label="Verification" value={self ? "Self · half XP" : peer ? "Peer · +10% XP" : "Proof required"} />
-            <Fact label="Type" value={duel ? "Duel" : (CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence)} />
-            {isChallengeTag(c.tag) ? <Fact label="Counts toward" value={TAG_LABELS[c.tag]} /> : null}
+            <Fact label={t("Difficulty")} value={`${c.difficulty} · ${t(DIFFICULTY_LABELS[c.difficulty])}`} />
+            <Fact label={t("Reward")} value={`${xp} XP`} />
+            <Fact label={t("Verification")} value={self ? t("Self · half XP") : peer ? t("Peer · +10% XP") : t("Proof required")} />
+            <Fact label={t("Type")} value={duel ? t("Duel") : t(CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence)} />
+            {isChallengeTag(c.tag) ? <Fact label={t("Counts toward")} value={t(TAG_LABELS[c.tag])} /> : null}
           </dl>
 
           {/* Always mounted, so the moment of completion is not lost when the page refreshes around it. */}
@@ -224,8 +249,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5" data-pause-row>
               <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted">
                 {pausedAt
-                  ? `Paused since ${formatDate(pausedAt.slice(0, 10))}. No reminders, and it stays out of Today. When you resume, the date moves forward by every day it was paused.`
-                  : "Life happens. Pausing takes this out of Today and stops its reminders. The date moves forward by the days it was paused."}
+                  ? t("Paused since {date}. No reminders, and it stays out of Today. When you resume, the date moves forward by every day it was paused.", { date: t.date(pausedAt) })
+                  : t("Life happens. Pausing takes this out of Today and stops its reminders. The date moves forward by the days it was paused.")}
               </p>
               <PauseToggle id={row.id} paused={Boolean(pausedAt)} size="sm" />
             </div>
@@ -235,10 +260,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         {row.status !== "draft" ? (
           <>
             <Card>
-              <CardHeader eyebrow="Progress" title={editable ? "Log progress" : "Progress history"} />
+              <CardHeader eyebrow={t("Progress")} title={editable ? t("Log progress") : t("Progress history")} />
               <ProgressLogSection
                 id={row.id}
-                unit={c.unit}
+                unit={unit}
                 logs={logs}
                 editable={editable}
                 today={today}
@@ -249,10 +274,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             </Card>
             <Card>
               <CardHeader
-                eyebrow="Proof"
-                title={self ? "Proof (optional)" : `Proof · ${PROOF_LABELS[c.proof_type as keyof typeof PROOF_LABELS] ?? "required"}`}
+                eyebrow={t("Proof")}
+                title={self ? t("Proof (optional)") : t("Proof · {kind}", { kind: t(PROOF_LABELS[c.proof_type as keyof typeof PROOF_LABELS] ?? "required") })}
               />
-              {active && !self ? <p className="-mt-2 mb-4 text-sm text-ink-muted">Proof is what turns effort into verified progress and full XP.</p> : null}
+              {active && !self ? <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Proof is what turns effort into verified progress and full XP.")}</p> : null}
               <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} />
             </Card>
           </>
@@ -260,7 +285,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {canPublish ? (
           <Card>
-            <CardHeader eyebrow="Library" title={published ? "Shared as a template" : "Share as a template"} />
+            <CardHeader eyebrow={t("Library")} title={published ? t("Shared as a template") : t("Share as a template")} />
             <div className="-mt-2">
               <PublishControl id={row.id} published={published} />
             </div>

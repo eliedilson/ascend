@@ -3,6 +3,7 @@ import { z } from "zod";
 import { describeAiError } from "@/lib/ai/client";
 import { aiIsDown, libraryReplacement, loadLibrary } from "@/lib/ai/fallback";
 import { PlanGenerationError, generateReplacementChallenge } from "@/lib/ai/starter-plan";
+import { getT } from "@/lib/i18n/server";
 import { loadOnboardingContext } from "@/lib/onboarding-server";
 import { planChallengeSchema } from "@/lib/plan";
 
@@ -15,9 +16,10 @@ const body = z.object({
 
 /** Replaces one starter challenge with a fresh AI suggestion for the same pillar. */
 export async function POST(request: NextRequest) {
+  const t = await getT();
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success || parsed.data.index >= parsed.data.challenges.length) {
-    return NextResponse.json({ error: "That request was not valid." }, { status: 400 });
+    return NextResponse.json({ error: t("That request was not valid.") }, { status: 400 });
   }
 
   const ctx = await loadOnboardingContext();
@@ -26,7 +28,7 @@ export async function POST(request: NextRequest) {
   try {
     const challenge = await generateReplacementChallenge(ctx.answers, ctx.spiritualPath, parsed.data.challenges, parsed.data.index).catch(async (error) => {
       if (!aiIsDown(error)) throw error;
-      return libraryReplacement(parsed.data.challenges, parsed.data.index, await loadLibrary(ctx.supabase));
+      return libraryReplacement(parsed.data.challenges, parsed.data.index, await loadLibrary(ctx.supabase, t));
     });
     await ctx.supabase
       .from("onboarding_answers")
@@ -35,10 +37,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ challenge });
   } catch (error) {
     if (error instanceof PlanGenerationError) {
-      return NextResponse.json({ error: error.message }, { status: 422 });
+      return NextResponse.json({ error: t(error.message) }, { status: 422 });
     }
     const { status, message } = describeAiError(error);
     if (status >= 500) console.error("[onboarding/replace]", error);
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: t(message) }, { status });
   }
 }

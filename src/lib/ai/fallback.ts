@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { T } from "../i18n/translate";
 import { PILLARS, isPillar, type Pillar } from "../pillars";
 import { planChallengeSchema, type Answers, type Plan, type PlanChallenge } from "../plan";
 import { PlanGenerationError } from "./starter-plan";
@@ -26,9 +27,11 @@ const GOAL_LINK: Record<Pillar, string> = {
   freedom: "A first concrete step toward the dreams you described.",
 };
 
-type Template = PlanChallenge & { primary: Pillar };
+/** `key` is the template's English title in lower case: it stays the same in every language, so a template is never offered twice. */
+type Template = PlanChallenge & { primary: Pillar; key: string };
 
-export async function loadLibrary(supabase: SupabaseClient): Promise<Template[]> {
+/** The library is stored in English; its text is put into the person's language here. */
+export async function loadLibrary(supabase: SupabaseClient, t: T): Promise<Template[]> {
   const { data, error } = await supabase
     .from("challenges")
     .select("title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, tag")
@@ -43,19 +46,23 @@ export async function loadLibrary(supabase: SupabaseClient): Promise<Template[]>
     const pillars = (row.pillars as string[]).filter(isPillar);
     const parsed = planChallengeSchema.safeParse({
       ...row,
+      title: t(row.title as string),
+      description: t(row.description as string),
+      unit: t(row.unit as string),
       pillars,
       target_value: Number(row.target_value),
       proof_type: row.proof_type === "quiz" ? "reflection" : row.proof_type,
       verification_level: row.verification_level === "self" ? "self" : "proof",
-      goal_link: pillars[0] ? GOAL_LINK[pillars[0]] : "",
+      goal_link: pillars[0] ? t(GOAL_LINK[pillars[0]]) : "",
     });
-    return parsed.success && pillars[0] ? [{ ...parsed.data, primary: pillars[0] }] : [];
+    return parsed.success && pillars[0] ? [{ ...parsed.data, primary: pillars[0], key: (row.title as string).trim().toLowerCase() }] : [];
   });
 }
 
 function strip(template: Template): PlanChallenge {
-  const challenge: PlanChallenge & { primary?: Pillar } = { ...template };
+  const challenge: PlanChallenge & { primary?: Pillar; key?: string } = { ...template };
   delete challenge.primary;
+  delete challenge.key;
   return challenge;
 }
 
@@ -65,10 +72,10 @@ function pick(library: Template[], order: Pillar[], limit: (p: Pillar) => number
   const used = new Set(exclude);
   for (const pillar of order) {
     if (chosen.length === count) break;
-    const match = library.find((t) => t.primary === pillar && t.difficulty <= limit(pillar) && !used.has(t.title.toLowerCase()));
+    const match = library.find((tpl) => tpl.primary === pillar && tpl.difficulty <= limit(pillar) && !used.has(tpl.key) && !used.has(tpl.title.toLowerCase()));
     if (match) {
       chosen.push(strip(match));
-      used.add(match.title.toLowerCase());
+      used.add(match.key);
     }
   }
   return chosen;
@@ -76,7 +83,7 @@ function pick(library: Template[], order: Pillar[], limit: (p: Pillar) => number
 
 const byScore = (scores: Record<Pillar, number>) => [...PILLARS].sort((a, b) => scores[a] - scores[b]);
 
-export function libraryStarterPlan(answers: Answers, library: Template[]): Plan {
+export function libraryStarterPlan(answers: Answers, library: Template[], t: T): Plan {
   // The same mapping the AI is asked to use: a self-rating of 10 is about 9, 5 about 4, 1 about 0.
   const fromRating = (rating: number) => Math.min(9, Math.max(0, rating - 1));
   const rated = {
@@ -91,7 +98,8 @@ export function libraryStarterPlan(answers: Answers, library: Template[]): Plan 
 
   const becoming = answers.who_i_become.trim();
   // Keep the person's own words; only make sure the draft reads in the first person.
-  const firstPerson = /^(i|i’m|i'm|my|to)\b/i.test(becoming) ? becoming : `I am becoming ${becoming.charAt(0).toLowerCase()}${becoming.slice(1)}`;
+  const alreadyFirstPerson = t.locale === "pt" ? /^(eu|sou|estou|quero|vou|serei|ser|tornar-me|o meu|a minha)(?![\wà-ú])/i : /^(i|i’m|i'm|my|to)\b/i;
+  const firstPerson = alreadyFirstPerson.test(becoming) ? becoming : t("I am becoming {who}", { who: `${becoming.charAt(0).toLowerCase()}${becoming.slice(1)}` });
   const mission_statement = (/[.!?]$/.test(firstPerson) ? firstPerson : `${firstPerson}.`).slice(0, 600);
 
   const count = answers.hours_per_week <= 3 ? 3 : 4;
@@ -104,8 +112,8 @@ export function libraryReplacement(current: PlanChallenge[], index: number, libr
   const taken = new Set(current.map((c) => c.title.toLowerCase()));
   const wanted = current[index].pillars;
   const match =
-    library.find((t) => wanted.includes(t.primary) && t.difficulty <= 3 && !taken.has(t.title.toLowerCase())) ??
-    library.find((t) => t.difficulty <= 2 && !taken.has(t.title.toLowerCase()));
+    library.find((tpl) => wanted.includes(tpl.primary) && tpl.difficulty <= 3 && !taken.has(tpl.key) && !taken.has(tpl.title.toLowerCase())) ??
+    library.find((tpl) => tpl.difficulty <= 2 && !taken.has(tpl.key) && !taken.has(tpl.title.toLowerCase()));
   if (!match) throw new PlanGenerationError("There is no other library challenge to swap in. Edit this one instead.");
   return strip(match);
 }
@@ -122,22 +130,25 @@ export function librarySuggestions(ctx: CoachContext, library: Template[]): { ch
   return { challenges, rules };
 }
 
-export function smallerVersion(failed: {
-  title: string;
-  description: string;
-  pillars: Pillar[];
-  difficulty: number;
-  cadence: string;
-  target_value: number;
-  unit: string;
-  duration_days: number;
-  proof_type: string;
-}): PlanChallenge {
+export function smallerVersion(
+  failed: {
+    title: string;
+    description: string;
+    pillars: Pillar[];
+    difficulty: number;
+    cadence: string;
+    target_value: number;
+    unit: string;
+    duration_days: number;
+    proof_type: string;
+  },
+  t: T,
+): PlanChallenge {
   const half = failed.target_value > 1 ? Math.max(1, Math.ceil(failed.target_value / 2)) : failed.target_value;
   // A target of one can't be halved, so give it more time instead.
   const days = failed.target_value > 1 ? Math.max(3, Math.ceil((failed.duration_days * 2) / 3)) : Math.min(3650, Math.ceil(failed.duration_days * 1.5));
   const parsed = planChallengeSchema.safeParse({
-    title: `${failed.title.slice(0, 100)} — smaller step`,
+    title: t("{title} — smaller step", { title: failed.title.slice(0, 100) }),
     description: failed.description,
     pillars: failed.pillars,
     difficulty: Math.max(1, failed.difficulty - 1),
@@ -147,7 +158,7 @@ export function smallerVersion(failed: {
     duration_days: days,
     proof_type: failed.proof_type === "quiz" ? "reflection" : failed.proof_type,
     verification_level: "proof",
-    goal_link: "Same direction as before, at a size you can keep.",
+    goal_link: t("Same direction as before, at a size you can keep."),
   });
   if (!parsed.success) throw new PlanGenerationError("A smaller version could not be built. Create one yourself instead.");
   return parsed.data;
@@ -160,12 +171,18 @@ const UNSAFE_GOAL =
   /\b(gambl\w*|casino|betting|sports? ?bet\w*|lottery|forex|leverag\w*|margin trad\w*|day ?trad\w*|options trading|get rich|quick money|fast money|double my money|mlm|pyramid scheme|network marketing|crash diet|starv\w*|steroids?|payday loan|loan shark)\b/i;
 
 type Step = Pick<PlanChallenge, "title" | "description" | "target_value" | "unit" | "duration_days" | "proof_type"> & { difficulty: number; pillars?: Pillar[] };
-type Path = { pillar: Pillar; match: RegExp; summary: string; steps: Step[] };
+/** `matchPt` recognises the same kind of goal when it is written in Portuguese; it is only consulted for Portuguese speakers. */
+type Path = { pillar: Pillar; match: RegExp; matchPt: RegExp; summary: string; steps: Step[] };
+
+/** The Portuguese counterpart of UNSAFE_GOAL. */
+const UNSAFE_GOAL_PT =
+  /(^|[^\wà-ú])(apost[\wà-ú]*|casino|jogos? de azar|lotaria|euromilh[oõ]es|raspadinhas?|forex|alavanc[\wà-ú]*|day ?trad[\wà-ú]*|ficar rico|enriquecer r[aá]pido|dinheiro r[aá]pido|dinheiro f[aá]cil|duplicar o (meu )?dinheiro|esquema em pir[aâ]mide|pir[aâ]mide financeira|marketing multin[ií]vel|dieta radical|passar fome|ester[oó]ides|agiota[\wà-ú]*)/i;
 
 const PATHS: Path[] = [
   {
     pillar: "wealth",
     match: /\b(business|startup|start-up|company|customers?|clients?|product|freelanc\w*|side hustle|sell\w*|revenue|entrepreneur\w*|shop|store|agency)\b/i,
+    matchPt: /(^|[^\wà-ú])(neg[oó]cio|empresa|startup|clientes?|produto|freelanc[\wà-ú]*|vend[\wà-ú]*|fatura[cç][\wà-ú]*|empreend[\wà-ú]*|loja|ag[eê]ncia)(?![\wà-ú])/i,
     summary: "This is the standard path from an idea to a first paying customer: understand the problem, talk to real people, build the smallest version, then sell it once.",
     steps: [
       { title: "Name the problem you will solve", description: "Write one page: who has this problem, how they cope today, and why it is worth solving. No solution yet.", target_value: 1, unit: "page", duration_days: 7, proof_type: "document", difficulty: 1 },
@@ -179,6 +196,7 @@ const PATHS: Path[] = [
   {
     pillar: "wealth",
     match: /\b(sav\w*|budget\w*|debt|emergency fund|financ\w*|money|spend\w*|invest\w*|retire\w*|net worth)\b/i,
+    matchPt: /(^|[^\wà-ú])(poup[\wà-ú]*|or[cç]ament[\wà-ú]*|d[ií]vidas?|fundo de emerg[eê]ncia|financ[\wà-ú]*|dinheiro|gast[\wà-ú]*|invest[\wà-ú]*|reforma|patrim[oó]nio)(?![\wà-ú])/i,
     summary: "This is the standard path to steadier finances: see where the money goes, plan it, then build the habit. It is education and habit-building, not financial advice.",
     steps: [
       { title: "Track every expense for 14 days", description: "Write down everything you spend for two weeks. No judgement, just the record.", target_value: 14, unit: "days tracked", duration_days: 14, proof_type: "reflection", difficulty: 1 },
@@ -191,6 +209,7 @@ const PATHS: Path[] = [
   {
     pillar: "body",
     match: /\b(run\w*|marathon|5k|10k|fit\w*|gym|strength|workout\w*|exercise|weight|health\w*|swim\w*|cycl\w*|sleep|walk\w*|mobility|sport)\b/i,
+    matchPt: /(^|[^\wà-ú])(corr[\wà-ú]*|maratona|5k|10k|forma f[ií]sica|gin[aá]sio|for[cç]a|trein[\wà-ú]*|exerc[ií]cio[\wà-ú]*|peso|sa[uú]de|saud[aá]vel|nad[\wà-ú]*|nata[cç][aã]o|pedal[\wà-ú]*|bicicleta|dorm[\wà-ú]*|sono|caminh[\wà-ú]*|mobilidade|desporto)(?![\wà-ú])/i,
     summary: "This is the standard path for a physical goal: start from where you are, build the routine gradually, then test yourself. Rest when you need to, and check with a doctor before a big change.",
     steps: [
       { title: "Record your starting point", description: "Do one easy session and write down honestly where you are today: what you managed and how it felt.", target_value: 1, unit: "baseline session", duration_days: 7, proof_type: "reflection", difficulty: 1 },
@@ -203,6 +222,7 @@ const PATHS: Path[] = [
   {
     pillar: "mind",
     match: /\b(learn\w*|stud\w*|language|spanish|french|english|german|cod\w*|program\w*|course|degree|exam|certif\w*|read\w*|books?|writ\w*|skill|speak\w*|public speaking|instrument|guitar|piano)\b/i,
+    matchPt: /(^|[^\wà-ú])(aprend[\wà-ú]*|estud[\wà-ú]*|l[ií]ngua|idioma|espanhol|franc[eê]s|ingl[eê]s|alem[aã]o|program[\wà-ú]*|curso|licenciatura|mestrado|exame|certific[\wà-ú]*|ler|leitura|livros?|escrev[\wà-ú]*|escrita|compet[eê]ncia|falar em p[uú]blico|instrumento|guitarra|viola|piano)(?![\wà-ú])/i,
     summary: "This is the standard path for learning something: plan it, build a study habit, then prove it by using what you learned.",
     steps: [
       { title: "Write your learning plan", description: "One page: what exactly you want to be able to do, the two or three resources you will use, and when in the week you will study.", target_value: 1, unit: "plan", duration_days: 7, proof_type: "document", difficulty: 1 },
@@ -215,6 +235,7 @@ const PATHS: Path[] = [
   {
     pillar: "spirit",
     match: /\b(pray\w*|meditat\w*|faith|spirit\w*|gratitude|purpose|peace|mindful\w*|values|church|mosque|temple|god|serve|volunteer\w*)\b/i,
+    matchPt: /(^|[^\wà-ú])(rez[\wà-ú]*|ora[cç][\wà-ú]*|medit[\wà-ú]*|f[eé]|espirit[\wà-ú]*|gratid[aã]o|prop[oó]sito|paz|mindful[\wà-ú]*|valores|igreja|mesquita|templo|deus|servir|volunt[aá]ri[\wà-ú]*)(?![\wà-ú])/i,
     summary: "This is a standard path for inner life: make room for a daily practice, deepen it, then turn it outward. Use the practice that fits your own path.",
     steps: [
       { title: "Ten quiet minutes a day for a week", description: "Each day, spend ten minutes in the practice that fits your path. Note the days you kept it.", target_value: 7, unit: "days", duration_days: 7, proof_type: "reflection", difficulty: 1 },
@@ -226,6 +247,7 @@ const PATHS: Path[] = [
   {
     pillar: "heart",
     match: /\b(relationship\w*|family|friend\w*|marriage|partner|wife|husband|kids?|children|parent\w*|communicat\w*|listen\w*|confiden\w*|social|lead\w*|journal\w*|emotion\w*)\b/i,
+    matchPt: /(^|[^\wà-ú])(rela[cç][\wà-ú]*|fam[ií]lia|amig[\wà-ú]*|amizade[\wà-ú]*|casamento|parceir[\wà-ú]*|mulher|marido|filh[\wà-ú]*|crian[cç]as?|pais|comunic[\wà-ú]*|ouvir|escutar|confian[cç]a|social|lidera[\wà-ú]*|di[aá]rio|emo[cç][\wà-ú]*)(?![\wà-ú])/i,
     summary: "This is a standard path for relationships and emotional life: notice, reach out, then make it a habit.",
     steps: [
       { title: "Journal for seven days", description: "Ten minutes a day on what you felt and why, especially around the people this goal is about.", target_value: 7, unit: "entries", duration_days: 7, proof_type: "reflection", difficulty: 1 },
@@ -239,6 +261,7 @@ const PATHS: Path[] = [
 const GENERIC: Path = {
   pillar: "freedom",
   match: /./,
+  matchPt: /./,
   summary: "This is a general path for a big goal: define the finish line, learn from people who have done it, start small, build a routine, then reach a first checkable result.",
   steps: [
     { title: "Define the finish line", description: "Write one page: what “done” looks like, how you will measure it, what it costs in time and money, and why you want it.", target_value: 1, unit: "page", duration_days: 7, proof_type: "document", difficulty: 1 },
@@ -253,14 +276,15 @@ const GENERIC: Path = {
  * Turns a goal into a chained mission from ASCEND's standard paths. Used when the AI provider is
  * unavailable; the person edits the steps to fit.
  */
-export function libraryMission(ctx: CoachContext, goal: string): { summary: string; challenges: PlanChallenge[] } {
-  if (UNSAFE_GOAL.test(goal)) {
+export function libraryMission(ctx: CoachContext, goal: string, t: T): { summary: string; challenges: PlanChallenge[] } {
+  const pt = t.locale === "pt";
+  if (UNSAFE_GOAL.test(goal) || (pt && UNSAFE_GOAL_PT.test(goal))) {
     throw new PlanGenerationError(
       "ASCEND doesn’t build missions around gambling, leveraged or speculative trading, get-rich-quick schemes or extreme diets. Describe what you want underneath it — financial security, a skill, better health — and try again.",
     );
   }
   const rules = pillarRules(ctx.finished);
-  const path = PATHS.find((p) => p.match.test(goal)) ?? GENERIC;
+  const path = PATHS.find((p) => p.match.test(goal) || (pt && p.matchPt.test(goal))) ?? GENERIC;
   const short = goal.trim().replace(/\s+/g, " ");
   const quoted = short.length > 180 ? `${short.slice(0, 177)}…` : short;
 
@@ -270,14 +294,17 @@ export function libraryMission(ctx: CoachContext, goal: string): { summary: stri
     const difficulty = Math.max(1, Math.min(step.difficulty, Math.max(limit, 1)));
     const parsed = planChallengeSchema.safeParse({
       ...step,
+      title: t(step.title),
+      description: t(step.description),
+      unit: t(step.unit),
       pillars,
       difficulty,
       cadence: step.duration_days <= 10 ? "weekly" : step.duration_days <= 45 ? "monthly" : "quarterly",
       verification_level: difficulty <= 1 ? "self" : "proof",
-      goal_link: `A step toward your goal: “${quoted}”`.slice(0, 300),
+      goal_link: t("A step toward your goal: “{goal}”", { goal: quoted }).slice(0, 300),
     });
     return parsed.success ? [parsed.data] : [];
   });
   if (challenges.length < 3) throw new PlanGenerationError("A mission could not be built for this goal. Create the steps yourself with New challenge.");
-  return { summary: path.summary, challenges };
+  return { summary: t(path.summary), challenges };
 }

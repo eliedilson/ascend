@@ -4,11 +4,16 @@ import { ChallengeForm } from "@/components/challenge-form";
 import { PageHeader } from "@/components/page-header";
 import { isChallengeTag, type ChallengeFormValues } from "@/lib/challenge-schema";
 import { getChallengeDetail } from "@/lib/data";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Edit challenge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Edit challenge") };
+}
 
 export default async function EditChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const t = await getT();
   const detail = await getChallengeDetail(id);
   if (!detail) notFound();
   const { row } = detail;
@@ -33,7 +38,7 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
 
   return (
     <div className="rise-in max-w-3xl">
-      <PageHeader eyebrow="Challenges" title="Edit challenge" />
+      <PageHeader eyebrow={t("Challenges")} title={t("Edit challenge")} />
       <ChallengeForm initial={initial} userChallengeId={id} locked={row.status === "active"} />
     </div>
   );

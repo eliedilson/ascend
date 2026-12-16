@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
 import type { Notification, NotificationType } from "@/lib/coach";
+import { useT } from "@/lib/i18n/client";
+import { translateNotification } from "@/lib/i18n/notifications";
+import type { T } from "@/lib/i18n/translate";
 import { deleteNotification, markNotificationsRead } from "./actions";
 
 const ICONS: Record<NotificationType, LucideIcon> = {
@@ -22,16 +25,17 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   announcement: Megaphone,
 };
 
-function when(iso: string): string {
+function when(iso: string, t: T): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) return t("{n} min ago", { n: minutes });
+  if (minutes < 1440) return t("{n} h ago", { n: Math.round(minutes / 60) });
   const days = Math.round(minutes / 1440);
-  return days === 1 ? "yesterday" : `${days} days ago`;
+  return days === 1 ? t("yesterday") : t("{n} days ago", { n: days });
 }
 
 export function NotificationList({ notifications }: { notifications: Notification[] }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const unread = notifications.filter((n) => !n.read_at).length;
@@ -44,7 +48,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
     });
 
   if (!notifications.length) {
-    return <EmptyState title="Nothing yet" body="Deadline reminders, verification requests, squad activity and your reports will show up here." />;
+    return <EmptyState title={t("Nothing yet")} body={t("Deadline reminders, verification requests, squad activity and your reports will show up here.")} />;
   }
 
   return (
@@ -56,25 +60,26 @@ export function NotificationList({ notifications }: { notifications: Notificatio
       ) : null}
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-ink-muted" role="status">
-          {unread ? `${unread} unread` : "All caught up"}
+          {unread ? t("{n} unread", { n: unread }) : t("All caught up")}
         </p>
         {unread ? (
           <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => markNotificationsRead(null))}>
-            Mark all as read
+            {t("Mark all as read")}
           </Button>
         ) : null}
       </div>
       <ul className="space-y-2">
         {notifications.map((n) => {
           const Icon = ICONS[n.type] ?? Bell;
+          const shown = translateNotification(t, n.title, n.body);
           const content = (
             <>
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
-                {!n.read_at ? <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}
-                <span className="min-w-0 break-words">{n.title}</span>
+                {!n.read_at ? <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label={t("Unread")} /> : null}
+                <span className="min-w-0 break-words">{shown.title}</span>
               </p>
-              {n.body ? <p className="mt-0.5 break-words text-sm text-ink-muted">{n.body}</p> : null}
-              <p className="mt-1 text-xs text-ink-faint">{when(n.created_at)}</p>
+              {shown.body ? <p className="mt-0.5 break-words text-sm text-ink-muted">{shown.body}</p> : null}
+              <p className="mt-1 text-xs text-ink-faint">{when(n.created_at, t)}</p>
             </>
           );
           return (
@@ -91,7 +96,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
                 type="button"
                 disabled={pending}
                 onClick={() => run(() => deleteNotification(n.id))}
-                aria-label={`Remove notification: ${n.title}`}
+                aria-label={t("Remove notification: {title}", { title: shown.title })}
                 className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-surface-3 hover:text-ink"
               >
                 <X size={15} aria-hidden />

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Notice, Textarea } from "@/components/ui/field";
+import { useT } from "@/lib/i18n/client";
 import { reviewPeer, reviewProofUrl } from "../../actions";
 
 export function ReviewForm({ userChallengeId, owner }: { userChallengeId: string; owner: string }) {
   const router = useRouter();
+  const t = useT();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -16,19 +18,19 @@ export function ReviewForm({ userChallengeId, owner }: { userChallengeId: string
 
   const submit = (approve: boolean) => {
     setError(null);
-    if (!approve && note.trim().length < 10) return setError("Say what’s missing so they can fix it (at least 10 characters).");
+    if (!approve && note.trim().length < 10) return setError(t("Say what’s missing so they can fix it (at least 10 characters)."));
     start(async () => {
       const result = await reviewPeer(userChallengeId, approve, note);
       if (!result.ok) return setError(result.error);
       const status = (result.data as { status?: string } | null)?.status;
       setDone(
         status === "verified"
-          ? `That was the second approval — ${owner}’s challenge is verified.`
+          ? t("That was the second approval — {owner}’s challenge is verified.", { owner })
           : status === "returned"
-            ? `Sent back to ${owner} with the feedback.`
+            ? t("Sent back to {owner} with the feedback.", { owner })
             : approve
-              ? "Approved. One more squad mate is needed."
-              : `Your feedback was recorded for ${owner}.`,
+              ? t("Approved. One more squad mate is needed.")
+              : t("Your feedback was recorded for {owner}.", { owner }),
       );
       router.refresh();
     });
@@ -38,17 +40,17 @@ export function ReviewForm({ userChallengeId, owner }: { userChallengeId: string
 
   return (
     <div className="-mt-2 space-y-4">
-      <p className="text-sm text-ink-muted">Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment — it tells them what’s missing.</p>
-      <Field label="Note (required to send back)" htmlFor="review-note">
+      <p className="text-sm text-ink-muted">{t("Approve only if the evidence honestly shows the target was reached. Sending it back isn’t a punishment — it tells them what’s missing.")}</p>
+      <Field label={t("Note (required to send back)")} htmlFor="review-note">
         <Textarea id="review-note" rows={2} maxLength={500} className="min-h-16!" value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       {error ? <Notice>{error}</Notice> : null}
       <div className="flex flex-wrap gap-3">
         <Button disabled={pending} onClick={() => submit(true)}>
-          {pending ? "Saving…" : "Approve"}
+          {pending ? t("Saving…") : t("Approve")}
         </Button>
         <Button variant="secondary" disabled={pending} onClick={() => submit(false)}>
-          Send back
+          {t("Send back")}
         </Button>
       </div>
     </div>

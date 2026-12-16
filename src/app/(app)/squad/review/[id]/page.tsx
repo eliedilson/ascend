@@ -4,21 +4,24 @@ import Link from "next/link";
 import { PillarChip } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { formatDate } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
 import { isPillar } from "@/lib/pillars";
 import { DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
 import { getReviewDetail, getSquad, memberName } from "@/lib/squad-data";
 import { ProofFileLink, ReviewForm } from "./review-form";
 
-export const metadata: Metadata = { title: "Verify a challenge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Verify a challenge") };
+}
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, ctx] = await Promise.all([getReviewDetail(id), getSquad()]);
+  const [detail, ctx, t] = await Promise.all([getReviewDetail(id), getSquad(), getT()]);
 
   const back = (
     <Link href="/squad" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
-      <ArrowLeft size={15} aria-hidden /> Back to the feed
+      <ArrowLeft size={15} aria-hidden /> {t("Back to the feed")}
     </Link>
   );
 
@@ -27,24 +30,24 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <div className="rise-in max-w-2xl">
         {back}
         <Card>
-          <h1 className="text-base font-semibold text-ink">Nothing to review here</h1>
-          <p className="mt-2 text-sm text-ink-muted">This request has already been settled, or it isn’t from someone in your squad.</p>
+          <h1 className="text-base font-semibold text-ink">{t("Nothing to review here")}</h1>
+          <p className="mt-2 text-sm text-ink-muted">{t("This request has already been settled, or it isn’t from someone in your squad.")}</p>
           <Link href="/squad" className={buttonClass("secondary", "sm", "mt-4")}>
-            Go to the feed
+            {t("Go to the feed")}
           </Link>
         </Card>
       </div>
     );
   }
 
-  const owner = memberName(ctx.profiles[detail.owner_id]);
+  const owner = memberName(ctx.profiles[detail.owner_id], t);
   return (
     <div className="rise-in max-w-2xl">
       {back}
-      <p className="eyebrow">Peer verification</p>
+      <p className="eyebrow">{t("Peer verification")}</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{detail.title}</h1>
       <p className="mt-2 text-ink-muted">
-        {owner} says this is done and is asking two squad mates to confirm it. {detail.approvals} of 2 approvals so far.
+        {t("{owner} says this is done and is asking two squad mates to confirm it. {n} of 2 approvals so far.", { owner, n: detail.approvals })}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {detail.pillars.filter(isPillar).map((p) => (
@@ -54,29 +57,29 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
       <div className="mt-6 space-y-4">
         <Card>
-          <CardHeader eyebrow="The challenge" title="What they committed to" />
+          <CardHeader eyebrow={t("The challenge")} title={t("What they committed to")} />
           {detail.description ? <p className="-mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{detail.description}</p> : null}
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-            <Fact label="Target" value={`${Number(detail.target_value).toLocaleString("en-US")} ${detail.unit}`} />
-            <Fact label="Logged" value={`${Number(detail.progress).toLocaleString("en-US")} ${detail.unit}`} />
-            <Fact label="Entries" value={String(detail.logs)} />
-            <Fact label="Difficulty" value={`${detail.difficulty} · ${DIFFICULTY_LABELS[detail.difficulty]}`} />
+            <Fact label={t("Target")} value={`${t.num(Number(detail.target_value))} ${detail.unit}`} />
+            <Fact label={t("Logged")} value={`${t.num(Number(detail.progress))} ${detail.unit}`} />
+            <Fact label={t("Entries")} value={String(detail.logs)} />
+            <Fact label={t("Difficulty")} value={`${detail.difficulty} · ${t(DIFFICULTY_LABELS[detail.difficulty] ?? "")}`} />
           </dl>
           {detail.start_date && detail.deadline ? (
             <p className="mt-4 text-xs text-ink-faint">
-              {formatDate(detail.start_date)} – {formatDate(detail.deadline)}
+              {t.date(detail.start_date)} – {t.date(detail.deadline)}
             </p>
           ) : null}
         </Card>
 
         <Card>
-          <CardHeader eyebrow="The evidence" title="Proof" />
+          <CardHeader eyebrow={t("The evidence")} title={t("Proof")} />
           <ul className="space-y-3">
             {detail.proofs.map((p) => {
               const link = p.link_url && /^https?:\/\//i.test(p.link_url) ? p.link_url : null;
               return (
                 <li key={p.id} className="rounded-[12px] border border-line bg-surface-2/60 p-4">
-                  <p className="text-sm font-medium text-ink">{PROOF_LABELS[p.kind as keyof typeof PROOF_LABELS] ?? "Proof"}</p>
+                  <p className="text-sm font-medium text-ink">{t(PROOF_LABELS[p.kind as keyof typeof PROOF_LABELS] ?? "Proof")}</p>
                   {p.body ? <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{p.body}</p> : null}
                   {p.lessons?.length ? (
                     <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-muted">
@@ -92,7 +95,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                       <span className="truncate">{link}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
                     </a>
                   ) : null}
-                  {p.file_path ? <ProofFileLink userChallengeId={detail.id} proofId={p.id} name={p.file_name ?? "Open file"} /> : null}
+                  {p.file_path ? <ProofFileLink userChallengeId={detail.id} proofId={p.id} name={p.file_name ?? t("Open file")} /> : null}
                 </li>
               );
             })}
@@ -100,11 +103,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Your call" title={detail.my_decision === null ? "Does the proof show it was done?" : "You’ve already reviewed this"} />
+          <CardHeader eyebrow={t("Your call")} title={detail.my_decision === null ? t("Does the proof show it was done?") : t("You’ve already reviewed this")} />
           {detail.my_decision === null ? (
             <ReviewForm userChallengeId={detail.id} owner={owner} />
           ) : (
-            <p className="-mt-2 text-sm text-ink-muted">You {detail.my_decision ? "approved" : "sent back"} this request. It needs two squad mates in total.</p>
+            <p className="-mt-2 text-sm text-ink-muted">{detail.my_decision ? t("You approved this request. It needs two squad mates in total.") : t("You sent back this request. It needs two squad mates in total.")}</p>
           )}
         </Card>
       </div>

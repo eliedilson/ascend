@@ -1,6 +1,9 @@
+"use client";
+
 import { Brain, Coins, Dumbbell, HeartHandshake, Mountain, Sparkles, type LucideIcon } from "lucide-react";
 import { PILLAR_META, type Pillar } from "@/lib/pillars";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 export const PILLAR_ICONS: Record<Pillar, LucideIcon> = {
   wealth: Coins,
@@ -30,11 +33,12 @@ export function PillarIcon({
 
 export function PillarChip({ pillar, className, muted = false }: { pillar: Pillar; className?: string; muted?: boolean }) {
   const meta = PILLAR_META[pillar];
+  const t = useT();
   if (muted) {
     return (
       <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink-muted", className)}>
         <PillarIcon pillar={pillar} size={13} muted />
-        {meta.short}
+        {t(meta.short)}
       </span>
     );
   }
@@ -48,7 +52,7 @@ export function PillarChip({ pillar, className, muted = false }: { pillar: Pilla
       }}
     >
       <PillarIcon pillar={pillar} size={13} />
-      {meta.short}
+      {t(meta.short)}
     </span>
   );
 }

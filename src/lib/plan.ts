@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { T } from "./i18n/translate";
 import { PILLARS } from "./pillars";
 
 export const CADENCES = ["daily", "weekly", "monthly", "quarterly", "annual", "life"] as const;
@@ -20,6 +21,11 @@ export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number], string> = {
 
 export const DIFFICULTY_LABELS = ["", "Gentle", "Steady", "Demanding", "Hard", "Extreme"] as const;
 export const BASE_XP: Record<number, number> = { 1: 50, 2: 100, 3: 200, 4: 400, 5: 800 };
+
+/** A challenge's length, e.g. "30 days". English has always said "days" here, even for one; other languages get their singular. */
+export function daysLabel(days: number, t: T): string {
+  return t.locale === "en" ? `${days} days` : t.n(days, "{n} day", "{n} days", { n: String(days) });
+}
 
 /** A starter challenge as the user sees and edits it before accepting. */
 export const planChallengeSchema = z

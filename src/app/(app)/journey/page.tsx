@@ -10,19 +10,36 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getBadges, getJourneyAnalytics } from "@/lib/coach-data";
 import { getLevels, getPillarScores, getSession } from "@/lib/data";
-import { formatDate } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 import { frameOf } from "@/lib/frames";
 import { levelState } from "@/lib/levels";
 import { getSkillSummary } from "@/lib/pillar-journey";
 import { pillarRank } from "@/lib/pillar-rank";
-import { RECORD_LABEL, getRecords } from "@/lib/records";
+import { RECORD_LABEL, getRecords, recordUnit } from "@/lib/records";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
-export const metadata: Metadata = { title: "My Journey" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("My Journey") };
+}
+
+/** Timeline lines arrive as English sentences built around a title; the fixed part is translated here. */
+function timelineLabel(label: string, t: T): string {
+  if (t.locale === "en") return label;
+  const verified = /^Verified “([\s\S]*)” · \+(\d+) XP$/.exec(label);
+  if (verified) return t("Verified “{title}” · +{xp} XP", { title: verified[1], xp: verified[2] });
+  const badge = /^Earned the badge ([\s\S]*)$/.exec(label);
+  if (badge) return t("Earned the badge {badge}", { badge: t(badge[1]) });
+  const dream = /^Made a dream real: ([\s\S]*)$/.exec(label);
+  if (dream) return t("Made a dream real: {title}", { title: dream[1] });
+  return t(label);
+}
 
 export default async function JourneyPage() {
   const [{ profile }, scores, levels, badges, analytics, skills] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics(), getSkillSummary(PILLARS)]);
   const records = await getRecords();
+  const t = await getT();
   const earned = badges.filter((b) => b.earned_at).length;
   const maxXp = Math.max(1, ...analytics.weeks.map((w) => w.xp));
   const maxPillar = Math.max(1, ...PILLARS.map((p) => analytics.byPillar[p]));
@@ -31,18 +48,18 @@ export default async function JourneyPage() {
 
   return (
     <div className="rise-in pillar-colour">
-      <PageHeader eyebrow="My Journey" title="Where you stand" description="Levels measure effort and verified accomplishment — never income or appearance." />
+      <PageHeader eyebrow={t("My Journey")} title={t("Where you stand")} description={t("Levels measure effort and verified accomplishment — never income or appearance.")} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader eyebrow="Balance" title="Life Radar" />
+          <CardHeader eyebrow={t("Balance")} title={t("Life Radar")} />
           <LifeRadar muted scores={scores} gate={gate} height={340} />
         </Card>
 
         <div className="min-w-0 space-y-4">
           <LevelCard state={state} xp={profile.xp} scores={scores} />
           <Card>
-            <CardHeader eyebrow="Scores" title="Pillars" />
+            <CardHeader eyebrow={t("Scores")} title={t("Pillars")} />
             <ul className="space-y-3.5">
               {PILLARS.map((p) => (
                 <li key={p}>
@@ -50,10 +67,12 @@ export default async function JourneyPage() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
                       <PillarIcon pillar={p} muted />
-                      <span className="truncate group-hover:underline">{PILLAR_META[p].label}</span>
+                      <span className="truncate group-hover:underline">{t(PILLAR_META[p].label)}</span>
                       <span className="hidden truncate text-xs font-normal text-ink-faint sm:inline">
-                        {pillarRank(scores[p]).name}
-                        {skills[p] ? ` · ${skills[p]!.unlocked} of ${skills[p]!.total} skills${skills[p]!.available ? ` · ${skills[p]!.available} to spend` : ""}` : ""}
+                        {t(pillarRank(scores[p]).name)}
+                        {skills[p]
+                          ? ` · ${t("{unlocked} of {total} skills", { unlocked: skills[p]!.unlocked, total: skills[p]!.total })}${skills[p]!.available ? ` · ${t("{n} to spend", { n: skills[p]!.available })}` : ""}`
+                          : ""}
                       </span>
                     </span>
                     <span className="font-mono tabular-nums text-ink-muted">
@@ -73,7 +92,7 @@ export default async function JourneyPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader eyebrow="The climb" title="Levels" />
+        <CardHeader eyebrow={t("The climb")} title={t("Levels")} />
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {levels.map((l) => {
             const reached = l.level <= profile.level;
@@ -88,14 +107,14 @@ export default async function JourneyPage() {
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-ink-faint">LV {l.level}</span>
-                  {reached ? <Check size={14} className="text-primary" aria-label="Reached" /> : <Lock size={13} className="text-ink-faint" aria-label="Locked" />}
+                  <span className="font-mono text-xs text-ink-faint">{t("LV {n}", { n: l.level })}</span>
+                  {reached ? <Check size={14} className="text-primary" aria-label={t("Reached")} /> : <Lock size={13} className="text-ink-faint" aria-label={t("Locked")} />}
                 </div>
-                <p className={cn("mt-1.5 font-medium", reached ? "text-ink" : "text-ink-muted")}>{l.title}</p>
+                <p className={cn("mt-1.5 font-medium", reached ? "text-ink" : "text-ink-muted")}>{t(l.title)}</p>
                 <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-faint">
-                  {l.xp_required.toLocaleString("en-US")} XP{l.min_pillar_score > 0 ? ` · ${l.min_pillar_score}+ each` : ""}
+                  {t.num(l.xp_required)} XP{l.min_pillar_score > 0 ? ` · ${t("{n}+ each", { n: l.min_pillar_score })}` : ""}
                 </p>
-                {l.level > 1 ? <p className="mt-1 text-xs text-ink-faint">Unlocks the {frameOf(l.level).name} frame and a special mission</p> : null}
+                {l.level > 1 ? <p className="mt-1 text-xs text-ink-faint">{t("Unlocks the {frame} frame and a special mission", { frame: t(frameOf(l.level).name) })}</p> : null}
               </li>
             );
           })}
@@ -104,18 +123,22 @@ export default async function JourneyPage() {
 
       {records.length ? (
         <Card className="mt-4" data-records>
-          <CardHeader eyebrow="Your own bests" title="Personal records" />
-          <p className="-mt-2 mb-4 text-sm text-ink-muted">Measured against nobody but you.</p>
+          <CardHeader eyebrow={t("Your own bests")} title={t("Personal records")} />
+          <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
           <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {records.map((r) => (
               <div key={r.key} className="rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
-                <dt className="text-xs text-ink-muted">{RECORD_LABEL[r.key].label}</dt>
+                <dt className="text-xs text-ink-muted">{t(RECORD_LABEL[r.key].label)}</dt>
                 <dd className="mt-1 text-sm text-ink">
-                  <span className="font-mono text-lg font-semibold tabular-nums">{r.value.toLocaleString("en-US")}</span> {RECORD_LABEL[r.key].unit(r.value)}
+                  <span className="font-mono text-lg font-semibold tabular-nums">{t.num(r.value)}</span> {recordUnit(r.key, r.value, t)}
                 </dd>
                 <dd className="mt-0.5 truncate text-xs text-ink-faint">
                   {r.key === "longest" && r.title ? `${r.title} · ` : ""}
-                  {r.key === "longest" ? formatDate(r.on) : r.key === "month_verified" ? new Date(`${r.on}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : `week ending ${formatDate(r.on)}`}
+                  {r.key === "longest"
+                    ? t.date(r.on)
+                    : r.key === "month_verified"
+                      ? new Date(`${r.on}T00:00:00Z`).toLocaleDateString(t.locale === "en" ? "en-GB" : t.intl, { month: "long", year: "numeric", timeZone: "UTC" })
+                      : t("week ending {date}", { date: t.date(r.on) })}
                 </dd>
               </div>
             ))}
@@ -124,7 +147,7 @@ export default async function JourneyPage() {
       ) : null}
 
       <Card className="mt-4 scroll-mt-24" id="achievements">
-        <CardHeader eyebrow="Achievements" title={`Badges · ${earned} of ${badges.length}`} />
+        <CardHeader eyebrow={t("Achievements")} title={t("Badges · {earned} of {total}", { earned, total: badges.length })} />
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {badges.map((b) => {
             return (
@@ -136,9 +159,9 @@ export default async function JourneyPage() {
                   {b.earned_at ? <BadgeIcon icon={b.icon} size={18} /> : <Lock size={15} className="text-ink-faint" aria-hidden />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink">{b.name}</p>
-                  <p className="text-sm text-ink-muted">{b.description}</p>
-                  <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? `Earned ${formatDate(b.earned_at.slice(0, 10))}` : "Not earned yet"}</p>
+                  <p className="text-sm font-medium text-ink">{t(b.name)}</p>
+                  <p className="text-sm text-ink-muted">{t(b.description)}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? t("Earned {date}", { date: t.date(b.earned_at.slice(0, 10)) }) : t("Not earned yet")}</p>
                 </div>
               </li>
             );
@@ -148,47 +171,47 @@ export default async function JourneyPage() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader eyebrow="Analytics" title="XP earned, last 8 weeks" />
+          <CardHeader eyebrow={t("Analytics")} title={t("XP earned, last 8 weeks")} />
           {analytics.weeks.some((w) => w.xp > 0) ? (
-            <ol className="flex h-40 items-end gap-2" aria-label="XP earned per week">
+            <ol className="flex h-40 items-end gap-2" aria-label={t("XP earned per week")}>
               {analytics.weeks.map((w) => (
                 <li key={w.start} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                   <span className="font-mono text-[11px] tabular-nums text-ink-muted">{w.xp || ""}</span>
                   <span className="bar-fill w-full rounded-t-[6px] bg-primary" style={{ height: `${Math.max(w.xp ? 6 : 2, (w.xp / maxXp) * 100)}%`, opacity: w.xp ? 1 : 0.25 }} />
                   <span className="text-[11px] text-ink-faint">
-                    <span className="sr-only">Week of </span>
-                    {formatDate(w.start).replace(/,? \d{4}$/, "")}
+                    <span className="sr-only">{t("Week of ")}</span>
+                    {t.locale === "en" ? t.date(w.start).replace(/,? \d{4}$/, "") : t.date(w.start, { year: undefined })}
                   </span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-ink-muted">No XP in the last eight weeks yet. Verify a challenge and it shows here.</p>
+            <p className="text-sm text-ink-muted">{t("No XP in the last eight weeks yet. Verify a challenge and it shows here.")}</p>
           )}
           <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
             <div>
-              <dt className="text-ink-faint">Verified</dt>
+              <dt className="text-ink-faint">{t("Verified")}</dt>
               <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.verified}</dd>
             </div>
             <div>
-              <dt className="text-ink-faint">Completion rate</dt>
+              <dt className="text-ink-faint">{t("Completion rate")}</dt>
               <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.completionRate === null ? "—" : `${analytics.totals.completionRate}%`}</dd>
             </div>
             <div>
-              <dt className="text-ink-faint">Active days (30)</dt>
+              <dt className="text-ink-faint">{t("Active days (30)")}</dt>
               <dd className="mt-0.5 font-mono text-lg tabular-nums text-ink">{analytics.totals.activeDays30}</dd>
             </div>
           </dl>
         </Card>
 
         <Card className="min-w-0">
-          <CardHeader eyebrow="Analytics" title="Verified challenges by pillar" />
+          <CardHeader eyebrow={t("Analytics")} title={t("Verified challenges by pillar")} />
           <ul className="space-y-3">
             {PILLARS.map((p) => (
               <li key={p} className="flex items-center gap-3 text-sm">
                 <span className="flex w-24 shrink-0 items-center gap-2 text-ink">
                   <PillarIcon pillar={p} muted />
-                  {PILLAR_META[p].label}
+                  {t(PILLAR_META[p].label)}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
                   <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: "var(--text-muted)" }} />
@@ -201,14 +224,14 @@ export default async function JourneyPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader eyebrow="Timeline" title="How you got here" />
+        <CardHeader eyebrow={t("Timeline")} title={t("How you got here")} />
         <ol className="space-y-3">
-          {analytics.timeline.map((t, i) => (
+          {analytics.timeline.map((e, i) => (
             <li key={i} className="flex gap-3 text-sm">
-              <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", t.kind === "badge" || t.kind === "dream" ? "bg-success" : t.kind === "challenge" ? "bg-primary" : "bg-ink-faint")} />
-              <span className="min-w-0 flex-1 text-ink">{t.label}</span>
-              <time dateTime={t.date} className="shrink-0 text-ink-faint">
-                {formatDate(t.date.slice(0, 10))}
+              <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "badge" || e.kind === "dream" ? "bg-success" : e.kind === "challenge" ? "bg-primary" : "bg-ink-faint")} />
+              <span className="min-w-0 flex-1 text-ink">{timelineLabel(e.label, t)}</span>
+              <time dateTime={e.date} className="shrink-0 text-ink-faint">
+                {t.date(e.date.slice(0, 10))}
               </time>
             </li>
           ))}

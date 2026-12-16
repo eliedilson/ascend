@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getT } from "@/lib/i18n/server";
 import { allowedPushEndpoint, dispatchPushes, pushConfigured } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ async function session() {
   } = await supabase.auth.getUser();
   return { supabase, user };
 }
-const EXPIRED = { ok: false as const, error: "Your session has expired. Sign in again." };
+const expired = async () => ({ ok: false as const, error: (await getT())("Your session has expired. Sign in again.") });
 const message = (error: { code?: string; message: string }, fallback: string) => {
   if (error.code !== "P0001") return fallback;
   const text = error.message.trim();
@@ -35,32 +36,35 @@ export async function pushState(endpoint: string | null): Promise<{ thisDevice: 
 }
 
 export async function subscribePush(input: unknown): Promise<Result> {
-  if (!pushConfigured()) return { ok: false, error: "Push notifications are not set up on this server yet." };
+  const t = await getT();
+  if (!pushConfigured()) return { ok: false, error: t("Push notifications are not set up on this server yet.") };
   const parsed = subscription.safeParse(input);
-  if (!parsed.success || !allowedPushEndpoint(parsed.data.endpoint)) return { ok: false, error: "This browser’s push service is not supported." };
+  if (!parsed.success || !allowedPushEndpoint(parsed.data.endpoint)) return { ok: false, error: t("This browser’s push service is not supported.") };
   const { supabase, user } = await session();
-  if (!user) return EXPIRED;
+  if (!user) return expired();
   const { error } = await supabase.rpc("save_push_subscription", { p_endpoint: parsed.data.endpoint, p_p256dh: parsed.data.keys.p256dh, p_auth: parsed.data.keys.auth, p_label: parsed.data.label });
-  if (error) return { ok: false, error: message(error, "Push could not be turned on. Try again.") };
+  if (error) return { ok: false, error: t(message(error, "Push could not be turned on. Try again.")) };
   return { ok: true };
 }
 
 export async function unsubscribePush(endpoint: string): Promise<Result> {
   if (!z.url().max(1000).safeParse(endpoint).success) return { ok: true };
+  const t = await getT();
   const { supabase, user } = await session();
-  if (!user) return EXPIRED;
+  if (!user) return expired();
   const { error } = await supabase.rpc("remove_push_subscription", { p_endpoint: endpoint });
-  if (error) return { ok: false, error: "Push could not be turned off. Try again." };
+  if (error) return { ok: false, error: t("Push could not be turned off. Try again.") };
   return { ok: true };
 }
 
 export async function sendTestPush(): Promise<Result> {
-  if (!pushConfigured()) return { ok: false, error: "Push notifications are not set up on this server yet." };
+  const t = await getT();
+  if (!pushConfigured()) return { ok: false, error: t("Push notifications are not set up on this server yet.") };
   const { supabase, user } = await session();
-  if (!user) return EXPIRED;
+  if (!user) return expired();
   const { error } = await supabase.rpc("queue_test_push");
-  if (error) return { ok: false, error: message(error, "The test could not be sent. Try again.") };
+  if (error) return { ok: false, error: t(message(error, "The test could not be sent. Try again.")) };
   const outcome = await dispatchPushes();
-  if (!outcome) return { ok: false, error: "The test could not be sent. Try again." };
+  if (!outcome) return { ok: false, error: t("The test could not be sent. Try again.") };
   return { ok: true };
 }

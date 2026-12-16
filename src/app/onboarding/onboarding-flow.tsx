@@ -7,6 +7,7 @@ import { PillarChip, PillarIcon } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 import { BASE_XP, DIFFICULTY_LABELS, PROOF_LABELS, type Answers, type Plan, type PlanChallenge, distinctPillars } from "@/lib/plan";
 import { ChallengeEditor } from "@/components/challenge-editor";
@@ -88,7 +89,7 @@ function toDraft(a: StoredAnswers): Draft {
   };
 }
 
-async function postJson<T>(url: string, body?: unknown): Promise<T> {
+async function postJson<T>(t: ReturnType<typeof useT>, url: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -96,7 +97,7 @@ async function postJson<T>(url: string, body?: unknown): Promise<T> {
   });
   const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!response.ok || !data) {
-    throw new Error(data?.error ?? "Something went wrong. Try again.");
+    throw new Error(data?.error ?? t("Something went wrong. Try again."));
   }
   return data;
 }
@@ -110,6 +111,7 @@ export function OnboardingFlow({
   initialPlan: Plan | null;
   isRedo: boolean;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initialAnswers));
   const [step, setStep] = useState(() =>
     isRedo ? 0 : Math.min(STEPS.length - 1, Math.max(0, initialAnswers.current_step ?? 0)),
@@ -135,12 +137,12 @@ export function OnboardingFlow({
     setError(null);
     setStage("generating");
     try {
-      const { plan: generated, fallback } = await postJson<{ plan: Plan; fallback?: boolean }>("/api/onboarding/plan");
+      const { plan: generated, fallback } = await postJson<{ plan: Plan; fallback?: boolean }>(t, "/api/onboarding/plan");
       setFromLibrary(fallback === true);
       setPlan(generated);
       setStage("review");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof Error ? e.message : t("Something went wrong. Try again."));
       setStage("questions");
     }
   }
@@ -200,17 +202,17 @@ export function OnboardingFlow({
       <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-10 pt-10 sm:pt-16">
         {stage === "intro" ? (
           <div className="rise-in flex flex-1 flex-col" data-onboarding-intro>
-            <p className="eyebrow">Before you begin</p>
+            <p className="eyebrow">{t("Before you begin")}</p>
             <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
-              Let’s build your starting plan.
+              {t("Let’s build your starting plan.")}
             </h1>
-            <p className="mt-3 text-ink-muted">About five minutes. Three parts, and nothing starts until you approve it.</p>
+            <p className="mt-3 text-ink-muted">{t("About five minutes. Three parts, and nothing starts until you approve it.")}</p>
 
             <ol className="mt-8 space-y-3">
               {[
-                { title: "Answer nine questions", body: "Who you are, where you want to go and how much time you really have." },
-                { title: "ASCEND drafts your plan", body: "A mission statement and a few starter challenges sized to your week." },
-                { title: "You edit and approve", body: "Change, replace or remove anything. Only what you accept begins." },
+                { title: t("Answer nine questions"), body: t("Who you are, where you want to go and how much time you really have.") },
+                { title: t("ASCEND drafts your plan"), body: t("A mission statement and a few starter challenges sized to your week.") },
+                { title: t("You edit and approve"), body: t("Change, replace or remove anything. Only what you accept begins.") },
               ].map((item, i) => (
                 <li key={item.title} className="flex gap-4 rounded-[14px] border border-line bg-surface p-4">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2 font-mono text-xs text-ink-muted" aria-hidden>
@@ -227,17 +229,17 @@ export function OnboardingFlow({
             <ul className="mt-6 space-y-2 text-sm text-ink-muted">
               <li className="flex items-start gap-2">
                 <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-                Your answers are private. Nobody else sees them, and you can change them later.
+                {t("Your answers are private. Nobody else sees them, and you can change them later.")}
               </li>
               <li className="flex items-start gap-2">
                 <Check size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-                Each answer saves as you go, so you can stop and come back.
+                {t("Each answer saves as you go, so you can stop and come back.")}
               </li>
             </ul>
 
             <div className="mt-auto flex justify-end pt-10">
               <Button size="lg" onClick={() => setStage("questions")}>
-                Begin
+                {t("Begin")}
                 <ArrowRight size={16} aria-hidden />
               </Button>
             </div>
@@ -254,21 +256,21 @@ export function OnboardingFlow({
             }}
           >
             <p className="eyebrow" data-section>
-              {current.section}
+              {t(current.section)}
             </p>
             <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
-              {current.question}
+              {t(current.question)}
             </h1>
-            <p className="mt-3 text-ink-muted">{current.help}</p>
+            <p className="mt-3 text-ink-muted">{t(current.help)}</p>
 
             <div className="mt-8">
               {current.kind === "text" ? (
                 <Textarea
-                  aria-label={current.question}
+                  aria-label={t(current.question)}
                   autoFocus
                   rows={6}
                   maxLength={2000}
-                  placeholder={current.placeholder}
+                  placeholder={t(current.placeholder)}
                   value={draft[current.key]}
                   onChange={(e) => setDraft({ ...draft, [current.key]: e.target.value })}
                   onKeyDown={(e) => {
@@ -282,22 +284,24 @@ export function OnboardingFlow({
               ) : null}
 
               {current.kind === "text" && current.ideas ? (
-                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Ideas you can add">
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label={t("Ideas you can add")}>
                   {current.ideas.map((idea) => {
-                    const on = draft[current.key].toLowerCase().split(/\s*[,\n]\s*/).includes(idea.toLowerCase());
+                    // The words that go into the answer are the ones on the chip, in the reader's language.
+                    const label = t(idea);
+                    const on = draft[current.key].toLowerCase().split(/\s*[,\n]\s*/).includes(label.toLowerCase());
                     return (
                       <li key={idea}>
                         <button
                           type="button"
                           aria-pressed={on}
-                          onClick={() => toggleIdea(current.key, idea)}
+                          onClick={() => toggleIdea(current.key, label)}
                           className={cn(
                             "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                             on ? "border-primary/60 bg-primary/10 text-ink" : "border-line bg-surface text-ink-muted hover:text-ink",
                           )}
                         >
                           {on ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
-                          {idea}
+                          {label}
                         </button>
                       </li>
                     );
@@ -312,7 +316,7 @@ export function OnboardingFlow({
                       <div className="flex items-center justify-between">
                         <label htmlFor={r.key} className="flex items-center gap-2 text-sm font-medium text-ink">
                           <PillarIcon pillar={r.pillar} muted />
-                          {r.label}
+                          {t(r.label)}
                         </label>
                         <output htmlFor={r.key} className="font-mono text-sm tabular-nums text-ink">
                           {draft[r.key]}
@@ -340,11 +344,11 @@ export function OnboardingFlow({
                     <output htmlFor="hours" className="text-6xl font-semibold tabular-nums tracking-tight text-ink">
                       {draft.hours_per_week}
                     </output>
-                    <span className="text-ink-muted">hours per week</span>
+                    <span className="text-ink-muted">{t("hours per week")}</span>
                   </div>
                   <input
                     id="hours"
-                    aria-label="Hours per week"
+                    aria-label={t("Hours per week")}
                     type="range"
                     min={1}
                     max={40}
@@ -354,7 +358,7 @@ export function OnboardingFlow({
                     className="mt-5 w-full cursor-pointer"
                   />
                   <p className="mt-3 text-sm text-ink-faint">
-                    About {Math.round((draft.hours_per_week / 7) * 60)} minutes a day.
+                    {t("About {n} minutes a day.", { n: Math.round((draft.hours_per_week / 7) * 60) })}
                   </p>
                 </div>
               ) : null}
@@ -369,14 +373,14 @@ export function OnboardingFlow({
             <div className="mt-auto flex items-center justify-between gap-3 pt-10">
               <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0 || saving}>
                 <ArrowLeft size={16} aria-hidden />
-                Back
+                {t("Back")}
               </Button>
               <div className="flex items-center gap-4">
                 {current.kind === "text" ? (
-                  <span className="hidden text-xs text-ink-faint sm:inline">Saved as you go · Ctrl / ⌘ + Enter</span>
+                  <span className="hidden text-xs text-ink-faint sm:inline">{t("Saved as you go · Ctrl / ⌘ + Enter")}</span>
                 ) : null}
                 <Button type="submit" size="lg" disabled={!canContinue || saving}>
-                  {saving ? "Saving…" : step === STEPS.length - 1 ? "Build my plan" : "Continue"}
+                  {saving ? t("Saving…") : step === STEPS.length - 1 ? t("Build my plan") : t("Continue")}
                   {!saving ? <ArrowRight size={16} aria-hidden /> : null}
                 </Button>
               </div>
@@ -398,10 +402,10 @@ export function OnboardingFlow({
               ))}
             </div>
             <h1 ref={headingRef} tabIndex={-1} className="mt-10 text-2xl font-semibold tracking-tight text-ink outline-none">
-              ASCEND AI is reading your answers
+              {t("ASCEND AI is reading your answers")}
             </h1>
             <p className="mt-2 max-w-sm text-ink-muted">
-              Drafting your mission statement and starter challenges. This usually takes under a minute.
+              {t("Drafting your mission statement and starter challenges. This usually takes under a minute.")}
             </p>
           </div>
         ) : null}
@@ -439,6 +443,7 @@ function Review({
   onRegenerate: () => void;
   onEditAnswers: () => void;
 }) {
+  const t = useT();
   const [mission, setMission] = useState(plan.mission_statement);
   const [challenges, setChallenges] = useState<PlanChallenge[]>(plan.challenges);
   const [editing, setEditing] = useState<number | null>(null);
@@ -454,10 +459,10 @@ function Review({
     setError(null);
     setReplacing(index);
     try {
-      const { challenge } = await postJson<{ challenge: PlanChallenge }>("/api/onboarding/replace", { challenges, index });
+      const { challenge } = await postJson<{ challenge: PlanChallenge }>(t, "/api/onboarding/replace", { challenges, index });
       setChallenges((list) => list.map((c, i) => (i === index ? challenge : c)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof Error ? e.message : t("Something went wrong. Try again."));
     } finally {
       setReplacing(null);
     }
@@ -475,25 +480,26 @@ function Review({
 
   return (
     <div className="rise-in">
-      <p className="eyebrow">Your starting plan · draft</p>
+      <p className="eyebrow">{t("Your starting plan · draft")}</p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold tracking-tight text-ink outline-none sm:text-4xl">
-        Here’s where you begin.
+        {t("Here’s where you begin.")}
       </h1>
       <p className="mt-3 text-ink-muted">
-        Everything below is a draft. Edit it, replace what doesn’t fit, remove what you don’t want.
+        {t("Everything below is a draft. Edit it, replace what doesn’t fit, remove what you don’t want.")}
       </p>
       {fromLibrary ? (
         <div className="mt-5">
           <Notice tone="info">
-            ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote — edit
-            it freely.
+            {t(
+              "ASCEND AI is unavailable right now, so this plan was built from your own answers and the challenge library. Your mission is the words you wrote — edit it freely.",
+            )}
           </Notice>
         </div>
       ) : null}
 
       <section className="mt-9" aria-labelledby="mission-heading">
         <h2 id="mission-heading" className="text-sm font-medium text-ink">
-          Your mission statement
+          {t("Your mission statement")}
         </h2>
         <Textarea
           aria-labelledby="mission-heading"
@@ -504,24 +510,24 @@ function Review({
           onChange={(e) => setMission(e.target.value)}
         />
         <p className={cn("mt-1.5 text-xs", missionValid ? "text-ink-faint" : "text-danger")}>
-          {missionValid ? `${mission.length} / 600` : "Your mission statement needs at least 10 characters."}
+          {missionValid ? `${mission.length} / 600` : t("Your mission statement needs at least 10 characters.")}
         </p>
       </section>
 
       {!isRedo ? (
         <section className="mt-8" aria-labelledby="baseline-heading">
           <h2 id="baseline-heading" className="text-sm font-medium text-ink">
-            Your starting line
+            {t("Your starting line")}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            A baseline from your answers, out of 100. It starts low on purpose — the rest is earned through verified challenges.
+            {t("A baseline from your answers, out of 100. It starts low on purpose — the rest is earned through verified challenges.")}
           </p>
           <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {PILLARS.map((p) => (
               <li key={p} className="rounded-[10px] border border-line bg-surface px-3 py-2.5">
                 <span className="flex items-center gap-1.5 text-xs text-ink-muted">
                   <PillarIcon pillar={p} size={13} muted />
-                  {PILLAR_META[p].label}
+                  {t(PILLAR_META[p].label)}
                 </span>
                 <span className="mt-1 block font-mono text-lg tabular-nums text-ink">{plan.starting_scores[p]}</span>
               </li>
@@ -533,10 +539,10 @@ function Review({
       <section className="mt-8" aria-labelledby="challenges-heading">
         <div className="flex items-end justify-between gap-3">
           <h2 id="challenges-heading" className="text-sm font-medium text-ink">
-            Starter challenges
+            {t("Starter challenges")}
           </h2>
           <span className="text-xs text-ink-faint">
-            {challenges.length} challenge{challenges.length === 1 ? "" : "s"} · {pillarCount} pillar{pillarCount === 1 ? "" : "s"}
+            {t.n(challenges.length, "{n} challenge", "{n} challenges")} · {t.n(pillarCount, "{n} pillar", "{n} pillars")}
           </span>
         </div>
 
@@ -545,7 +551,7 @@ function Review({
             <li key={i} className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
               {replacing === i ? (
                 <p className="py-6 text-center text-sm text-ink-muted" role="status">
-                  Finding a different challenge…
+                  {t("Finding a different challenge…")}
                 </p>
               ) : editing === i ? (
                 <ChallengeEditor
@@ -560,25 +566,25 @@ function Review({
                       <PillarChip key={p} pillar={p} muted />
                     ))}
                     <span className="ml-auto font-mono text-xs text-ink-faint">
-                      {DIFFICULTY_LABELS[c.difficulty]} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
+                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-ink">{c.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{c.description}</p>
                   <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                     <div className="flex gap-1.5">
-                      <dt className="text-ink-faint">Target</dt>
+                      <dt className="text-ink-faint">{t("Target")}</dt>
                       <dd className="text-ink">
-                        {c.target_value.toLocaleString("en-US")} {c.unit}
+                        {t.num(c.target_value)} {c.unit}
                       </dd>
                     </div>
                     <div className="flex gap-1.5">
-                      <dt className="text-ink-faint">Time</dt>
-                      <dd className="text-ink">{c.duration_days} days</dd>
+                      <dt className="text-ink-faint">{t("Time")}</dt>
+                      <dd className="text-ink">{t.locale === "en" ? `${c.duration_days} days` : t.n(c.duration_days, "{n} day", "{n} days")}</dd>
                     </div>
                     <div className="flex gap-1.5">
-                      <dt className="text-ink-faint">Proof</dt>
-                      <dd className="text-ink">{c.verification_level === "self" ? "Self-verified" : PROOF_LABELS[c.proof_type]}</dd>
+                      <dt className="text-ink-faint">{t("Proof")}</dt>
+                      <dd className="text-ink">{c.verification_level === "self" ? t("Self-verified") : t(PROOF_LABELS[c.proof_type])}</dd>
                     </div>
                   </dl>
                   {c.goal_link ? (
@@ -587,21 +593,21 @@ function Review({
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button variant="secondary" size="sm" onClick={() => setEditing(i)} disabled={busy}>
                       <Pencil size={14} aria-hidden />
-                      Edit
+                      {t("Edit")}
                     </Button>
                     <Button variant="secondary" size="sm" onClick={() => replace(i)} disabled={busy}>
                       <RefreshCw size={14} aria-hidden />
-                      Replace
+                      {t("Replace")}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setChallenges((list) => list.filter((_, j) => j !== i))}
                       disabled={busy || challenges.length <= 1}
-                      aria-label={`Remove ${c.title}`}
+                      aria-label={t("Remove {title}", { title: c.title })}
                     >
                       <Trash2 size={14} aria-hidden />
-                      Remove
+                      {t("Remove")}
                     </Button>
                   </div>
                 </>
@@ -620,20 +626,19 @@ function Review({
       <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={onEditAnswers} disabled={busy}>
-            Edit my answers
+            {t("Edit my answers")}
           </Button>
           <Button variant="ghost" size="sm" onClick={onRegenerate} disabled={busy}>
-            Regenerate plan
+            {t("Regenerate plan")}
           </Button>
         </div>
         <Button size="lg" onClick={accept} disabled={busy || editing !== null || !missionValid || !challengesValid}>
-          {accepting ? "Starting…" : isRedo ? "Add these challenges" : "Start my ascent"}
+          {accepting ? t("Starting…") : isRedo ? t("Add these challenges") : t("Start my ascent")}
           {!accepting ? <ArrowRight size={16} aria-hidden /> : null}
         </Button>
       </div>
       <p className="mt-4 text-xs leading-relaxed text-ink-faint">
-        ASCEND AI offers suggestions, not guarantees or professional advice. For health or financial decisions that
-        matter, talk to a qualified professional.
+        {t("ASCEND AI offers suggestions, not guarantees or professional advice. For health or financial decisions that matter, talk to a qualified professional.")}
       </p>
     </div>
   );

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Input, Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import type { ChatMessage, MemberProfile } from "@/lib/squad-data";
 import { createClient } from "@/lib/supabase/client";
 import { deleteMessage, report, sendMessage } from "./actions";
@@ -15,6 +16,7 @@ type Props = { squadId: string; initial: ChatMessage[]; profiles: Record<string,
 const POLL_MS = 6000;
 
 export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props) {
+  const t = useT();
   const [messages, setMessages] = useState(initial);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
       <div
         ref={list}
         role="log"
-        aria-label="Squad chat"
+        aria-label={t("Squad chat")}
         aria-live="polite"
         className="flex-1 space-y-3 overflow-y-auto p-4"
         onScroll={(e) => {
@@ -85,7 +87,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
         {shown.length ? (
           shown.map((m) => {
             const author = m.author_id ? profiles[m.author_id] : null;
-            const name = author ? author.display_name || author.username : "Former member";
+            const name = author ? author.display_name || author.username : t("Former member");
             const mine = m.author_id === me;
             return (
               <div key={m.id} className={cn("group flex items-end gap-2", mine && "flex-row-reverse")}>
@@ -94,13 +96,13 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
                   {mine ? null : <p className="text-xs font-medium text-ink-muted">{name}</p>}
                   <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.body}</p>
                   <p className={cn("mt-0.5 text-[11px]", mine ? "text-white/70" : "text-ink-faint")}>
-                    {new Date(m.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                    {new Date(m.created_at).toLocaleTimeString(t.intl, { hour: "numeric", minute: "2-digit" })}
                   </p>
                 </div>
                 {!mine && m.author_id ? (
                   <button
                     type="button"
-                    aria-label="Report this message"
+                    aria-label={t("Report this message")}
                     aria-expanded={reporting === m.id}
                     onClick={() => {
                       setReason("");
@@ -115,7 +117,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
                 {mine || isAdmin ? (
                   <button
                     type="button"
-                    aria-label="Delete this message"
+                    aria-label={t("Delete this message")}
                     onClick={() =>
                       start(async () => {
                         const result = await deleteMessage(m.id);
@@ -132,7 +134,7 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
             );
           })
         ) : (
-          <p className="py-10 text-center text-sm text-ink-faint">No messages yet. Start the conversation.</p>
+          <p className="py-10 text-center text-sm text-ink-faint">{t("No messages yet. Start the conversation.")}</p>
         )}
       </div>
 
@@ -147,19 +149,19 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
               if (!result.ok) return setError(result.error);
               setReporting(null);
               setReason("");
-              setNotice("Reported to your squad admins.");
+              setNotice(t("Reported to your squad admins."));
             });
           }}
         >
           <label htmlFor="report-message" className="sr-only">
-            What is wrong with this message?
+            {t("What is wrong with this message?")}
           </label>
-          <Input id="report-message" className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this message?" autoFocus />
+          <Input id="report-message" className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("What is wrong with this message?")} autoFocus />
           <Button type="submit" size="sm" variant="secondary" disabled={pending}>
-            Send report
+            {t("Send report")}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setReporting(null)}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </form>
       ) : null}
@@ -193,15 +195,15 @@ export function Chat({ squadId, initial, profiles, blocked, me, isAdmin }: Props
         }}
       >
         <label htmlFor="chat-message" className="sr-only">
-          Message your squad
+          {t("Message your squad")}
         </label>
-        <Input id="chat-message" className="min-w-0 flex-1" maxLength={2000} autoComplete="off" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message your squad…" />
+        <Input id="chat-message" className="min-w-0 flex-1" maxLength={2000} autoComplete="off" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Message your squad…")} />
         <Button type="submit" disabled={pending || !body.trim()}>
-          Send
+          {t("Send")}
         </Button>
       </form>
       <p className="sr-only" role="status">
-        {live ? "Live updates connected" : "Checking for new messages every few seconds"}
+        {live ? t("Live updates connected") : t("Checking for new messages every few seconds")}
       </p>
     </div>
   );

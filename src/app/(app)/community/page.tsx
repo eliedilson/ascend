@@ -9,11 +9,15 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { getT } from "@/lib/i18n/server";
 import { PERIODS, SORTS, getCommunityFeed, getCommunityLeaderboard, getMembers, getMembership, getMyBlocks, type Period, type Sort } from "@/lib/community-data";
 import { FollowButton, JoinCard, LeaveButton, UnblockButton } from "./controls";
 import { Composer, PostList } from "./feed";
 
-export const metadata: Metadata = { title: "Community" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Community") };
+}
 
 const TABS = [
   { id: "feed", label: "Feed" },
@@ -32,19 +36,19 @@ type Search = { tab?: string; scope?: string; q?: string; sort?: string; period?
 
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const tab: Tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "feed";
-  const [membership, season] = await Promise.all([getMembership(), getSeason()]);
+  const tab: Tab = TABS.some((x) => x.id === sp.tab) ? (sp.tab as Tab) : "feed";
+  const [membership, season, t] = await Promise.all([getMembership(), getSeason(), getT()]);
 
   return (
     <>
       <PageHeader
-        eyebrow="Community"
-        title="Everyone on the climb"
-        description="Verified wins, level-ups and updates from ASCEND members who chose to share them. Only signed-in members can see this."
+        eyebrow={t("Community")}
+        title={t("Everyone on the climb")}
+        description={t("Verified wins, level-ups and updates from ASCEND members who chose to share them. Only signed-in members can see this.")}
         action={
           membership.joined ? (
             <Link href={`/community/u/${membership.username}`} className={buttonClass("secondary", "sm")}>
-              My public profile
+              {t("My public profile")}
             </Link>
           ) : null
         }
@@ -62,18 +66,18 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         </div>
       ) : null}
 
-      <nav aria-label="Community sections" className="mb-6 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((t) => (
+      <nav aria-label={t("Community sections")} className="mb-6 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((item) => (
           <Link
-            key={t.id}
-            href={t.id === "feed" ? "/community" : `/community?tab=${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
+            key={item.id}
+            href={item.id === "feed" ? "/community" : `/community?tab=${item.id}`}
+            aria-current={tab === item.id ? "page" : undefined}
             className={cn(
               "-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
-              tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
             )}
           >
-            {t.label}
+            {t(item.label)}
           </Link>
         ))}
       </nav>
@@ -92,39 +96,39 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 }
 
 async function FeedTab({ scope, joined }: { scope: "all" | "following"; joined: boolean }) {
-  const posts = await getCommunityFeed(scope);
+  const [posts, t] = await Promise.all([getCommunityFeed(scope), getT()]);
   return (
     <div className="max-w-2xl space-y-4">
       {joined ? <Composer /> : null}
       <div className="flex gap-2">
         <Link href="/community" aria-current={scope === "all" ? "true" : undefined} className={pill(scope === "all")}>
-          Everyone
+          {t("Everyone")}
         </Link>
         <Link href="/community?scope=following" aria-current={scope === "following" ? "true" : undefined} className={pill(scope === "following")}>
-          Following
+          {t("Following")}
         </Link>
       </div>
       {posts.length ? (
         <PostList posts={posts} />
       ) : scope === "following" ? (
         <EmptyState
-          title="Nothing from the people you follow yet"
-          body="Follow members from the People tab and their wins show up here."
+          title={t("Nothing from the people you follow yet")}
+          body={t("Follow members from the People tab and their wins show up here.")}
           action={
             <Link href="/community?tab=people" className={buttonClass("secondary", "sm")}>
-              Find people
+              {t("Find people")}
             </Link>
           }
         />
       ) : (
-        <EmptyState title="The community is quiet" body="When a member completes a challenge they marked Public, levels up or earns a badge, it shows up here." />
+        <EmptyState title={t("The community is quiet")} body={t("When a member completes a challenge they marked Public, levels up or earns a badge, it shows up here.")} />
       )}
     </div>
   );
 }
 
 async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
-  const [{ rows, total }, blocked] = await Promise.all([getMembers(query, sort), getMyBlocks()]);
+  const [{ rows, total }, blocked, t] = await Promise.all([getMembers(query, sort), getMyBlocks(), getT()]);
   const href = (s: Sort) => `/community?tab=people${query ? `&q=${encodeURIComponent(query)}` : ""}${s === "active" ? "" : `&sort=${s}`}`;
   return (
     <div className="space-y-4">
@@ -132,24 +136,24 @@ async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
         <input type="hidden" name="tab" value="people" />
         {sort !== "active" ? <input type="hidden" name="sort" value={sort} /> : null}
         <label htmlFor="member-search" className="sr-only">
-          Search members by name
+          {t("Search members by name")}
         </label>
         <div className="relative min-w-0 flex-1">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-          <Input id="member-search" name="q" defaultValue={query} maxLength={40} placeholder="Search by name" className="pl-9!" />
+          <Input id="member-search" name="q" defaultValue={query} maxLength={40} placeholder={t("Search by name")} className="pl-9!" />
         </div>
         <button type="submit" className={buttonClass("secondary", "md")}>
-          Search
+          {t("Search")}
         </button>
       </form>
       <div className="flex flex-wrap items-center gap-2">
         {SORTS.map((s) => (
           <Link key={s} href={href(s)} aria-current={sort === s ? "true" : undefined} className={pill(sort === s)}>
-            {SORT_LABELS[s]}
+            {t(SORT_LABELS[s])}
           </Link>
         ))}
         <span className="ml-auto text-sm text-ink-faint">
-          {total} {total === 1 ? "member" : "members"}
+          {total === 1 ? t("{n} member", { n: total }) : t("{n} members", { n: total })}
         </span>
       </div>
 
@@ -164,11 +168,11 @@ async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink hover:underline">
                       {name}
-                      {m.is_self ? <span className="ml-1.5 text-xs font-normal text-ink-faint">you</span> : null}
+                      {m.is_self ? <span className="ml-1.5 text-xs font-normal text-ink-faint">{t("you")}</span> : null}
                     </span>
                     <span className="block truncate text-xs text-ink-faint">
-                      Level {m.level}
-                      {m.level_title ? ` · ${m.level_title}` : ""} · {m.verified_30d} verified in 30 days
+                      {t("Level {n}", { n: m.level })}
+                      {m.level_title ? ` · ${t(m.level_title)}` : ""} · {t("{n} verified in 30 days", { n: m.verified_30d })}
                     </span>
                     {m.about ? <span className="mt-1.5 line-clamp-2 block break-words text-sm text-ink-muted">{m.about}</span> : null}
                   </span>
@@ -179,13 +183,13 @@ async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
           })}
         </ul>
       ) : (
-        <EmptyState title={query ? "No member matches that name" : "No one has joined yet"} body={query ? "Check the spelling, or clear the search to see everyone." : "Be the first: join the community from the card above."} />
+        <EmptyState title={query ? t("No member matches that name") : t("No one has joined yet")} body={query ? t("Check the spelling, or clear the search to see everyone.") : t("Be the first: join the community from the card above.")} />
       )}
 
       {blocked.length ? (
         <section aria-labelledby="blocked-heading" className="pt-6">
           <h2 id="blocked-heading" className="eyebrow mb-2">
-            People you blocked
+            {t("People you blocked")}
           </h2>
           <ul className="max-w-md divide-y divide-line rounded-[14px] border border-line bg-surface">
             {blocked.map((b) => (
@@ -202,19 +206,23 @@ async function PeopleTab({ query, sort }: { query: string; sort: Sort }) {
 }
 
 async function LeaderboardTab({ period, joined }: { period: Period; joined: boolean }) {
-  const board = await getCommunityLeaderboard(period);
+  const [board, t] = await Promise.all([getCommunityLeaderboard(period), getT()]);
   return (
     <div className="max-w-2xl space-y-4">
       <div className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (
           <Link key={p} href={p === "week" ? "/community?tab=leaderboard" : `/community?tab=leaderboard&period=${p}`} aria-current={period === p ? "true" : undefined} className={pill(period === p)}>
-            {PERIOD_LABELS[p]}
+            {t(PERIOD_LABELS[p])}
           </Link>
         ))}
       </div>
       <p className="text-sm text-ink-muted">
-        Ranked by XP from verified challenges — effort, never money.
-        {joined ? (board.me ? ` You are #${board.me.rank} with ${board.me.xp.toLocaleString("en-US")} XP.` : " Verify a challenge in this period to get on the board.") : " Join the community to appear here."}
+        {t("Ranked by XP from verified challenges — effort, never money.")}
+        {joined
+          ? board.me
+            ? ` ${t("You are #{rank} with {xp} XP.", { rank: board.me.rank, xp: t.num(board.me.xp) })}`
+            : ` ${t("Verify a challenge in this period to get on the board.")}`
+          : ` ${t("Join the community to appear here.")}`}
       </p>
       {board.rows.length ? (
         <ol className="divide-y divide-line rounded-[14px] border border-line bg-surface">
@@ -228,23 +236,23 @@ async function LeaderboardTab({ period, joined }: { period: Period; joined: bool
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-ink hover:underline">{name}</span>
                     <span className="flex items-center gap-1.5 text-xs text-ink-faint">
-                      Level {r.level}
+                      {t("Level {n}", { n: r.level })}
                       {r.streak_weeks > 0 ? (
                         <>
                           <span aria-hidden>·</span>
-                          <Flame size={12} aria-hidden /> {r.streak_weeks}-week streak
+                          <Flame size={12} aria-hidden /> {t("{n}-week streak", { n: r.streak_weeks })}
                         </>
                       ) : null}
                     </span>
                   </span>
                 </Link>
-                <span className="shrink-0 font-mono text-sm text-ink">{r.xp.toLocaleString("en-US")} XP</span>
+                <span className="shrink-0 font-mono text-sm text-ink">{t.num(r.xp)} XP</span>
               </li>
             );
           })}
         </ol>
       ) : (
-        <EmptyState title="No one is on the board yet" body={`No community member has earned XP ${period === "all" ? "yet" : period === "week" ? "this week" : "this month"}.`} />
+        <EmptyState title={t("No one is on the board yet")} body={period === "all" ? t("No community member has earned XP yet.") : period === "week" ? t("No community member has earned XP this week.") : t("No community member has earned XP this month.")} />
       )}
     </div>
   );

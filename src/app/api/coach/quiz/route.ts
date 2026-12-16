@@ -4,6 +4,7 @@ import { describeAiError } from "@/lib/ai/client";
 import { UnknownBookError, generateQuiz } from "@/lib/ai/coach";
 import { aiIsDown } from "@/lib/ai/fallback";
 import { PlanGenerationError } from "@/lib/ai/starter-plan";
+import { getT } from "@/lib/i18n/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,23 +21,24 @@ const body = z.object({
  * where the browser cannot read it; only the questions are returned.
  */
 export async function POST(request: NextRequest) {
+  const t = await getT();
   const parsed = body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "That request was not valid." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: t(parsed.error.issues[0]?.message ?? "That request was not valid.") }, { status: 400 });
   const { userChallengeId, book, author } = parsed.data;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Sign in to continue.") }, { status: 401 });
 
   const { data: row } = await supabase.from("user_challenges").select("id, status").eq("id", userChallengeId).eq("user_id", user.id).maybeSingle();
-  if (!row || row.status !== "active") return NextResponse.json({ error: "Quizzes can only be taken on a running challenge." }, { status: 400 });
+  if (!row || row.status !== "active") return NextResponse.json({ error: t("Quizzes can only be taken on a running challenge.") }, { status: 400 });
 
   // The answer key is written with the service role so that nobody can create a quiz with a key they know.
   const admin = createAdminClient();
   if (!admin) {
-    return NextResponse.json({ error: "The AI quiz is not set up on this server yet.", recall: true }, { status: 503 });
+    return NextResponse.json({ error: t("The AI quiz is not set up on this server yet."), recall: true }, { status: 503 });
   }
 
   try {
@@ -51,21 +53,21 @@ export async function POST(request: NextRequest) {
     });
     if (error || !attemptId) {
       const message = error?.code === "P0001" ? error.message.charAt(0).toUpperCase() + error.message.slice(1) + "." : "The quiz could not be saved. Try again.";
-      return NextResponse.json({ error: message }, { status: error?.code === "P0001" ? 400 : 500 });
+      return NextResponse.json({ error: t(message) }, { status: error?.code === "P0001" ? 400 : 500 });
     }
     return NextResponse.json({ attemptId, questions: quiz.questions });
   } catch (error) {
     if (error instanceof UnknownBookError) {
-      return NextResponse.json({ error: "ASCEND AI doesn’t know this book well enough to write a fair quiz. Check the title and author, or submit a book summary instead." }, { status: 422 });
+      return NextResponse.json({ error: t("ASCEND AI doesn’t know this book well enough to write a fair quiz. Check the title and author, or submit a book summary instead.") }, { status: 422 });
     }
-    if (error instanceof PlanGenerationError) return NextResponse.json({ error: error.message }, { status: 422 });
+    if (error instanceof PlanGenerationError) return NextResponse.json({ error: t(error.message) }, { status: 422 });
     if (aiIsDown(error)) {
       return NextResponse.json(
-        { error: "ASCEND AI is unavailable right now.", aiDown: true, recall: true },
+        { error: t("ASCEND AI is unavailable right now."), aiDown: true, recall: true },
         { status: 503 },
       );
     }
     const { status, message } = describeAiError(error);
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: t(message) }, { status });
   }
 }

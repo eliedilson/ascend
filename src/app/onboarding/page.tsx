@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { getSession } from "@/lib/data";
+import { getT } from "@/lib/i18n/server";
 import { planSchema } from "@/lib/plan";
 import { OnboardingFlow, type StoredAnswers } from "./onboarding-flow";
 
-export const metadata: Metadata = { title: "Onboarding" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Onboarding") };
+}
 
 export default async function OnboardingPage() {
   const { supabase, user, profile } = await getSession();
   const { data: row, error } = await supabase.from("onboarding_answers").select("*").eq("user_id", user.id).maybeSingle();
-  if (error) throw new Error("Your onboarding answers could not be loaded.");
+  if (error) throw new Error((await getT())("Your onboarding answers could not be loaded."));
 
   const plan = planSchema.safeParse(row?.generated_plan);
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { addDays, todayIso } from "@/lib/dates";
+import { getT } from "@/lib/i18n/server";
 import { answersSchema, planChallengeSchema, planSchema } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,17 +14,18 @@ const partialAnswers = answersSchema.partial().extend({ current_step: z.number()
 
 /** Saves answers as the user moves through the questions, so nothing is lost on reload. */
 export async function saveAnswers(input: unknown): Promise<Result> {
+  const t = await getT();
   const parsed = partialAnswers.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  if (!parsed.success) return { ok: false, error: t(parsed.error.issues[0].message) };
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
 
   const { error } = await supabase.from("onboarding_answers").upsert({ user_id: user.id, ...parsed.data });
-  if (error) return { ok: false, error: "Your answer could not be saved. Try again." };
+  if (error) return { ok: false, error: t("Your answer could not be saved. Try again.") };
   return { ok: true };
 }
 
@@ -37,14 +39,15 @@ const acceptInput = z.object({
  * mission statement and (first time only) the starting pillar baseline.
  */
 export async function acceptPlan(input: unknown): Promise<Result> {
+  const t = await getT();
   const parsed = acceptInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  if (!parsed.success) return { ok: false, error: t(parsed.error.issues[0].message) };
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
 
   // Starting scores come from the stored AI plan, not from the browser.
   const { data: answers, error: answersError } = await supabase
@@ -54,7 +57,7 @@ export async function acceptPlan(input: unknown): Promise<Result> {
     .maybeSingle();
   const stored = planSchema.safeParse(answers?.generated_plan);
   if (answersError || !stored.success) {
-    return { ok: false, error: "Your plan could not be found. Generate it again." };
+    return { ok: false, error: t("Your plan could not be found. Generate it again.") };
   }
 
   const start = todayIso();
@@ -78,7 +81,7 @@ export async function acceptPlan(input: unknown): Promise<Result> {
     )
     .select("id");
   if (challengeError || !created || created.length !== parsed.data.challenges.length) {
-    return { ok: false, error: "Your challenges could not be created. Try again." };
+    return { ok: false, error: t("Your challenges could not be created. Try again.") };
   }
 
   const undo = async () => {
@@ -97,7 +100,7 @@ export async function acceptPlan(input: unknown): Promise<Result> {
   );
   if (linkError) {
     await undo();
-    return { ok: false, error: "Your challenges could not be started. Try again." };
+    return { ok: false, error: t("Your challenges could not be started. Try again.") };
   }
 
   const { error: completeError } = await supabase.rpc("complete_onboarding", {
@@ -106,7 +109,7 @@ export async function acceptPlan(input: unknown): Promise<Result> {
   });
   if (completeError) {
     await undo();
-    return { ok: false, error: "Your plan could not be saved. Try again." };
+    return { ok: false, error: t("Your plan could not be saved. Try again.") };
   }
 
   await supabase.from("onboarding_answers").update({ generated_plan: null }).eq("user_id", user.id);

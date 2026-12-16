@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setSeasonMembership } from "@/app/(app)/community/season-actions";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export function SeasonJoin({ id, joined }: { id: string; joined: boolean }) {
   const router = useRouter();
+  const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -25,7 +27,7 @@ export function SeasonJoin({ id, joined }: { id: string; joined: boolean }) {
           })
         }
       >
-        {joined ? "Leave this mission" : "Count me in"}
+        {joined ? t("Leave this mission") : t("Count me in")}
       </Button>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">

@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { AI_PROOF_TYPES, CADENCES, PLAN_VERIFICATION_LEVELS, planChallengeSchema, planSchema, distinctPillars } from "../plan";
 import type { Answers, Plan, PlanChallenge } from "../plan";
+import { getLocale } from "../i18n/server";
 import { PILLARS } from "../pillars";
 import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, aiProvider, anthropic } from "./client";
 
@@ -140,7 +141,16 @@ async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: s
   }
 }
 
+/**
+ * Added to every prompt for a Portuguese speaker, so that ASCEND AI answers in their language.
+ * The prompts themselves stay in English; nothing is added for English speakers.
+ */
+const ANSWER_IN_PORTUGUESE = `Language: write everything you return for the person to read in European Portuguese as written in Portugal (not Brazilian Portuguese), addressing them as "tu", warmly and directly. This covers every text field: titles, descriptions, units, summaries, mission statements, notes, replies, quiz questions and options. Keep ids and fixed option values exactly as specified, in English (pillar ids, cadence, proof_type, verification_level, scenario keys and similar). Use the app's Portuguese words: Desafio (challenge), Sonho (dream), Equipa (squad), Missão (mission), Marco (milestone), Roteiro (roadmap), Prova (proof), Sequência (streak), Nível (level), Pilar (pillar), Construtor de Sonhos (Dream Builder); XP stays XP. When you name a pillar in text, use its Portuguese name: wealth is "Financeiro", body is "Físico", mind is "Intelectual", spirit is "Espiritual", heart is "Social e Emocional", freedom is "Estilo de Vida e Liberdade".`;
+
 export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
+  // Outside a request (no cookies to read) there is no language to follow: stay with English.
+  const locale = await getLocale().catch(() => "en" as const);
+  if (locale === "pt") system = `${system}\n\n${ANSWER_IN_PORTUGUESE}`;
   if (aiProvider() === "openai") return askOpenAi(schema, user, system);
 
   const response = await anthropic().messages.parse({

@@ -9,11 +9,15 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getLevels, getSession, getTemplates, getUserChallenges, lockedChallengeIds, type Template } from "@/lib/data";
+import { getT } from "@/lib/i18n/server";
 import { getSquad, memberName } from "@/lib/squad-data";
-import { DIFFICULTY_LABELS } from "@/lib/plan";
+import { DIFFICULTY_LABELS, daysLabel } from "@/lib/plan";
 import { TemplateButton, TemplateModeration } from "./template-button";
 
-export const metadata: Metadata = { title: "Challenges" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Challenges") };
+}
 
 const TABS = [
   { id: "active", label: "Active" },
@@ -33,7 +37,8 @@ const HORIZONS = [
 
 export default async function ChallengesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: tabParam } = await searchParams;
-  const tab: Tab = TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : "active";
+  const t = await getT();
+  const tab: Tab = TABS.some((item) => item.id === tabParam) ? (tabParam as Tab) : "active";
 
   const [challenges, rhythm] = await Promise.all([getUserChallenges(), getRhythm()]);
   const locked = lockedChallengeIds(challenges);
@@ -47,34 +52,34 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
   return (
     <div className="rise-in">
       <PageHeader
-        eyebrow="Challenges"
-        title="Your challenges"
-        description="Every challenge connects to something you said you want."
+        eyebrow={t("Challenges")}
+        title={t("Your challenges")}
+        description={t("Every challenge connects to something you said you want.")}
         action={
           <div className="flex flex-wrap gap-2">
             <Link href="/challenges/suggest" className={buttonClass("secondary", "sm")}>
-              <Sparkles size={15} aria-hidden /> AI suggestions
+              <Sparkles size={15} aria-hidden /> {t("AI suggestions")}
             </Link>
             <Link href="/challenges/new" className={buttonClass("primary", "sm")}>
-              <Plus size={15} aria-hidden /> New challenge
+              <Plus size={15} aria-hidden /> {t("New challenge")}
             </Link>
           </div>
         }
       />
 
-      <nav aria-label="Challenge lists" className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((t) => (
+      <nav aria-label={t("Challenge lists")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((item) => (
           <Link
-            key={t.id}
-            href={t.id === "active" ? "/challenges" : `/challenges?tab=${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
+            key={item.id}
+            href={item.id === "active" ? "/challenges" : `/challenges?tab=${item.id}`}
+            aria-current={tab === item.id ? "page" : undefined}
             className={cn(
               "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors",
-              tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
             )}
           >
-            {t.label}
-            {counts[t.id] ? <span className="font-mono text-xs text-ink-faint">{counts[t.id]}</span> : null}
+            {t(item.label)}
+            {counts[item.id] ? <span className="font-mono text-xs text-ink-faint">{counts[item.id]}</span> : null}
           </Link>
         ))}
       </nav>
@@ -89,10 +94,10 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
                 <section key={h.id} aria-labelledby={`horizon-${h.id}`} data-horizon={h.id}>
                   <div className="mb-3 flex items-baseline gap-2">
                     <h2 id={`horizon-${h.id}`} className="text-sm font-semibold text-ink">
-                      {h.title}
+                      {t(h.title)}
                     </h2>
                     <span className="font-mono text-xs text-ink-faint">{rows.length}</span>
-                    <span className="hidden text-xs text-ink-faint sm:inline">· {h.note}</span>
+                    <span className="hidden text-xs text-ink-faint sm:inline">· {t(h.note)}</span>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     {rows.map((row) => (
@@ -105,11 +110,11 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
           </div>
         ) : (
           <EmptyState
-            title="No active challenges"
-            body={drafts.length ? "You have drafts waiting. Start one, or create something new." : "Create a challenge, pick one from the library, or ask ASCEND AI for suggestions."}
+            title={t("No active challenges")}
+            body={drafts.length ? t("You have drafts waiting. Start one, or create something new.") : t("Create a challenge, pick one from the library, or ask ASCEND AI for suggestions.")}
             action={
               <Link href={drafts.length ? "/challenges?tab=drafts" : "/challenges/new"} className={buttonClass("primary", "sm")}>
-                {drafts.length ? "See your drafts" : "Create a challenge"}
+                {drafts.length ? t("See your drafts") : t("Create a challenge")}
               </Link>
             }
           />
@@ -124,7 +129,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
             ))}
           </div>
         ) : (
-          <EmptyState title="No drafts" body="Drafts are challenges you’ve saved but not started — including AI suggestions you accepted." />
+          <EmptyState title={t("No drafts")} body={t("Drafts are challenges you’ve saved but not started — including AI suggestions you accepted.")} />
         )
       ) : null}
 
@@ -136,7 +141,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
             ))}
           </div>
         ) : (
-          <EmptyState title="Nothing finished yet" body="Completed challenges, and the ones that didn’t work out, are kept here." />
+          <EmptyState title={t("Nothing finished yet")} body={t("Completed challenges, and the ones that didn’t work out, are kept here.")} />
         )
       ) : null}
 
@@ -146,10 +151,12 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 }
 
 async function Library() {
-  const [{ standard, special, community, shared }, { profile, user }, levels, squad] = await Promise.all([getTemplates(), getSession(), getLevels(), getSquad()]);
+  const [{ standard, special, community, shared }, { profile, user }, levels, squad, t] = await Promise.all([getTemplates(), getSession(), getLevels(), getSquad(), getT()]);
   if (!standard.length && !special.length && !community.length && !shared.length) {
-    return <EmptyState title="The library is empty" body="Challenge templates haven’t been loaded into this project yet." />;
+    return <EmptyState title={t("The library is empty")} body={t("Challenge templates haven’t been loaded into this project yet.")} />;
   }
+  // "used by 1 person" — the count is shown as it is stored.
+  const usedBy = (uses: number) => t.n(uses, "used by {n} person", "used by {n} people", { n: String(uses) });
   const levelTitle = (n: number) => levels.find((l) => l.level === n)?.title ?? "";
   const isAdmin = squad?.role === "admin";
 
@@ -158,16 +165,21 @@ async function Library() {
       {community.length ? (
         <section aria-labelledby="library-squad">
           <h2 id="library-squad" className="eyebrow mb-3">
-            From your squad
+            {t("From your squad")}
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
-            {community.map((t) => {
-              const mine = t.author_id === user.id;
+            {community.map((tpl) => {
+              const mine = tpl.author_id === user.id;
+              const who = mine
+                ? tpl.share_scope === "public"
+                  ? t("Published by you · shared with everyone")
+                  : t("Published by you")
+                : t("By {name}", { name: memberName(squad?.profiles[tpl.author_id!]) });
               return (
-                <TemplateCard key={t.id} t={t} byline={`${mine ? `Published by you${t.share_scope === "public" ? " · shared with everyone" : ""}` : `By ${memberName(squad?.profiles[t.author_id!])}`} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
+                <TemplateCard key={tpl.id} tpl={tpl} byline={`${who} · ${usedBy(tpl.uses)}`}>
                   <div className="flex flex-wrap items-start gap-2">
-                    {mine ? null : <TemplateButton templateId={t.id} title={t.title} />}
-                    <TemplateModeration templateId={t.id} title={t.title} canRemove={mine || isAdmin} canReport={!mine} />
+                    {mine ? null : <TemplateButton templateId={tpl.id} title={tpl.title} />}
+                    <TemplateModeration templateId={tpl.id} title={tpl.title} canRemove={mine || isAdmin} canReport={!mine} />
                   </div>
                 </TemplateCard>
               );
@@ -179,15 +191,15 @@ async function Library() {
       {shared.length ? (
         <section aria-labelledby="library-community">
           <h2 id="library-community" className="eyebrow mb-1">
-            From the community
+            {t("From the community")}
           </h2>
-          <p className="mb-3 text-sm text-ink-muted">Challenges other ASCEND members shared with everyone.</p>
+          <p className="mb-3 text-sm text-ink-muted">{t("Challenges other ASCEND members shared with everyone.")}</p>
           <ul className="grid gap-3 md:grid-cols-2">
-            {shared.map((t) => (
-              <TemplateCard key={t.id} t={t} byline={`By ${t.author_name ?? "a member"} · used by ${t.uses} ${t.uses === 1 ? "person" : "people"}`}>
+            {shared.map((tpl) => (
+              <TemplateCard key={tpl.id} tpl={tpl} byline={`${t("By {name}", { name: tpl.author_name ?? t("a member") })} · ${usedBy(tpl.uses)}`}>
                 <div className="flex flex-wrap items-start gap-2">
-                  <TemplateButton templateId={t.id} title={t.title} />
-                  <TemplateModeration templateId={t.id} title={t.title} canRemove={false} canReport reportTo="admins" />
+                  <TemplateButton templateId={tpl.id} title={tpl.title} />
+                  <TemplateModeration templateId={tpl.id} title={tpl.title} canRemove={false} canReport reportTo="admins" />
                 </div>
               </TemplateCard>
             ))}
@@ -198,19 +210,19 @@ async function Library() {
       {special.length ? (
         <section aria-labelledby="library-special">
           <h2 id="library-special" className="eyebrow mb-1">
-            Special missions
+            {t("Special missions")}
           </h2>
-          <p className="mb-3 text-sm text-ink-muted">One unlocks with each level you reach. You are level {profile.level}.</p>
+          <p className="mb-3 text-sm text-ink-muted">{t("One unlocks with each level you reach. You are level {level}.", { level: profile.level })}</p>
           <ul className="grid gap-3 md:grid-cols-2">
-            {special.map((t) => {
-              const unlocked = t.min_level <= profile.level;
+            {special.map((tpl) => {
+              const unlocked = tpl.min_level <= profile.level;
               return (
-                <TemplateCard key={t.id} t={t} locked={!unlocked} byline={`Level ${t.min_level} · ${levelTitle(t.min_level)}`}>
+                <TemplateCard key={tpl.id} tpl={tpl} official locked={!unlocked} byline={`${t("Level {n}", { n: tpl.min_level })} · ${t(levelTitle(tpl.min_level))}`}>
                   {unlocked ? (
-                    <TemplateButton templateId={t.id} title={t.title} />
+                    <TemplateButton templateId={tpl.id} title={t(tpl.title)} />
                   ) : (
                     <p className="flex items-center gap-1.5 text-sm text-ink-faint">
-                      <Lock size={14} aria-hidden /> Unlocks at level {t.min_level}
+                      <Lock size={14} aria-hidden /> {t("Unlocks at level {level}", { level: tpl.min_level })}
                     </p>
                   )}
                 </TemplateCard>
@@ -222,37 +234,40 @@ async function Library() {
 
       <section aria-labelledby="library-ascend">
         <h2 id="library-ascend" className="eyebrow mb-3">
-          ASCEND templates
+          {t("ASCEND templates")}
         </h2>
         <ul className="grid gap-3 md:grid-cols-2">
-          {standard.map((t) => (
-            <TemplateCard key={t.id} t={t}>
-              <TemplateButton templateId={t.id} title={t.title} />
+          {standard.map((tpl) => (
+            <TemplateCard key={tpl.id} tpl={tpl} official>
+              <TemplateButton templateId={tpl.id} title={t(tpl.title)} />
             </TemplateCard>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-ink-faint">Open one of your own challenges to publish it here for your squad, or for every member.</p>
+        <p className="mt-4 text-sm text-ink-faint">{t("Open one of your own challenges to publish it here for your squad, or for every member.")}</p>
       </section>
     </div>
   );
 }
 
-function TemplateCard({ t, byline, locked = false, children }: { t: Template; byline?: string; locked?: boolean; children: React.ReactNode }) {
+/** `official` marks ASCEND's own templates, whose text is translated; what members wrote is shown as they wrote it. */
+async function TemplateCard({ tpl, byline, official = false, locked = false, children }: { tpl: Template; byline?: string; official?: boolean; locked?: boolean; children: React.ReactNode }) {
+  const t = await getT();
+  const own = (text: string) => (official ? t(text) : text);
   return (
     <li className={cn("flex flex-col rounded-[12px] border border-line bg-surface-2/60 p-4", locked && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-2">
-        {t.pillars.map((p) => (
+        {tpl.pillars.map((p) => (
           <PillarChip key={p} pillar={p} />
         ))}
         <span className="ml-auto font-mono text-xs text-ink-faint">
-          {DIFFICULTY_LABELS[t.difficulty]} · {t.verification_level === "self" ? t.xp_reward / 2 : t.xp_reward} XP
+          {t(DIFFICULTY_LABELS[tpl.difficulty])} · {tpl.verification_level === "self" ? tpl.xp_reward / 2 : tpl.xp_reward} XP
         </span>
       </div>
-      <h3 className="mt-3 font-medium text-ink">{t.title}</h3>
+      <h3 className="mt-3 font-medium text-ink">{own(tpl.title)}</h3>
       {byline ? <p className="mt-0.5 text-xs text-ink-faint">{byline}</p> : null}
-      <p className="mt-1.5 flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{t.description}</p>
+      <p className="mt-1.5 flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{own(tpl.description)}</p>
       <p className="mt-3 font-mono text-xs text-ink-muted">
-        {t.target_value.toLocaleString("en-US")} {t.unit} · {t.duration_days} days
+        {t.num(tpl.target_value)} {own(tpl.unit)} · {daysLabel(tpl.duration_days, t)}
       </p>
       <div className="mt-4">{children}</div>
     </li>

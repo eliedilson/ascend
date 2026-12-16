@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { T } from "./i18n/translate";
 import { planChallengeSchema } from "./plan";
 
 export const DREAM_CATEGORIES = ["car", "home", "business", "travel", "skill", "financial", "project", "other"] as const;
@@ -82,17 +83,24 @@ export type Roadmap = z.infer<typeof roadmapSchema>;
 
 export const SCENARIO_LABELS = { conservative: "Conservative", realistic: "Realistic", ambitious: "Ambitious" } as const;
 
-export function formatMoney(value: number, currency: string): string {
+/** Pass `t` to format the amount for the person's language. */
+export function formatMoney(value: number, currency: string, t?: T): string {
+  const intl = !t || t.locale === "en" ? "en" : t.intl;
   try {
-    return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(intl, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
   } catch {
-    return `${Math.round(value).toLocaleString("en")} ${currency}`;
+    return `${Math.round(value).toLocaleString(intl)} ${currency}`;
   }
 }
 
-export function formatMonths(months: number): string {
-  if (months < 12) return `${months} month${months === 1 ? "" : "s"}`;
+/** Pass `t` to get the length in the person's language. */
+export function formatMonths(months: number, t?: T): string {
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return `${years} year${years === 1 ? "" : "s"}${rest ? ` ${rest} mo` : ""}`;
+  if (!t) {
+    if (months < 12) return `${months} month${months === 1 ? "" : "s"}`;
+    return `${years} year${years === 1 ? "" : "s"}${rest ? ` ${rest} mo` : ""}`;
+  }
+  if (months < 12) return t.n(months, "{n} month", "{n} months");
+  return rest ? t.n(years, "{n} year {rest} mo", "{n} years {rest} mo", { rest }) : t.n(years, "{n} year", "{n} years");
 }

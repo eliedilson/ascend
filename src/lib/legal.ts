@@ -1,5 +1,14 @@
+import type { T } from "./i18n/translate";
+
 /** When the privacy policy and terms were last changed. Update it whenever their text changes. */
 export const LEGAL_UPDATED = "16 December 2026";
+
+/** The same date written for the reader's language. English keeps the wording above. */
+export function legalUpdated(t: T): string {
+  if (t.locale === "en") return LEGAL_UPDATED;
+  const date = new Date(`${LEGAL_UPDATED} UTC`);
+  return Number.isNaN(date.getTime()) ? LEGAL_UPDATED : t.date(date.toISOString(), { day: "numeric", month: "long", year: "numeric" });
+}
 /** The youngest age allowed to hold an account. */
 export const MIN_AGE = 16;
 

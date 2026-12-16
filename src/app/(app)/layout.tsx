@@ -11,6 +11,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { InstallBanner, PwaSetup } from "@/components/pwa";
 import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
+import { getT } from "@/lib/i18n/server";
 import { syncIsDue } from "@/lib/integration-data";
 import { dispatchPushes, pushConfigured } from "@/lib/push";
 
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     syncIsDue(),
   ]);
   const admin = isAdmin === true;
+  const t = await getT();
   // Pushes are sent right after the page or action that created them, without delaying the response.
   if (pushConfigured()) after(() => dispatchPushes());
   const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
@@ -34,11 +36,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh lg:pl-64">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-white">
-        Skip to content
+        {t("Skip to content")}
       </a>
 
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-bg px-4 py-6 lg:flex">
-        <Link href="/dashboard" className="px-2" aria-label="ASCEND — Mission Control">
+        <Link href="/dashboard" className="px-2" aria-label={t("ASCEND — Mission Control")}>
           <Logo />
         </Link>
         <div className="mt-8 flex-1">
@@ -50,27 +52,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-ink">{name}</span>
             <span className="block truncate text-xs text-ink-faint">
-              Level {profile.level} · {title}
+              {t("Level {n}", { n: profile.level })} · {t(title)}
             </span>
           </span>
         </Link>
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
-        <Link href="/dashboard" aria-label="ASCEND — Mission Control">
+        <Link href="/dashboard" aria-label={t("ASCEND — Mission Control")}>
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
           {admin ? (
-            <Link href="/admin" aria-label="Admin" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+            <Link href="/admin" aria-label={t("Admin")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
               <Shield size={18} aria-hidden />
             </Link>
           ) : null}
-          <Link href="/community" aria-label="Community" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+          <Link href="/community" aria-label={t("Community")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
             <Globe size={18} aria-hidden />
           </Link>
           <NotificationBell unread={unread} />
-          <Link href="/profile" aria-label="Profile and settings">
+          <Link href="/profile" aria-label={t("Profile and settings")}>
             <Avatar url={profile.avatar_url} name={name} size={32} frame={profile.frame} />
           </Link>
         </div>

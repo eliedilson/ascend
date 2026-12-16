@@ -4,6 +4,7 @@ import { describeAiError } from "@/lib/ai/client";
 import { aiIsDown, libraryMission, librarySuggestions, loadLibrary, smallerVersion } from "@/lib/ai/fallback";
 import { PlanGenerationError } from "@/lib/ai/starter-plan";
 import { buildMission, suggestNextChallenges, suggestSmallerVersion, type CoachContext, type FinishedChallenge } from "@/lib/ai/suggestions";
+import { getT } from "@/lib/i18n/server";
 import { emptyScores } from "@/lib/levels";
 import { isPillar, type Pillar } from "@/lib/pillars";
 import { answersSchema } from "@/lib/plan";
@@ -30,21 +31,22 @@ type Row = {
 
 /** AI challenge suggestions: next steps, a goal turned into a chained mission, or a smaller version of a failed challenge. */
 export async function POST(request: NextRequest) {
+  const t = await getT();
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "That request was not valid." }, { status: 400 });
+    return NextResponse.json({ error: t(parsed.error.issues[0]?.message ?? "That request was not valid.") }, { status: 400 });
   }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Sign in to continue.") }, { status: 401 });
 
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const { count } = await supabase.from("ai_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) {
-    return NextResponse.json({ error: "You’ve reached today’s limit for AI suggestions. Try again tomorrow." }, { status: 429 });
+    return NextResponse.json({ error: t("You’ve reached today’s limit for AI suggestions. Try again tomorrow.") }, { status: 429 });
   }
 
   const [{ data: profile }, { data: answersRow }, { data: scoreRows }, { data: rows, error: rowsError }] = await Promise.all([
@@ -56,7 +58,7 @@ export async function POST(request: NextRequest) {
       .select("id, status, completed_at, failed_at, failure_note, challenge:challenges!inner(title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type)")
       .eq("user_id", user.id),
   ]);
-  if (!profile || rowsError) return NextResponse.json({ error: "Your history could not be loaded. Try again." }, { status: 500 });
+  if (!profile || rowsError) return NextResponse.json({ error: t("Your history could not be loaded. Try again.") }, { status: 500 });
 
   const all = (rows ?? []) as unknown as Row[];
   const pillarsOf = (r: Row) => r.challenge.pillars.filter(isPillar) as Pillar[];
@@ -92,7 +94,7 @@ export async function POST(request: NextRequest) {
       const { challenges, rules } = await suggestNextChallenges(ctx).catch(async (error) => {
         if (!aiIsDown(error)) throw error;
         fallback = true;
-        return librarySuggestions(ctx, await loadLibrary(supabase));
+        return librarySuggestions(ctx, await loadLibrary(supabase, t));
       });
       return NextResponse.json({ challenges, adjustments: rules.filter((r) => r.mode !== "steady"), fallback });
     }
@@ -102,14 +104,14 @@ export async function POST(request: NextRequest) {
       const mission = await buildMission(ctx, goal).catch((error) => {
         if (!aiIsDown(error)) throw error;
         fallback = true;
-        return libraryMission(ctx, goal);
+        return libraryMission(ctx, goal, t);
       });
       return NextResponse.json({ ...mission, fallback });
     }
 
     const id = parsed.data.userChallengeId;
     const failed = all.find((r) => r.id === id && (r.status === "failed" || r.status === "abandoned"));
-    if (!failed) return NextResponse.json({ error: "That challenge was not found." }, { status: 404 });
+    if (!failed) return NextResponse.json({ error: t("That challenge was not found.") }, { status: 404 });
     const base = {
       title: failed.challenge.title,
       description: failed.challenge.description,
@@ -123,13 +125,13 @@ export async function POST(request: NextRequest) {
     const challenge = await suggestSmallerVersion(ctx, { ...base, note: failed.failure_note }).catch((error) => {
       if (!aiIsDown(error)) throw error;
       fallback = true;
-      return smallerVersion({ ...base, cadence: failed.challenge.cadence, proof_type: failed.challenge.proof_type });
+      return smallerVersion({ ...base, cadence: failed.challenge.cadence, proof_type: failed.challenge.proof_type }, t);
     });
     return NextResponse.json({ challenges: [challenge], fallback });
   } catch (error) {
-    if (error instanceof PlanGenerationError) return NextResponse.json({ error: error.message }, { status: 422 });
+    if (error instanceof PlanGenerationError) return NextResponse.json({ error: t(error.message) }, { status: 422 });
     const { status, message } = describeAiError(error);
     if (status >= 500) console.error("[challenges/suggest]", error);
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: t(message) }, { status });
   }
 }

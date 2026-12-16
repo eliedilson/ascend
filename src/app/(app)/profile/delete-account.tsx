@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Notice } from "@/components/ui/field";
+import { useT } from "@/lib/i18n/client";
 import { deleteAccount } from "./actions";
 
 export function DeleteAccount() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -14,10 +16,7 @@ export function DeleteAccount() {
   return (
     <div>
       <p className="text-sm text-ink-muted">
-        This permanently deletes your profile, challenges, proof files, dreams,
-        coach conversations, posts, comments and messages, and disconnects your
-        apps. If you lead a squad, it passes to its longest-standing member. It
-        cannot be undone.
+        {t("This permanently deletes your profile, challenges, proof files, dreams, coach conversations, posts, comments and messages, and disconnects your apps. If you lead a squad, it passes to its longest-standing member. It cannot be undone.")}
       </p>
       {!open ? (
         <Button
@@ -26,7 +25,7 @@ export function DeleteAccount() {
           className="mt-4"
           onClick={() => setOpen(true)}
         >
-          Delete my account…
+          {t("Delete my account…")}
         </Button>
       ) : (
         <form
@@ -39,7 +38,7 @@ export function DeleteAccount() {
               if (!result.ok)
                 return setError(
                   result.error ??
-                    "Your account could not be deleted. Try again.",
+                    t("Your account could not be deleted. Try again."),
                 );
               // A full page load, so nothing from the deleted account stays on screen.
               // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -48,7 +47,7 @@ export function DeleteAccount() {
           }}
         >
           <label htmlFor="delete-confirm" className="block text-sm text-ink">
-            Type DELETE to confirm
+            {t("Type DELETE to confirm")}
           </label>
           <Input
             id="delete-confirm"
@@ -64,7 +63,7 @@ export function DeleteAccount() {
               size="sm"
               disabled={pending || text.trim().toUpperCase() !== "DELETE"}
             >
-              {pending ? "Deleting…" : "Delete everything"}
+              {pending ? t("Deleting…") : t("Delete everything")}
             </Button>
             <Button
               variant="ghost"
@@ -76,7 +75,7 @@ export function DeleteAccount() {
                 setError(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
           {error ? <Notice>{error}</Notice> : null}

@@ -18,24 +18,29 @@ import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
 import { QuietHours } from "./quiet-hours";
 import { EndBreakButton, StartBreak } from "@/components/rhythm-controls";
-import { formatDate } from "@/lib/dates";
+import { LanguageSwitch } from "@/components/language-switch";
+import { getT } from "@/lib/i18n/server";
 import { getRhythm } from "@/lib/rhythm";
 
-export const metadata: Metadata = { title: "Profile & Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Profile & Settings") };
+}
 
 export default async function ProfilePage() {
   const [{ profile, user }, allDreams, prefs, levels, connections, rhythm] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections(), getRhythm()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
+  const t = await getT();
 
   return (
     <div className="rise-in max-w-3xl">
-      <PageHeader eyebrow="Profile & Settings" title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
+      <PageHeader eyebrow={t("Profile & Settings")} title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
 
       <ProfileForm profile={profile} />
 
       <Card className="mt-4 scroll-mt-24" id="frame">
-        <CardHeader eyebrow="Profile frame" title="How your photo appears" />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">Each level you reach unlocks a frame. Your squad sees the one you wear.</p>
+        <CardHeader eyebrow={t("Profile frame")} title={t("How your photo appears")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Each level you reach unlocks a frame. Your squad sees the one you wear.")}</p>
         <FramePicker
           key={profile.frame}
           level={profile.level}
@@ -48,11 +53,11 @@ export default async function ProfilePage() {
 
       <Card className="mt-4">
         <CardHeader
-          eyebrow="Dreams"
-          title="What you’re building toward"
+          eyebrow={t("Dreams")}
+          title={t("What you’re building toward")}
           action={
             <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
-              Dream Builder
+              {t("Dream Builder")}
             </Link>
           }
         />
@@ -63,11 +68,11 @@ export default async function ProfilePage() {
                 <Link href={`/dreams/${d.id}`} className="group block">
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-sm font-medium text-ink group-hover:underline">{d.title}</span>
-                    <span className="shrink-0 text-sm tabular-nums text-ink-muted">{d.status === "achieved" ? "Achieved" : `${d.progress}%`}</span>
+                    <span className="shrink-0 text-sm tabular-nums text-ink-muted">{d.status === "achieved" ? t("Achieved") : `${d.progress}%`}</span>
                   </div>
-                  <DreamProgress value={d.progress} label={`Progress on ${d.title}`} />
+                  <DreamProgress value={d.progress} label={t("Progress on {title}", { title: d.title })} />
                   <p className="mt-1.5 text-xs text-ink-faint">
-                    {DREAM_CATEGORY_LABELS[d.category]} · {d.visibility === "private" ? "Private" : "Shared with your squad"}
+                    {t(DREAM_CATEGORY_LABELS[d.category])} · {d.visibility === "private" ? t("Private") : t("Shared with your squad")}
                   </p>
                 </Link>
               </li>
@@ -75,11 +80,11 @@ export default async function ProfilePage() {
           </ul>
         ) : (
           <EmptyState
-            title="No dreams yet"
-            body="Add a dream and its progress shows here."
+            title={t("No dreams yet")}
+            body={t("Add a dream and its progress shows here.")}
             action={
               <Link href="/dreams/new" className={buttonClass("secondary", "sm")}>
-                Add a dream
+                {t("Add a dream")}
               </Link>
             }
           />
@@ -87,19 +92,19 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4">
-        <CardHeader eyebrow="Connected apps" title="Strava, Fitbit and Open Library" />
+        <CardHeader eyebrow={t("Connected apps")} title={t("Strava, Fitbit and Open Library")} />
         <p className="-mt-2 text-sm text-ink-muted">
           {connections.length
-            ? `Connected: ${connections.map((c) => APPS[c.provider].name).join(", ")}. Your workouts, sleep and finished books are logged on matching challenges.`
-            : "Connect an app and your workouts, sleep or finished books are logged on your matching challenges for you."}
+            ? t("Connected: {apps}. Your workouts, sleep and finished books are logged on matching challenges.", { apps: connections.map((c) => APPS[c.provider].name).join(", ") })
+            : t("Connect an app and your workouts, sleep or finished books are logged on your matching challenges for you.")}
         </p>
         <Link href="/profile/integrations" className={buttonClass("secondary", "sm", "mt-4")}>
-          {connections.length ? "Manage connected apps" : "Connect an app"}
+          {connections.length ? t("Manage connected apps") : t("Connect an app")}
         </Link>
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="app">
-        <CardHeader eyebrow="App" title="ASCEND on your phone" />
+        <CardHeader eyebrow={t("App")} title={t("ASCEND on your phone")} />
         <div className="-mt-1 space-y-5">
           <InstallSection />
           <PushSection configured={pushConfigured()} vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
@@ -107,28 +112,34 @@ export default async function ProfilePage() {
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="notifications">
-        <CardHeader eyebrow="Notifications" title="What ASCEND tells you about" />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">Choose each kind separately. Emails go to {user.email ?? "your sign-in address"}.</p>
+        <CardHeader eyebrow={t("Notifications")} title={t("What ASCEND tells you about")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}</p>
         <NotificationSettings initial={prefs} />
+      </Card>
+
+      <Card className="mt-4 scroll-mt-24" id="language">
+        <CardHeader eyebrow={t("Settings")} title={t("Language")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
+        <LanguageSwitch />
       </Card>
 
       {rhythm.ready ? (
         <Card className="mt-4 scroll-mt-24" id="rhythm">
-          <CardHeader eyebrow="Rhythm" title="Breaks and quiet hours" />
+          <CardHeader eyebrow={t("Rhythm")} title={t("Breaks and quiet hours")} />
           <div className="-mt-1 space-y-6">
             <div data-break-state={rhythm.onBreak ? "on" : "off"}>
-              <h3 className="text-sm font-medium text-ink">Take a break</h3>
+              <h3 className="text-sm font-medium text-ink">{t("Take a break")}</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                 {rhythm.onBreak
-                  ? `You are on a break until ${formatDate(rhythm.onBreak.untilOn)}. Nothing is due, no reminders go out and your streak is held. Ending it moves every running date forward by the days you took.`
-                  : "Illness, travel, a hard month. A break pauses every mission at once: nothing is due, no reminders go out and your streak is held. When it ends, every running date moves forward by the days you took."}
+                  ? t("You are on a break until {date}. Nothing is due, no reminders go out and your streak is held. Ending it moves every running date forward by the days you took.", { date: t.date(rhythm.onBreak.untilOn) })
+                  : t("Illness, travel, a hard month. A break pauses every mission at once: nothing is due, no reminders go out and your streak is held. When it ends, every running date moves forward by the days you took.")}
               </p>
               <div className="mt-3">{rhythm.onBreak ? <EndBreakButton /> : <StartBreak />}</div>
             </div>
             <div className="border-t border-line pt-5">
-              <h3 className="text-sm font-medium text-ink">Quiet hours</h3>
+              <h3 className="text-sm font-medium text-ink">{t("Quiet hours")}</h3>
               <p className="mb-3 mt-1 text-sm leading-relaxed text-ink-muted">
-                No push and no email during these hours. Anything that would have been sent waits, and goes out with the next send afterwards.
+                {t("No push and no email during these hours. Anything that would have been sent waits, and goes out with the next send afterwards.")}
               </p>
               <QuietHours start={rhythm.quiet.start} end={rhythm.quiet.end} timezone={rhythm.quiet.timezone} />
             </div>
@@ -137,37 +148,36 @@ export default async function ProfilePage() {
       ) : null}
 
       <Card className="mt-4">
-        <CardHeader eyebrow="Onboarding" title="Your answers" />
+        <CardHeader eyebrow={t("Onboarding")} title={t("Your answers")} />
         <p className="text-sm text-ink-muted">
-          Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh
-          set of challenges for you to review. Your earned scores and XP are never reset.
+          {t("Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.")}
         </p>
         <Link href="/onboarding" className={buttonClass("secondary", "sm", "mt-4")}>
-          Revisit onboarding
+          {t("Revisit onboarding")}
         </Link>
       </Card>
 
       <Card className="mt-4">
-        <CardHeader eyebrow="Account" title="Session" />
+        <CardHeader eyebrow={t("Account")} title={t("Session")} />
         <form id="signout-form" action="/auth/signout" method="post">
           <SignOutCleanup formId="signout-form" />
           <button type="submit" className={buttonClass("danger", "sm")}>
-            Sign out
+            {t("Sign out")}
           </button>
         </form>
         <p className="mt-4 text-sm text-ink-muted">
           <Link href="/privacy" className="hover:text-ink hover:underline">
-            Privacy policy
+            {t("Privacy policy")}
           </Link>{" "}
           ·{" "}
           <Link href="/terms" className="hover:text-ink hover:underline">
-            Terms of use
+            {t("Terms of use")}
           </Link>
         </p>
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="delete">
-        <CardHeader eyebrow="Account" title="Delete account" />
+        <CardHeader eyebrow={t("Account")} title={t("Delete account")} />
         <DeleteAccount />
       </Card>
     </div>

@@ -10,18 +10,27 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Input, Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n/translate";
 import { isPillar } from "@/lib/pillars";
 import type { FeedPost, MemberProfile } from "@/lib/squad-data";
 import { addComment, createPost, deleteComment, deletePost, report, toggleRespect } from "./actions";
 
 type Props = { posts: FeedPost[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean };
 
-const nameOf = (profiles: Record<string, MemberProfile>, id: string | null) => {
+const nameOf = (profiles: Record<string, MemberProfile>, id: string | null, t: T) => {
   const p = id ? profiles[id] : null;
-  return p ? p.display_name || p.username : id ? "Former member" : "ASCEND";
+  return p ? p.display_name || p.username : id ? t("Former member") : "ASCEND";
+};
+
+/** A community mission's badge carries a sentence written by the database around the mission's own title. */
+const badgeDescription = (description: string, t: T) => {
+  const season = /^Took part in the community mission “(.+)” and helped finish it\.$/.exec(description);
+  return season ? t("Took part in the community mission “{title}” and helped finish it.", { title: season[1] }) : t(description);
 };
 
 export function Feed({ posts, profiles, me, isAdmin }: Props) {
+  const t = useT();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -41,9 +50,9 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
         }}
       >
         <label htmlFor="post-body" className="sr-only">
-          Share an update with your squad
+          {t("Share an update with your squad")}
         </label>
-        <Textarea id="post-body" rows={2} maxLength={2000} className="min-h-16!" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Share an update with your squad…" />
+        <Textarea id="post-body" rows={2} maxLength={2000} className="min-h-16!" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Share an update with your squad…")} />
         {error ? (
           <div className="mt-3">
             <Notice>{error}</Notice>
@@ -51,7 +60,7 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
         ) : null}
         <div className="mt-3 flex justify-end">
           <Button type="submit" size="sm" disabled={pending || !body.trim()}>
-            {pending ? "Posting…" : "Post"}
+            {pending ? t("Posting…") : t("Post")}
           </Button>
         </div>
       </form>
@@ -63,13 +72,14 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
           ))}
         </ul>
       ) : (
-        <EmptyState title="Nothing here yet" body="Verified challenges, level-ups and updates from your squad show up here. Say hello to get it started." />
+        <EmptyState title={t("Nothing here yet")} body={t("Verified challenges, level-ups and updates from your squad show up here. Say hello to get it started.")} />
       )}
     </div>
   );
 }
 
 function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Props, "posts">) {
+  const t = useT();
   const [open, setOpen] = useState(post.comments.length > 0 && post.comments.length <= 3);
   const [comment, setComment] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -78,7 +88,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
   const [note, setNote] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
   const author = post.author_id ? profiles[post.author_id] : null;
-  const name = nameOf(profiles, post.author_id);
+  const name = nameOf(profiles, post.author_id, t);
   const canDelete = post.author_id === me || isAdmin;
   const pillars = (post.meta.pillars ?? (post.meta.pillar ? [post.meta.pillar] : [])).filter(isPillar);
 
@@ -97,17 +107,17 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">{name}</p>
           <p className="text-xs text-ink-faint">
-            {author ? `Level ${author.level} · ` : ""}
+            {author ? `${t("Level {n}", { n: author.level })} · ` : ""}
             <TimeAgo iso={post.created_at} />
           </p>
         </div>
         {post.author_id && post.author_id !== me ? (
-          <button type="button" aria-label="Report this post" aria-expanded={reporting} onClick={() => { setReason(""); setReportingComment(null); setReporting((v) => !v); }} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink">
+          <button type="button" aria-label={t("Report this post")} aria-expanded={reporting} onClick={() => { setReason(""); setReportingComment(null); setReporting((v) => !v); }} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-ink">
             <Flag size={15} aria-hidden />
           </button>
         ) : null}
         {canDelete ? (
-          <button type="button" aria-label="Delete this post" disabled={pending} onClick={() => run(() => deletePost(post.id))} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-danger disabled:opacity-50">
+          <button type="button" aria-label={t("Delete this post")} disabled={pending} onClick={() => run(() => deletePost(post.id))} className="grid size-9 place-items-center rounded-[8px] text-ink-faint hover:bg-surface-2 hover:text-danger disabled:opacity-50">
             <Trash2 size={15} aria-hidden />
           </button>
         ) : null}
@@ -117,40 +127,46 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
         {post.kind === "update" ? <p className="whitespace-pre-wrap break-words leading-relaxed text-ink">{post.body}</p> : null}
         {post.kind === "challenge_completed" ? (
           <SystemLine icon={<Trophy size={16} className="text-success" aria-hidden />}>
-            Completed <span className="font-medium text-ink">“{post.meta.title}”</span>
-            {post.meta.level === "peer" ? " — verified by the squad" : ""} <span className="font-mono text-ink">+{post.meta.xp} XP</span>
+            {t.rich(post.meta.level === "peer" ? "Completed <title></title> — verified by the squad <xp></xp>" : "Completed <title></title> <xp></xp>", {
+              title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span>,
+              xp: () => <span key="xp" className="font-mono text-ink">+{post.meta.xp} XP</span>,
+            })}
           </SystemLine>
         ) : null}
         {post.kind === "level_up" ? (
           <SystemLine icon={<TrendingUp size={16} className="text-primary" aria-hidden />}>
-            Reached <span className="font-medium text-ink">Level {post.meta.level} · {post.meta.title}</span>
+            {t.rich("Reached <level></level>", {
+              level: () => <span key="level" className="font-medium text-ink">{t("Level {n}", { n: post.meta.level ?? "" })} · {t(post.meta.title ?? "")}</span>,
+            })}
           </SystemLine>
         ) : null}
         {post.kind === "badge" ? (
           <SystemLine icon={<Award size={16} className="text-primary" aria-hidden />}>
-            Earned the badge <span className="font-medium text-ink">{post.meta.name}</span>
-            {post.meta.description ? <span className="text-ink-muted"> — {post.meta.description}</span> : null}
+            {t.rich("Earned the badge <name></name>", { name: () => <span key="name" className="font-medium text-ink">{t(post.meta.name ?? "")}</span> })}
+            {post.meta.description ? <span className="text-ink-muted"> — {badgeDescription(post.meta.description, t)}</span> : null}
           </SystemLine>
         ) : null}
         {post.kind === "duel" ? (
           <SystemLine icon={<Swords size={16} className="text-primary" aria-hidden />}>
-            {post.meta.outcome === "draw" ? "Drew the duel " : "Won the duel "}
-            <span className="font-medium text-ink">“{post.meta.title}”</span> {post.meta.outcome === "draw" ? "with" : "against"} {nameOf(profiles, post.meta.other ?? null)}
+            {t.rich(post.meta.outcome === "draw" ? "Drew the duel <title></title> with <name></name>" : "Won the duel <title></title> against <name></name>", {
+              title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span>,
+              name: () => nameOf(profiles, post.meta.other ?? null, t),
+            })}
           </SystemLine>
         ) : null}
         {post.kind === "mission_completed" ? (
           <SystemLine icon={<Target size={16} className="text-success" aria-hidden />}>
-            The squad completed the mission <span className="font-medium text-ink">“{post.meta.title}”</span>
+            {t.rich("The squad completed the mission <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span> })}
           </SystemLine>
         ) : null}
         {post.kind === "verification_request" ? (
           <div>
             <SystemLine icon={<ShieldCheck size={16} className="text-primary" aria-hidden />}>
-              Asked the squad to verify <span className="font-medium text-ink">“{post.meta.title}”</span>
+              {t.rich("Asked the squad to verify <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span> })}
             </SystemLine>
             {post.reviewable && post.user_challenge_id ? (
               <Link href={`/squad/review/${post.user_challenge_id}`} className={buttonClass("primary", "sm", "mt-3")}>
-                Review the proof
+                {t("Review the proof")}
               </Link>
             ) : null}
           </div>
@@ -175,10 +191,10 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
             post.respected ? "border-primary/50 bg-primary-soft text-ink" : "border-line text-ink-muted hover:text-ink",
           )}
         >
-          <HandHeart size={15} aria-hidden /> Respect{post.respects ? <span className="font-mono text-xs">{post.respects}</span> : null}
+          <HandHeart size={15} aria-hidden /> {t("Respect")}{post.respects ? <span className="font-mono text-xs">{post.respects}</span> : null}
         </button>
         <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-ink-muted hover:text-ink">
-          <MessageCircle size={15} aria-hidden /> {post.comments.length ? `${post.comments.length} comment${post.comments.length === 1 ? "" : "s"}` : "Comment"}
+          <MessageCircle size={15} aria-hidden /> {post.comments.length ? t.n(post.comments.length, "{n} comment", "{n} comments") : t("Comment")}
         </button>
       </div>
 
@@ -192,17 +208,17 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
               () => {
                 setReporting(false);
                 setReason("");
-                setNote({ tone: "success", text: "Reported to your squad admins." });
+                setNote({ tone: "success", text: t("Reported to your squad admins.") });
               },
             );
           }}
         >
           <label htmlFor={`report-${post.id}`} className="sr-only">
-            What is wrong with this post?
+            {t("What is wrong with this post?")}
           </label>
-          <Input id={`report-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this post?" />
+          <Input id={`report-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("What is wrong with this post?")} />
           <Button type="submit" size="sm" variant="secondary" disabled={pending}>
-            Send report
+            {t("Send report")}
           </Button>
         </form>
       ) : null}
@@ -218,17 +234,17 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
             <ul className="mb-3 space-y-3">
               {post.comments.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-start gap-2.5">
-                  <Avatar url={(c.author_id && profiles[c.author_id]?.avatar_url) || null} name={nameOf(profiles, c.author_id)} size={26} />
+                  <Avatar url={(c.author_id && profiles[c.author_id]?.avatar_url) || null} name={nameOf(profiles, c.author_id, t)} size={26} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
-                      <span className="font-medium text-ink">{nameOf(profiles, c.author_id)}</span> <span className="text-xs text-ink-faint"><TimeAgo iso={c.created_at} /></span>
+                      <span className="font-medium text-ink">{nameOf(profiles, c.author_id, t)}</span> <span className="text-xs text-ink-faint"><TimeAgo iso={c.created_at} /></span>
                     </p>
                     <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{c.body}</p>
                   </div>
                   {c.author_id && c.author_id !== me ? (
                     <button
                       type="button"
-                      aria-label="Report this comment"
+                      aria-label={t("Report this comment")}
                       aria-expanded={reportingComment === c.id}
                       onClick={() => {
                         setReason("");
@@ -240,7 +256,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
                     </button>
                   ) : null}
                   {c.author_id === me || isAdmin ? (
-                    <button type="button" aria-label="Delete this comment" disabled={pending} onClick={() => run(() => deleteComment(c.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-danger disabled:opacity-50">
+                    <button type="button" aria-label={t("Delete this comment")} disabled={pending} onClick={() => run(() => deleteComment(c.id))} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-ink-faint hover:text-danger disabled:opacity-50">
                       <Trash2 size={13} aria-hidden />
                     </button>
                   ) : null}
@@ -254,17 +270,17 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
                           () => {
                             setReportingComment(null);
                             setReason("");
-                            setNote({ tone: "success", text: "Reported to your squad admins." });
+                            setNote({ tone: "success", text: t("Reported to your squad admins.") });
                           },
                         );
                       }}
                     >
                       <label htmlFor={`report-comment-${c.id}`} className="sr-only">
-                        What is wrong with this comment?
+                        {t("What is wrong with this comment?")}
                       </label>
-                      <Input id={`report-comment-${c.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is wrong with this comment?" />
+                      <Input id={`report-comment-${c.id}`} className="h-9 min-w-0 flex-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("What is wrong with this comment?")} />
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>
-                        Send report
+                        {t("Send report")}
                       </Button>
                     </form>
                   ) : null}
@@ -283,11 +299,11 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
             }}
           >
             <label htmlFor={`comment-${post.id}`} className="sr-only">
-              Write a comment
+              {t("Write a comment")}
             </label>
-            <Input id={`comment-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" />
+            <Input id={`comment-${post.id}`} className="h-9 min-w-0 flex-1" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("Write a comment…")} />
             <Button type="submit" size="sm" variant="secondary" disabled={pending || !comment.trim()}>
-              Send
+              {t("Send")}
             </Button>
           </form>
         </div>

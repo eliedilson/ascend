@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { generateRoadmap, libraryRoadmap, type DreamInput } from "@/lib/ai/dreams";
 import type { DreamCategory, Roadmap } from "@/lib/dreams";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
@@ -15,13 +16,14 @@ const DAILY_LIMIT = 30;
  */
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: "That dream was not found." }, { status: 404 });
+  const t = await getT();
+  if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: t("That dream was not found.") }, { status: 404 });
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Sign in to continue.") }, { status: 401 });
 
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const [{ data: row }, { data: profile }, { data: active }, { count }] = await Promise.all([
@@ -30,7 +32,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     supabase.from("user_challenges").select("challenge:challenges!inner(title)").eq("user_id", user.id).eq("status", "active"),
     supabase.from("ai_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
   ]);
-  if (!row) return NextResponse.json({ error: "That dream was not found." }, { status: 404 });
+  if (!row) return NextResponse.json({ error: t("That dream was not found.") }, { status: 404 });
 
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const dream: DreamInput = {
@@ -59,7 +61,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     }
   }
   const fallback = roadmap === null;
-  roadmap ??= libraryRoadmap(dream);
+  roadmap ??= libraryRoadmap(dream, t);
 
   const { error } = await supabase.rpc("apply_roadmap", {
     p_dream: id,
@@ -69,7 +71,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
   });
   if (error) {
     console.error("[dreams/roadmap]", error);
-    return NextResponse.json({ error: "The roadmap could not be saved. Try again." }, { status: 500 });
+    return NextResponse.json({ error: t("The roadmap could not be saved. Try again.") }, { status: 500 });
   }
 
   revalidatePath(`/dreams/${id}`);

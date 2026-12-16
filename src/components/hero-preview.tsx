@@ -3,6 +3,7 @@
 import { Check, CircleUser, Globe, Home, Target, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { HeroInstall } from "@/components/hero-install";
+import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 
 /**
@@ -28,6 +29,7 @@ const TABS = [
 ];
 
 export function HeroPreview() {
+  const t = useT();
   const stageRef = useRef<HTMLDivElement>(null);
   const phoneRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -98,7 +100,7 @@ export function HeroPreview() {
       <div
         ref={stageRef}
         role="img"
-        aria-label="Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level."
+        aria-label={t("Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level.")}
         className="hero-stage relative flex justify-center pb-2"
         data-preview-step={step}
       >
@@ -112,15 +114,15 @@ export function HeroPreview() {
           <div className="relative flex h-[578px] flex-col overflow-hidden rounded-[29px] bg-bg">
             <div className="min-h-0 flex-1 overflow-hidden px-4 pt-10">
               {/* greeting */}
-              <p className="text-[11px] text-ink-faint">Good morning</p>
+              <p className="text-[11px] text-ink-faint">{t("Good morning")}</p>
               <p className="text-[15px] font-semibold text-ink">Amara</p>
 
               {/* level */}
               <div className="mt-4 rounded-[14px] border border-line bg-surface p-3.5">
                 <div className="flex items-baseline justify-between">
-                  <p className="text-[13px] font-medium text-ink">Level 3 · Builder</p>
+                  <p className="text-[13px] font-medium text-ink">{t("Level {n}", { n: 3 })} · {t("Builder")}</p>
                   <p className="font-mono text-[10px] text-ink-faint">
-                    <span data-preview="xp">{xp.toLocaleString("en-US")}</span> / {LEVEL_NEXT.toLocaleString("en-US")} XP
+                    <span data-preview="xp">{t.num(xp)}</span> / {t.num(LEVEL_NEXT)} XP
                   </p>
                 </div>
                 <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-3">
@@ -130,7 +132,7 @@ export function HeroPreview() {
                   />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[10px] text-ink-faint">
-                  <span>Next: Achiever</span>
+                  <span>{t("Next: {level}", { level: t("Achiever") })}</span>
                   {rewarded ? (
                     <span className="preview-pop font-medium text-ink">
                       +{XP_GAIN} XP
@@ -141,11 +143,11 @@ export function HeroPreview() {
 
               {/* pillars */}
               <div className="mt-3 rounded-[14px] border border-line bg-surface p-3.5">
-                <p className="text-[13px] font-medium text-ink">Six pillars</p>
+                <p className="text-[13px] font-medium text-ink">{t("Six pillars")}</p>
                 <div className="mt-2 space-y-1.5">
                   {PILLARS.map((pillar) => (
                     <div key={pillar} className="flex items-center gap-2.5">
-                      <span className="w-14 text-[11px] text-ink-muted">{PILLAR_META[pillar].label}</span>
+                      <span className="w-14 text-[11px] text-ink-muted">{t(PILLAR_META[pillar].label)}</span>
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                         <div
                           className="h-full rounded-full bg-ink-muted transition-[width] duration-700 ease-out"
@@ -159,7 +161,7 @@ export function HeroPreview() {
               </div>
 
               {/* today's challenge */}
-              <p className="eyebrow mt-4">Today</p>
+              <p className="eyebrow mt-4">{t("Today")}</p>
               <div className="mt-2 rounded-[14px] border border-line bg-surface p-3">
                 <div className="flex items-start gap-2.5">
                   <span
@@ -171,18 +173,18 @@ export function HeroPreview() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className={`text-[13px] font-medium ${done ? "text-ink-muted line-through" : "text-ink"}`}>
-                      Morning run · 5 km
+                      {t("Morning run · 5 km")}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-ink-faint">Physical · Day 7 of 30</p>
+                    <p className="mt-0.5 text-[10px] text-ink-faint">{t("{pillar} · Day {day} of {total}", { pillar: t("Physical"), day: 7, total: 30 })}</p>
                   </div>
                 </div>
                 <p className="mt-2 pl-[30px] text-[10px] text-ink-faint">
                   {verified ? (
-                    <span className="preview-pop inline-block text-ink-muted">Verified by Kofi</span>
+                    <span className="preview-pop inline-block text-ink-muted">{t("Verified by {name}", { name: "Kofi" })}</span>
                   ) : done ? (
-                    <span className="preview-pop inline-block">Proof sent to your squad</span>
+                    <span className="preview-pop inline-block">{t("Proof sent to your squad")}</span>
                   ) : (
-                    "Add proof when you finish"
+                    t("Add proof when you finish")
                   )}
                 </p>
               </div>
@@ -193,7 +195,7 @@ export function HeroPreview() {
               {TABS.map(({ icon: Icon, label }, i) => (
                 <div key={label} className={`flex flex-col items-center gap-1 ${i === 0 ? "text-primary" : "text-ink-faint"}`}>
                   <Icon size={16} />
-                  <span className="text-[8px]">{label}</span>
+                  <span className="text-[8px]">{t(label)}</span>
                 </div>
               ))}
             </div>
@@ -201,7 +203,7 @@ export function HeroPreview() {
         </div>
       </div>
       <p className="relative mt-4 text-center text-xs text-ink-faint">
-        {still ? "A look inside the app. Example data." : "A look inside the app, playing on a loop. Example data."}
+        {still ? t("A look inside the app. Example data.") : t("A look inside the app, playing on a loop. Example data.")}
       </p>
       <HeroInstall layout="stack" className="relative mt-6 lg:hidden" />
     </div>

@@ -3,6 +3,7 @@
 import { Download, Share, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -68,9 +69,17 @@ export function PwaSetup() {
 }
 
 export function IosSteps() {
+  const t = useT();
   return (
     <span>
-      In Safari, tap <Share size={14} className="mx-0.5 inline align-[-2px]" aria-label="Share" />, then <span className="font-medium text-ink">Add to Home Screen</span>.
+      {t.rich("In Safari, tap <share></share>, then <b>Add to Home Screen</b>.", {
+        share: () => <Share key="share" size={14} className="mx-0.5 inline align-[-2px]" aria-label={t("Share")} />,
+        b: (c) => (
+          <span key="b" className="font-medium text-ink">
+            {c}
+          </span>
+        ),
+      })}
     </span>
   );
 }
@@ -79,6 +88,7 @@ const DISMISSED = "ascend-install-dismissed";
 
 /** A one-line invitation on phones, until the app is installed or the person closes it. */
 export function InstallBanner() {
+  const t = useT();
   const { mode, install } = useInstall();
   const [dismissed, setDismissed] = useState(true);
   useEffect(() => {
@@ -92,17 +102,17 @@ export function InstallBanner() {
     setDismissed(true);
   };
   return (
-    <div role="region" aria-label="Install ASCEND" className="mb-5 flex items-center gap-3 rounded-[14px] border border-primary/30 bg-primary-soft p-3 pl-4 lg:hidden">
+    <div role="region" aria-label={t("Install ASCEND")} className="mb-5 flex items-center gap-3 rounded-[14px] border border-primary/30 bg-primary-soft p-3 pl-4 lg:hidden">
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium text-ink">Put ASCEND on your home screen</p>
-        <p className="text-ink-muted">{mode === "ios" ? <IosSteps /> : "Opens full screen, like an app."}</p>
+        <p className="font-medium text-ink">{t("Put ASCEND on your home screen")}</p>
+        <p className="text-ink-muted">{mode === "ios" ? <IosSteps /> : t("Opens full screen, like an app.")}</p>
       </div>
       {mode === "prompt" ? (
         <Button size="sm" onClick={() => void install()}>
-          <Download size={15} aria-hidden /> Install
+          <Download size={15} aria-hidden /> {t("Install")}
         </Button>
       ) : null}
-      <button type="button" aria-label="Not now" onClick={close} className="grid size-9 shrink-0 place-items-center rounded-[8px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+      <button type="button" aria-label={t("Not now")} onClick={close} className="grid size-9 shrink-0 place-items-center rounded-[8px] text-ink-muted hover:bg-surface-2 hover:text-ink">
         <X size={16} aria-hidden />
       </button>
     </div>

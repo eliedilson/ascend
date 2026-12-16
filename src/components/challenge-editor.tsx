@@ -4,6 +4,7 @@ import { PillarIcon } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
 import { DIFFICULTY_LABELS, type PlanChallenge } from "@/lib/plan";
 
@@ -17,6 +18,7 @@ export function ChallengeEditor({
   onChange: (c: PlanChallenge) => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const id = (name: string) => `edit-${name}`;
   const set = <K extends keyof PlanChallenge>(key: K, value: PlanChallenge[K]) => {
     const updated = { ...challenge, [key]: value };
@@ -34,14 +36,14 @@ export function ChallengeEditor({
 
   return (
     <div className="space-y-4">
-      <Field label="Title" htmlFor={id("title")} error={challenge.title.trim().length < 3 ? "Give the challenge a title." : undefined}>
+      <Field label={t("Title")} htmlFor={id("title")} error={challenge.title.trim().length < 3 ? t("Give the challenge a title.") : undefined}>
         <Input id={id("title")} maxLength={120} value={challenge.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
-      <Field label="What you’ll do" htmlFor={id("description")}>
+      <Field label={t("What you’ll do")} htmlFor={id("description")}>
         <Textarea id={id("description")} rows={3} maxLength={2000} value={challenge.description} onChange={(e) => set("description", e.target.value)} />
       </Field>
       <fieldset>
-        <legend className="mb-1.5 text-sm font-medium text-ink">Pillars (1–3)</legend>
+        <legend className="mb-1.5 text-sm font-medium text-ink">{t("Pillars (1–3)")}</legend>
         <div className="flex flex-wrap gap-2">
           {PILLARS.map((p) => {
             const on = challenge.pillars.includes(p);
@@ -57,14 +59,14 @@ export function ChallengeEditor({
                 )}
               >
                 <PillarIcon pillar={p} size={14} />
-                {PILLAR_META[p].label}
+                {t(PILLAR_META[p].label)}
               </button>
             );
           })}
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Field label="Target" htmlFor={id("target")}>
+        <Field label={t("Target")} htmlFor={id("target")}>
           <Input
             id={id("target")}
             type="number"
@@ -75,10 +77,10 @@ export function ChallengeEditor({
             onChange={(e) => set("target_value", e.target.value === "" ? 0 : Number(e.target.value))}
           />
         </Field>
-        <Field label="Unit" htmlFor={id("unit")}>
+        <Field label={t("Unit")} htmlFor={id("unit")}>
           <Input id={id("unit")} maxLength={40} value={challenge.unit} onChange={(e) => set("unit", e.target.value)} />
         </Field>
-        <Field label="Days" htmlFor={id("days")}>
+        <Field label={t("Days")} htmlFor={id("days")}>
           <Input
             id={id("days")}
             type="number"
@@ -89,20 +91,20 @@ export function ChallengeEditor({
             onChange={(e) => set("duration_days", Math.min(3650, Math.max(0, Math.round(Number(e.target.value)))))}
           />
         </Field>
-        <Field label="Difficulty" htmlFor={id("difficulty")}>
+        <Field label={t("Difficulty")} htmlFor={id("difficulty")}>
           <Select id={id("difficulty")} value={challenge.difficulty} onChange={(e) => set("difficulty", Number(e.target.value))}>
             {[1, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>
-                {d} · {DIFFICULTY_LABELS[d]}
+                {d} · {t(DIFFICULTY_LABELS[d])}
               </option>
             ))}
           </Select>
         </Field>
       </div>
       <Field
-        label="Verification"
+        label={t("Verification")}
         htmlFor={id("verification")}
-        hint={challenge.difficulty > 2 ? "Challenges above difficulty 2 need proof." : "Self-verified challenges earn half XP."}
+        hint={challenge.difficulty > 2 ? t("Challenges above difficulty 2 need proof.") : t("Self-verified challenges earn half XP.")}
       >
         <Select
           id={id("verification")}
@@ -110,12 +112,12 @@ export function ChallengeEditor({
           disabled={challenge.difficulty > 2}
           onChange={(e) => set("verification_level", e.target.value as PlanChallenge["verification_level"])}
         >
-          <option value="proof">Proof required · full XP</option>
-          <option value="self">Self-verified · half XP</option>
+          <option value="proof">{t("Proof required · full XP")}</option>
+          <option value="self">{t("Self-verified · half XP")}</option>
         </Select>
       </Field>
       <Button variant="secondary" size="sm" onClick={onDone} disabled={!valid}>
-        Done editing
+        {t("Done editing")}
       </Button>
     </div>
   );

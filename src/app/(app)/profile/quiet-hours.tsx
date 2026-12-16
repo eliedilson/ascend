@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { setQuietHours } from "@/app/(app)/rhythm/actions";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const label = (h: number) => `${String(h).padStart(2, "0")}:00`;
@@ -13,6 +14,7 @@ const selectClass =
 /** Hours in which ASCEND sends no push and no email. They wait and go out afterwards. */
 export function QuietHours({ start, end, timezone }: { start: number | null; end: number | null; timezone: string }) {
   const router = useRouter();
+  const t = useT();
   const [on, setOn] = useState(start !== null && end !== null);
   const [from, setFrom] = useState(start ?? 22);
   const [to, setTo] = useState(end ?? 7);
@@ -25,8 +27,8 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
     if (start !== null) return;
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!detected || detected === zone) return;
-    const t = setTimeout(() => setZone(detected), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setZone(detected), 0);
+    return () => clearTimeout(timer);
   }, [start, zone]);
 
   const save = () =>
@@ -34,7 +36,7 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
       setMessage(null);
       const result = await setQuietHours({ start: on ? from : null, end: on ? to : null, timezone: zone });
       if (!result.ok) return setMessage({ ok: false, text: result.error });
-      setMessage({ ok: true, text: on ? `Saved. Nothing is sent between ${label(from)} and ${label(to)}.` : "Saved. Quiet hours are off." });
+      setMessage({ ok: true, text: on ? t("Saved. Nothing is sent between {from} and {to}.", { from: label(from), to: label(to) }) : t("Saved. Quiet hours are off.") });
       router.refresh();
     });
 
@@ -42,11 +44,11 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
     <div data-quiet>
       <label className="flex items-center gap-3 text-sm text-ink">
         <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-4 accent-[var(--primary)]" id="quiet-on" />
-        Keep quiet hours
+        {t("Keep quiet hours")}
       </label>
       {on ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <label htmlFor="quiet-from">From</label>
+          <label htmlFor="quiet-from">{t("From")}</label>
           <select id="quiet-from" value={from} onChange={(e) => setFrom(Number(e.target.value))} className={selectClass}>
             {HOURS.map((h) => (
               <option key={h} value={h}>
@@ -54,7 +56,7 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
               </option>
             ))}
           </select>
-          <label htmlFor="quiet-to">to</label>
+          <label htmlFor="quiet-to">{t("to")}</label>
           <select id="quiet-to" value={to} onChange={(e) => setTo(Number(e.target.value))} className={selectClass}>
             {HOURS.map((h) => (
               <option key={h} value={h}>
@@ -69,7 +71,7 @@ export function QuietHours({ start, end, timezone }: { start: number | null; end
       ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button variant="secondary" size="sm" disabled={pending} onClick={save} data-quiet-save>
-          Save quiet hours
+          {t("Save quiet hours")}
         </Button>
         {message ? (
           <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-ink-muted" : "text-sm text-danger"}>

@@ -1,20 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function unlockSkill(skillId: string): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
-  if (!/^[a-z0-9_]{3,60}$/.test(skillId)) return { ok: false, error: "That skill was not found." };
+  const t = await getT();
+  if (!/^[a-z0-9_]{3,60}$/.test(skillId)) return { ok: false, error: t("That skill was not found.") };
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
   const { data, error } = await supabase.rpc("unlock_skill", { p_skill: skillId });
   if (error) {
-    if (error.code !== "P0001") return { ok: false, error: "The skill could not be unlocked. Try again." };
+    if (error.code !== "P0001") return { ok: false, error: t("The skill could not be unlocked. Try again.") };
     const text = error.message.trim();
-    return { ok: false, error: text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith(".") ? "" : ".") };
+    return { ok: false, error: t(text.charAt(0).toUpperCase() + text.slice(1) + (text.endsWith(".") ? "" : ".")) };
   }
   revalidatePath("/journey", "layout");
   return { ok: true, name: (data as { name: string }).name };

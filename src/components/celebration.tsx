@@ -7,10 +7,12 @@ import { markCelebrated, shareBadge } from "@/app/(app)/notifications/actions";
 import { BadgeIcon } from "@/components/badge-icon";
 import { Button } from "@/components/ui/button";
 import type { Celebration as CelebrationData } from "@/lib/coach";
+import { useT } from "@/lib/i18n/client";
 import { PILLAR_META } from "@/lib/pillars";
 
 /** Shown once for each new badge or level, wherever the person is when it happens. */
 export function Celebration({ data }: { data: CelebrationData }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [shared, setShared] = useState<Record<string, "done" | string>>({});
   const [closed, setClosed] = useState(false);
@@ -41,9 +43,9 @@ export function Celebration({ data }: { data: CelebrationData }) {
       className="m-auto w-[min(92vw,26rem)] rounded-[18px] border border-line bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
       <div className="max-h-[85dvh] overflow-y-auto p-6 text-center sm:p-8">
-        <p className="eyebrow">{count > 1 ? "Achievements unlocked" : data.level ? "Level up" : "Badge earned"}</p>
+        <p className="eyebrow">{count > 1 ? t("Achievements unlocked") : data.level ? t("Level up") : t("Badge earned")}</p>
         <h2 id="celebration-title" className="mt-2 text-xl font-semibold tracking-tight">
-          {data.level ? `Level ${data.level.level} · ${data.level.title}` : data.badges[0].name}
+          {data.level ? `${t("Level {n}", { n: data.level.level })} · ${t(data.level.title)}` : t(data.badges[0].name)}
         </h2>
 
         <ul className="mt-6 space-y-5">
@@ -52,22 +54,34 @@ export function Celebration({ data }: { data: CelebrationData }) {
               <Medal color="var(--primary)">
                 <TrendingUp size={30} aria-hidden />
               </Medal>
-              <p className="mt-3 text-sm text-ink-muted">Earned through verified work across every pillar. A new title is yours.</p>
+              <p className="mt-3 text-sm text-ink-muted">{t("Earned through verified work across every pillar. A new title is yours.")}</p>
               {data.level.frame || data.level.mission ? (
                 <ul className="mt-3 space-y-1 text-sm text-ink">
                   {data.level.frame ? (
                     <li>
-                      Unlocked: the <span className="font-medium">{data.level.frame}</span> profile frame —{" "}
-                      <Link href="/profile#frame" onClick={close} className="underline underline-offset-2">
-                        wear it
-                      </Link>
+                      {t.rich(
+                        "Unlocked: the <b>{frame}</b> profile frame — <a>wear it</a>",
+                        {
+                          b: (c) => (
+                            <span key="frame" className="font-medium">
+                              {c}
+                            </span>
+                          ),
+                          a: (c) => (
+                            <Link key="wear" href="/profile#frame" onClick={close} className="underline underline-offset-2">
+                              {c}
+                            </Link>
+                          ),
+                        },
+                        { frame: t(data.level.frame) },
+                      )}
                     </li>
                   ) : null}
                   {data.level.mission ? (
                     <li>
-                      Unlocked: a special mission —{" "}
+                      {t("Unlocked: a special mission —")}{" "}
                       <Link href="/challenges?tab=library" onClick={close} className="underline underline-offset-2">
-                        {data.level.mission}
+                        {t(data.level.mission)}
                       </Link>
                     </li>
                   ) : null}
@@ -80,12 +94,12 @@ export function Celebration({ data }: { data: CelebrationData }) {
               <Medal color={b.pillar ? PILLAR_META[b.pillar].color : "var(--primary)"}>
                 <BadgeIcon icon={b.icon} size={30} />
               </Medal>
-              {data.level || i > 0 ? <p className="mt-3 font-medium">{b.name}</p> : null}
-              <p className="mt-1 text-sm text-ink-muted">{b.description}</p>
+              {data.level || i > 0 ? <p className="mt-3 font-medium">{t(b.name)}</p> : null}
+              <p className="mt-1 text-sm text-ink-muted">{t(b.description)}</p>
               {data.inSquad ? (
                 shared[b.id] === "done" ? (
                   <p role="status" className="mt-2 text-sm text-success">
-                    Shared with your squad.
+                    {t("Shared with your squad.")}
                   </p>
                 ) : (
                   <>
@@ -101,7 +115,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
                         })
                       }
                     >
-                      Share with my squad
+                      {t("Share with my squad")}
                     </Button>
                     {shared[b.id] ? (
                       <p role="alert" className="mt-1 text-sm text-danger">
@@ -116,7 +130,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
         </ul>
 
         <Button className="mt-7 w-full" onClick={close} disabled={pending} autoFocus>
-          Keep climbing
+          {t("Keep climbing")}
         </Button>
       </div>
     </dialog>

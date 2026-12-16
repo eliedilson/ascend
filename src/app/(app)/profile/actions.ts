@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getT } from "@/lib/i18n/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,26 +45,27 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
   for (const [key, value] of formData) {
     if (typeof value === "string" && !key.startsWith("$")) values[key] = value;
   }
+  const t = await getT();
   const parsed = profileSchema.safeParse(values);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
       const key = String(issue.path[0]);
-      fieldErrors[key] ??= issue.message;
+      fieldErrors[key] ??= t(issue.message);
     }
-    return { error: "Check the highlighted fields.", fieldErrors, values };
+    return { error: t("Check the highlighted fields."), fieldErrors, values };
   }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "Your session has expired. Sign in again." };
+  if (!user) return { error: t("Your session has expired. Sign in again.") };
 
   const { error } = await supabase.from("profiles").update(parsed.data).eq("id", user.id);
   if (error) {
-    if (error.code === "23505") return { error: "Check the highlighted fields.", fieldErrors: { username: "That username is taken." }, values };
-    return { error: "Your profile could not be saved. Try again.", values };
+    if (error.code === "23505") return { error: t("Check the highlighted fields."), fieldErrors: { username: t("That username is taken.") }, values };
+    return { error: t("Your profile could not be saved. Try again."), values };
   }
 
   revalidatePath("/", "layout");
@@ -71,32 +73,34 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
 }
 
 export async function setAvatarUrl(url: string | null): Promise<{ ok: boolean; error?: string }> {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
 
   // Only accept URLs inside this user's own folder of the avatars bucket.
   const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${user.id}/`;
-  if (url !== null && !url.startsWith(prefix)) return { ok: false, error: "That image could not be used." };
+  if (url !== null && !url.startsWith(prefix)) return { ok: false, error: t("That image could not be used.") };
 
   const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
-  if (error) return { ok: false, error: "Your photo could not be saved. Try again." };
+  if (error) return { ok: false, error: t("Your photo could not be saved. Try again.") };
   revalidatePath("/", "layout");
   return { ok: true };
 }
 
 /** Wears one of the frames the person has unlocked. The database refuses a frame above their level. */
 export async function setFrame(frame: number): Promise<{ ok: boolean; error?: string }> {
-  if (!Number.isInteger(frame) || frame < 1 || frame > 10) return { ok: false, error: "That frame was not found." };
+  const t = await getT();
+  if (!Number.isInteger(frame) || frame < 1 || frame > 10) return { ok: false, error: t("That frame was not found.") };
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
   const { error } = await supabase.from("profiles").update({ frame }).eq("id", user.id);
-  if (error) return { ok: false, error: error.code === "P0001" ? `That frame unlocks at level ${frame}.` : "The frame could not be saved. Try again." };
+  if (error) return { ok: false, error: error.code === "P0001" ? t("That frame unlocks at level {n}.", { n: frame }) : t("The frame could not be saved. Try again.") };
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -108,17 +112,18 @@ const BUCKETS = ["avatars", "proofs", "dreams"] as const;
  * role is used only after their own session has been verified, and only on their own id.
  */
 export async function deleteAccount(confirmation: string): Promise<{ ok: boolean; error?: string }> {
-  if (confirmation.trim().toUpperCase() !== "DELETE") return { ok: false, error: "Type DELETE to confirm." };
+  const t = await getT();
+  if (confirmation.trim().toUpperCase() !== "DELETE") return { ok: false, error: t("Type DELETE to confirm.") };
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
   const admin = createAdminClient();
   if (!admin)
     return {
       ok: false,
-      error: "Account deletion is not switched on for this site yet. Contact the people who run it and they will delete your account for you.",
+      error: t("Account deletion is not switched on for this site yet. Contact the people who run it and they will delete your account for you."),
     };
 
   // Hands the squad on and removes what they wrote in shared spaces.
@@ -128,12 +133,12 @@ export async function deleteAccount(confirmation: string): Promise<{ ok: boolean
       const text = prepError.message.trim();
       return {
         ok: false,
-        error: text.charAt(0).toUpperCase() + text.slice(1) + ".",
+        error: t(text.charAt(0).toUpperCase() + text.slice(1) + "."),
       };
     }
     return {
       ok: false,
-      error: "Your account could not be deleted. Try again.",
+      error: t("Your account could not be deleted. Try again."),
     };
   }
 
@@ -157,7 +162,7 @@ export async function deleteAccount(confirmation: string): Promise<{ ok: boolean
   if (error)
     return {
       ok: false,
-      error: "Your account could not be deleted. Try again.",
+      error: t("Your account could not be deleted. Try again."),
     };
   await supabase.auth.signOut().catch(() => {});
   return { ok: true };
