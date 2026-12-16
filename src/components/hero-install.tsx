@@ -5,6 +5,8 @@ import { useState } from "react";
 import { IosSteps, PwaSetup, useInstall } from "@/components/pwa";
 import { Button } from "@/components/ui/button";
 
+const STORES = ["App Store", "Google Play"];
+
 /**
  * "Download the app" for the landing page. ASCEND installs from the browser,
  * so the button uses the browser's own install offer where there is one and
@@ -45,6 +47,19 @@ export function HeroInstall() {
           </p>
         </>
       )}
+      {/* Not in the stores yet, so these are labels, not links. */}
+      <ul className="mt-5 flex flex-wrap justify-center gap-2.5" aria-label="App stores">
+        {STORES.map((store) => (
+          <li
+            key={store}
+            data-store={store}
+            className="min-w-[132px] rounded-[10px] border border-line bg-surface px-4 py-2 text-left"
+          >
+            <span className="block text-[10px] uppercase tracking-[0.12em] text-ink-faint">Coming soon to</span>
+            <span className="block text-sm font-medium text-ink-muted">{store}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
