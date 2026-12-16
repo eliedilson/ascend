@@ -105,11 +105,11 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
                             : undefined
                       }
                     >
-                      <span className="flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
+                      <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:text-xs sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
                         {on ? <Check size={12} aria-hidden /> : state === "locked" ? <Lock size={11} aria-hidden /> : null}
                         {on ? t("Unlocked") : state === "locked" ? t("Locked") : t.n(skill.cost, "{n} pt", "{n} pts")}
                       </span>
-                      <span className="line-clamp-2 block w-full break-words text-sm font-medium leading-tight">{t(skill.name)}</span>
+                      <span className="line-clamp-2 block w-full break-words text-[13px] font-medium leading-tight sm:text-sm">{t(skill.name)}</span>
                     </button>
                   </li>
                 );

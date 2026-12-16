@@ -52,7 +52,7 @@ export function LifeRadar({
     <figure className="m-0">
       <div style={{ height }} aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={data} outerRadius="72%" margin={{ top: 18, right: 30, bottom: 18, left: 30 }}>
+          <RadarChart data={data} outerRadius="66%" margin={{ top: 18, right: 46, bottom: 18, left: 46 }}>
             <PolarGrid stroke="var(--border)" />
             <PolarRadiusAxis domain={[0, max]} tick={false} axisLine={false} tickCount={5} />
             <PolarAngleAxis dataKey="pillar" tick={renderTick} tickLine={false} axisLine={false} />
