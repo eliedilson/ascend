@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin-data";
 import { AdminTabs } from "./admin-tabs";
 
-export const metadata = { title: "Admin — ASCEND" };
+export const metadata = { title: "Admin" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();

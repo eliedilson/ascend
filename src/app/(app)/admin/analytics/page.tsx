@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/ui/card";
 import { getAnalytics, type Analytics } from "@/lib/admin-data";
 
-export const metadata: Metadata = { title: "Analytics — Admin" };
+export const metadata: Metadata = { title: "Analytics · Admin" };
 
 const weekLabel = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);

@@ -86,7 +86,7 @@
   --frame-slate: #64748b;
   --frame-steel: #8492a6;
   --frame-silver: #aab4c3;
-  --frame-ice: #e9eff7;
+  --frame-ice: #d5deeb;
   --frame-gold: #b8892b;
   /* Pale rings get a hairline so they still read as a ring on white. */
   --frame-outline: var(--border-strong);
