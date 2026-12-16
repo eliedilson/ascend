@@ -9,6 +9,8 @@ import { Notice } from "@/components/ui/field";
 import { CADENCE_LABELS, TAG_LABELS, isChallengeTag } from "@/lib/challenge-schema";
 import { cn } from "@/lib/cn";
 import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
+import { getConnections } from "@/lib/integration-data";
+import { appsForTag } from "@/lib/integration-meta";
 import { addDays, countdownLabel, daysUntil, formatDate, todayIso } from "@/lib/dates";
 import { DIFFICULTY_LABELS, PROOF_LABELS } from "@/lib/plan";
 import { ChallengeActions } from "./challenge-actions";
@@ -22,7 +24,7 @@ const STATUS: Record<string, string> = { draft: "Draft", active: "Active", compl
 
 export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, levels, { user }] = await Promise.all([getChallengeDetail(id), getLevels(), getSession()]);
+  const [detail, levels, { user }, connections] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections()]);
   if (!detail) notFound();
   const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
@@ -205,7 +207,16 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           <>
             <Card>
               <CardHeader eyebrow="Progress" title={editable ? "Log progress" : "Progress history"} />
-              <ProgressLogSection id={row.id} unit={c.unit} logs={logs} editable={editable} today={today} minDate={row.start_date ?? today} />
+              <ProgressLogSection
+                id={row.id}
+                unit={c.unit}
+                logs={logs}
+                editable={editable}
+                today={today}
+                minDate={row.start_date ?? today}
+                book={c.tag === "book"}
+                auto={appsForTag(c.tag).length ? { on: row.auto_import, possible: appsForTag(c.tag), connected: appsForTag(c.tag).filter((a) => connections.some((x) => x.provider === a && x.status === "connected")) } : null}
+              />
             </Card>
             <Card>
               <CardHeader

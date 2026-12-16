@@ -8,6 +8,8 @@ import { getLevels, getSession } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 import { getNotificationPrefs } from "@/lib/coach-data";
+import { getConnections } from "@/lib/integration-data";
+import { APPS } from "@/lib/integration-meta";
 import { FramePicker } from "./frame-picker";
 import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
@@ -15,7 +17,7 @@ import { ProfileForm } from "./profile-form";
 export const metadata: Metadata = { title: "Profile & Settings" };
 
 export default async function ProfilePage() {
-  const [{ profile, user }, allDreams, prefs, levels] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels()]);
+  const [{ profile, user }, allDreams, prefs, levels, connections] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
 
   return (
@@ -75,6 +77,18 @@ export default async function ProfilePage() {
             }
           />
         )}
+      </Card>
+
+      <Card className="mt-4">
+        <CardHeader eyebrow="Connected apps" title="Strava, Fitbit and Open Library" />
+        <p className="-mt-2 text-sm text-ink-muted">
+          {connections.length
+            ? `Connected: ${connections.map((c) => APPS[c.provider].name).join(", ")}. Your workouts, sleep and finished books are logged on matching challenges.`
+            : "Connect an app and your workouts, sleep or finished books are logged on your matching challenges for you."}
+        </p>
+        <Link href="/profile/integrations" className={buttonClass("secondary", "sm", "mt-4")}>
+          {connections.length ? "Manage connected apps" : "Connect an app"}
+        </Link>
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="notifications">

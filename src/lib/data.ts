@@ -43,6 +43,7 @@ export type ChallengeRow = {
   original_deadline: string | null;
   verification_requested_at: string | null;
   verification_feedback: string | null;
+  auto_import: boolean;
   created_at: string;
   challenge: {
     id: string;
@@ -64,7 +65,7 @@ export type ChallengeRow = {
   };
 };
 
-export type ProgressLog = { id: string; amount: number; note: string | null; logged_on: string; created_at: string };
+export type ProgressLog = { id: string; amount: number; note: string | null; logged_on: string; created_at: string; source: "manual" | "strava" | "fitbit" | "openlibrary" };
 export type Proof = {
   id: string;
   kind: string;
@@ -87,7 +88,7 @@ export type Verification = {
 };
 
 const CHALLENGE_SELECT =
-  "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, verification_requested_at, verification_feedback, created_at, " +
+  "id, status, visibility, goal_link, progress, start_date, deadline, completed_at, failed_at, failure_note, extended_at, original_deadline, verification_requested_at, verification_feedback, auto_import, created_at, " +
   "challenge:challenges!inner(id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, xp_reward, source, parent_challenge_id, tag, mode)";
 
 /** The signed-in user and their profile; redirects to /login when signed out. */
@@ -167,7 +168,7 @@ export async function getChallengeDetail(id: string) {
   const challenge = row as unknown as ChallengeRow;
 
   const [logs, proofs, verification, parent, approvals, squadSize] = await Promise.all([
-    supabase.from("progress_logs").select("id, amount, note, logged_on, created_at").eq("user_challenge_id", id).order("logged_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("progress_logs").select("id, amount, note, logged_on, created_at, source").eq("user_challenge_id", id).order("logged_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("proofs").select("id, kind, body, lessons, link_url, file_path, file_name, created_at").eq("user_challenge_id", id).order("created_at", { ascending: false }),
     supabase.from("verifications").select("level, base_xp, streak_weeks, streak_bonus_pct, peer_bonus_pct, xp_awarded, pillar_points, verified_at").eq("user_challenge_id", id).maybeSingle(),
     challenge.challenge.parent_challenge_id

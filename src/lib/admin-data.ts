@@ -133,6 +133,9 @@ export const getSquads = () => load<AdminSquad[]>("admin_squads");
 export type AdminLogEntry = { id: string; action: string; target_type: string | null; target_id: string | null; detail: string; created_at: string; admin: string | null; target_name: string | null };
 export const getAdminLog = (limit = 50) => load<AdminLogEntry[]>("admin_log", { p_limit: limit });
 
+export type AdminIntegrations = { connections: Record<string, number>; needs_reconnect: number; imported_7d: number; logged_7d: number };
+export const getAdminIntegrations = () => load<AdminIntegrations>("admin_integrations");
+
 export const ACTION_LABELS: Record<string, string> = {
   suspend: "Suspended an account",
   unsuspend: "Lifted a suspension",

@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { emailConfigured, sendNotificationEmail } from "@/lib/email";
+import type { Provider } from "@/lib/integrations/providers";
+import { syncProvider } from "@/lib/integrations/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 120;
@@ -18,7 +20,7 @@ type Pending = { id: string; email: string; title: string; body: string; link: s
 
 /**
  * The scheduled job. It creates everyone's due reminders (deadlines, streak at risk, partner
- * check-ins, reports) and sends the emails people opted into. Call it once a day or more,
+ * check-ins, reports), imports from connected apps and sends the emails people opted into. Call it once a day or more,
  * with "Authorization: Bearer CRON_SECRET". In-app notifications do not depend on it:
  * they are also created whenever a person opens ASCEND.
  */
@@ -32,7 +34,17 @@ export async function GET(request: NextRequest) {
     console.error("[cron/notifications]", error);
     return NextResponse.json({ error: "The reminders could not be generated." }, { status: 500 });
   }
-  if (!emailConfigured()) return NextResponse.json({ ok: true, people, emails: "not configured" });
+  // Connected apps: refresh the connections that have not been imported for a while.
+  let imported = 0;
+  const { data: due } = await admin.rpc("integrations_due", { p_limit: 40 });
+  const deadline = Date.now() + 60_000;
+  for (const d of (due ?? []) as { user_id: string; provider: Provider }[]) {
+    if (Date.now() > deadline) break;
+    const outcome = await syncProvider(admin, d.user_id, d.provider).catch(() => null);
+    if (outcome?.status === "synced") imported++;
+  }
+
+  if (!emailConfigured()) return NextResponse.json({ ok: true, people, imported, emails: "not configured" });
 
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).replace(/\/$/, "");
   const { data: pending } = await admin.rpc("pending_notification_emails", { p_limit: 100 });
@@ -43,5 +55,5 @@ export async function GET(request: NextRequest) {
   }
   if (sent.length) await admin.rpc("mark_notification_emails", { p_ids: sent, p_status: "sent" });
   if (failed.length) await admin.rpc("mark_notification_emails", { p_ids: failed, p_status: "failed" });
-  return NextResponse.json({ ok: true, people, sent: sent.length, failed: failed.length });
+  return NextResponse.json({ ok: true, people, imported, sent: sent.length, failed: failed.length });
 }

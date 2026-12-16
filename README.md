@@ -18,6 +18,7 @@ A community platform where friends turn dreams into structured challenges across
 | 5 — ASCEND AI Coach | Coach chat, weekly and monthly reports, badges and celebrations, notifications, AI book quiz | **Built** |
 | Spec gaps | Duels, squad-published templates, profile frames and special missions by level, reporting of comments / messages / members / templates, tag-based badge rules, no-AI versions of the book quiz and goal-to-mission | **Built** |
 | Admin dashboard | Platform overview, user search and suspension, reports from every squad, library curation, squad activity, announcements, server checks and an audit log | **Built** |
+| Integrations | Strava and Fitbit workouts, Fitbit sleep and Open Library finished books logged automatically on matching challenges; Open Library book search | **Built** |
 
 ## Setup
 
@@ -167,6 +168,30 @@ states that answers were checked for being written, not for being correct.
 - **Reports**: posts, comments, chat messages, members and squad templates can be reported.
   `report_content` checks the target, keeps a copy of what was reported and notifies the admins;
   an admin removes the content or dismisses the report, and cannot dismiss one about themselves.
+
+### Connected apps (Strava, Fitbit, Open Library)
+
+People connect apps under **Profile & Settings → Connected apps**. What they do there is logged as
+progress on their running challenges that count toward the same thing ("Counts toward" on the
+challenge): workouts from Strava and Fitbit, nights of sleep from Fitbit, finished books from a
+public Open Library "Already read" shelf. Proof and verification are unchanged: imported progress
+is progress, not proof.
+
+- **Setup.** Imports need `SUPABASE_SERVICE_ROLE_KEY`. Strava and Fitbit each need a free developer
+  app and two keys (see `.env.example` for where to create them and which callback address to
+  enter). Open Library needs nothing. Until the keys are there, the page says the app is not set up.
+- **Amounts.** The challenge's unit decides: kilometres, miles, minutes, hours or steps come from
+  the activity; any other unit counts one per workout, one per night of at least seven hours, or
+  one per book. An activity only counts if its date falls inside the challenge's dates, and it is
+  applied to a challenge once, even if the person deletes the entry it made.
+- **Trust.** Only the server can store tokens or import activities (service role), so an entry
+  labelled "from Strava" did come from Strava. Tokens are in a table no client can read. One
+  outside account can feed only one ASCEND account.
+- **When.** On connecting, with **Import now**, quietly when the person opens ASCEND after three
+  hours without an import, and in the daily scheduled job.
+- **Leaving.** Disconnecting withdraws ASCEND's access at the provider and deletes the tokens.
+  Logged progress stays; the person can also delete everything that was imported.
+- Each challenge can switch automatic logging off.
 
 ### Admin dashboard
 

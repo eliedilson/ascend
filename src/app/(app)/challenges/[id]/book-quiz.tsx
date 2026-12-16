@@ -3,6 +3,7 @@
 import { BookOpenCheck } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { BookPicker } from "@/components/book-picker";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { RECALL_QUESTIONS, type QuizQuestion } from "@/lib/coach";
@@ -114,6 +115,15 @@ export function BookQuiz({ id }: { id: string }) {
       ) : !quiz ? (
         <form onSubmit={generate} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <BookPicker
+                id="quiz-find"
+                onPick={(b) => {
+                  setBook(b.title);
+                  setAuthor(b.author);
+                }}
+              />
+            </div>
             <Field label="Book title" htmlFor="quiz-book">
               <Input id="quiz-book" maxLength={200} value={book} onChange={(e) => setBook(e.target.value)} />
             </Field>

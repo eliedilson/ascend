@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
-import { ACTION_LABELS, getAdminLog, requireAdmin } from "@/lib/admin-data";
+import { ACTION_LABELS, getAdminIntegrations, getAdminLog, requireAdmin } from "@/lib/admin-data";
 import { AiTest } from "./ai-test";
 import { AnnounceForm } from "./announce-form";
 
@@ -10,7 +10,7 @@ function when(iso: string): string {
 
 export default async function AdminSystemPage() {
   await requireAdmin();
-  const log = await getAdminLog(50);
+  const [log, apps] = await Promise.all([getAdminLog(50), getAdminIntegrations()]);
   // Only whether each setting is present is shown; values never leave the server.
   const has = (...names: string[]) => names.some((n) => Boolean(process.env[n]));
   const provider = has("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") && process.env.AI_PROVIDER?.toLowerCase() !== "openai" ? "Anthropic" : has("OPENAI_API_KEY") ? "OpenAI" : has("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") ? "Anthropic" : null;
@@ -19,6 +19,8 @@ export default async function AdminSystemPage() {
     { label: "Scheduled job key (SUPABASE_SERVICE_ROLE_KEY)", ok: has("SUPABASE_SERVICE_ROLE_KEY"), note: "Needed for daily reminders and emails to run without anyone signed in." },
     { label: "Scheduled job secret (CRON_SECRET)", ok: has("CRON_SECRET"), note: "Stops anyone else from triggering the scheduled job." },
     { label: "Email sending (RESEND_API_KEY)", ok: has("RESEND_API_KEY"), note: "Without it, notifications stay in the app and no email is sent." },
+    { label: "Strava (STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET)", ok: has("STRAVA_CLIENT_ID") && has("STRAVA_CLIENT_SECRET"), note: "Lets people connect Strava. Also needs the scheduled job key above." },
+    { label: "Fitbit (FITBIT_CLIENT_ID and FITBIT_CLIENT_SECRET)", ok: has("FITBIT_CLIENT_ID") && has("FITBIT_CLIENT_SECRET"), note: "Lets people connect Fitbit. Also needs the scheduled job key above." },
   ];
 
   return (
@@ -56,6 +58,25 @@ export default async function AdminSystemPage() {
           <AnnounceForm />
         </Card>
       </div>
+
+      <Card>
+        <CardHeader eyebrow="Connected apps" title="Integrations in use" />
+        <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
+          {[
+            ["Strava connections", apps.connections.strava ?? 0],
+            ["Fitbit connections", apps.connections.fitbit ?? 0],
+            ["Open Library connections", apps.connections.openlibrary ?? 0],
+            ["Need reconnecting", apps.needs_reconnect],
+            ["Activities imported, 7 days", apps.imported_7d],
+            ["Progress entries logged from apps, 7 days", apps.logged_7d],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 border-b border-line pb-2">
+              <dt className="text-ink-muted">{label}</dt>
+              <dd className="tabular-nums text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       <Card>
         <CardHeader eyebrow="Last 50" title="Admin activity" />

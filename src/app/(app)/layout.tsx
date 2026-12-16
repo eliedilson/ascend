@@ -2,22 +2,25 @@ import { Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomTabs, SidebarNav } from "@/components/app-nav";
+import { AutoSync } from "@/components/auto-sync";
 import { Avatar } from "@/components/avatar";
 import { Celebration } from "@/components/celebration";
 import { Logo } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
 import { getCelebration, refreshNotifications } from "@/lib/coach-data";
 import { getLevels, getSession } from "@/lib/data";
+import { syncIsDue } from "@/lib/integration-data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, supabase } = await getSession();
   if (!profile.onboarding_completed_at) redirect("/onboarding");
 
-  const [levels, unread, celebration, { data: isAdmin }] = await Promise.all([
+  const [levels, unread, celebration, { data: isAdmin }, syncDue] = await Promise.all([
     getLevels(),
     refreshNotifications(),
     getCelebration(),
     supabase.rpc("is_platform_admin"),
+    syncIsDue(),
   ]);
   const admin = isAdmin === true;
   const title = levels.find((l) => l.level === profile.level)?.title ?? "Explorer";
@@ -69,6 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {children}
       </main>
       <BottomTabs />
+      {syncDue ? <AutoSync /> : null}
       {celebration ? <Celebration key={`${celebration.level?.level ?? 0}-${celebration.badges.map((b) => b.id).join(",")}`} data={celebration} /> : null}
     </div>
   );
