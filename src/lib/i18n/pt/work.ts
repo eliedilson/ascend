@@ -3,6 +3,24 @@ import type { Messages } from "../translate";
 /** Challenges, Dream Builder and ASCEND AI (the coach). */
 const work: Messages = {
   // ── Challenges, Dream Builder and ASCEND AI ──
+  // ── The library (what the server says: shelves, search and book errors) ──
+  "Mind and discipline": "Mente e disciplina",
+  "Money and work": "Dinheiro e trabalho",
+  "Spirit and meaning": "Espírito e sentido",
+  "Lives worth reading": "Vidas que vale a pena ler",
+  "Great stories": "Grandes histórias",
+  "Em português": "Em português",
+  "Part {n}": "Parte {n}",
+  "This book is very long, so only the first part of it is shown here. The whole book is at its source.": "Este livro é muito longo, por isso só é mostrada aqui a primeira parte. O livro completo está na sua fonte.",
+  "That book was not found in the free libraries.": "Esse livro não foi encontrado nas bibliotecas livres.",
+  "The library that holds this book is not answering right now. Try again in a moment.": "A biblioteca que guarda este livro não está a responder neste momento. Tenta de novo daqui a pouco.",
+  "The library cannot save your place on this site yet.": "A biblioteca ainda não consegue guardar onde vais neste site.",
+  "Your place in this book could not be saved.": "Não foi possível guardar onde vais neste livro.",
+  "That book could not be removed. Try again.": "Não foi possível retirar esse livro. Tenta de novo.",
+  "Type between 2 and 120 characters to search.": "Escreve entre 2 e 120 caracteres para procurar.",
+  "That is not one of the libraries.": "Essa não é uma das bibliotecas.",
+  "You are going a little fast. Wait a moment and try again.": "Estás a ir um pouco depressa. Espera um momento e tenta de novo.",
+  "Choose a book to read.": "Escolhe um livro para ler.",
   "(correct answer)": "(resposta certa)",
   "(optional)": "(opcional)",
   "+{n} pillar point": "+{n} ponto de pilar",

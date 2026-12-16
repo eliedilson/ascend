@@ -60,6 +60,10 @@ const BASE_ENV = {
   LEGAL_OPERATOR_NAME: "",
   LEGAL_CONTACT_EMAIL: "",
   LEGAL_COUNTRY: "",
+  GUTENDEX_URL: "",
+  GUTENBERG_URL: "",
+  ARCHIVE_URL: "",
+  WIKISOURCE_URL: "",
 };
 
 const APPS = "http://127.0.0.1:4020";
@@ -74,6 +78,18 @@ const STAGES = {
   growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
   // Both provider keys set: when one provider fails, the other answers.
   both: { mocks: ["ai", "ai-anthropic"], env: { ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key", ANTHROPIC_BASE_URL: "http://127.0.0.1:4011" }, suites: ["23-ai-fallthrough"] },
+  // The library: the free book sources are replaced by one stand-in.
+  library: {
+    mocks: ["ai", "library"],
+    env: {
+      GUTENDEX_URL: "http://127.0.0.1:4040/gutendex",
+      GUTENBERG_URL: "http://127.0.0.1:4040/gutenberg",
+      ARCHIVE_URL: "http://127.0.0.1:4040/archive",
+      OPENLIBRARY_URL: "http://127.0.0.1:4040/ol",
+      WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
+    },
+    suites: ["24-library"],
+  },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
   admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls", "20-analytics"] },
   apps: {

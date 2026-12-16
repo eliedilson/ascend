@@ -3,6 +3,10 @@ import type { Messages } from "../translate";
 /** Messages the database raises when a rule stops an action. The app shows them capitalised, with a full stop. */
 const db: Messages = {
   "A break lasts between 1 and 60 days.": "Um descanso dura entre 1 e 60 dias.",
+  "A book needs a title of up to 300 characters.": "Um livro precisa de um título com até 300 caracteres.",
+  "That is not a book from the library.": "Esse não é um livro da biblioteca.",
+  "That is not a place in the book.": "Esse não é um lugar no livro.",
+  "Your reading list is full; remove a book to add another.": "A tua lista de leitura está cheia; retira um livro para juntares outro.",
   "A challenge cannot be edited after it has been started.": "Um desafio não pode ser editado depois de iniciado.",
   "A duel cannot be published as a template.": "Um duelo não pode ser publicado como modelo.",
   "A duel needs a title, a target above zero, a unit, 3 to 90 days and a difficulty from 1 to 3.": "Um duelo precisa de um título, um objetivo acima de zero, uma unidade, 3 a 90 dias e uma dificuldade de 1 a 3.",
