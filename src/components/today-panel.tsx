@@ -4,6 +4,7 @@ import { PillarChip } from "@/components/pillar";
 import { EndBreakButton, PauseToggle, WelcomeBackActions } from "@/components/rhythm-controls";
 import { TodayLog } from "@/components/today-log";
 import { buttonClass } from "@/components/ui/button";
+import { challengeText } from "@/lib/challenge-text";
 import { cn } from "@/lib/cn";
 import { countdownLabel } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
@@ -16,10 +17,13 @@ import type { TodayData, TodayItem } from "@/lib/today";
 const amount = (n: number, t: T) => (Number.isInteger(n) ? t.num(n) : t.num(n, { maximumFractionDigits: 2 }));
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// A challenge started from the library carries the library's English title and unit.
+const titleOf = (row: TodayItem["row"], t: T) => challengeText(row.challenge, row.challenge.title, t);
+const unitOf = (row: TodayItem["row"], t: T) => challengeText(row.challenge, row.challenge.unit, t);
 
 function reason(item: TodayItem, t: T): string {
-  const c = item.row.challenge;
-  const left = t("{amount} {unit} to go", { amount: amount(item.remaining, t), unit: c.unit });
+  const unit = unitOf(item.row, t);
+  const left = t("{amount} {unit} to go", { amount: amount(item.remaining, t), unit });
   const when = item.row.deadline ? ` · ${countdownLabel(item.row.deadline, t).toLowerCase()}` : "";
   switch (item.kind) {
     case "complete":
@@ -31,7 +35,7 @@ function reason(item: TodayItem, t: T): string {
     case "on_pace":
       return `${t("On pace")} · ${left}${when}`;
     case "done_today":
-      return `${t("Logged {amount} {unit} today", { amount: amount(item.loggedToday, t), unit: c.unit })} · ${left}`;
+      return `${t("Logged {amount} {unit} today", { amount: amount(item.loggedToday, t), unit })} · ${left}`;
     case "waiting":
       return t("With your squad for verification");
   }
@@ -166,7 +170,7 @@ export async function TodayPanel({
             <div className="rounded-[14px] bg-surface-2/60 p-4 sm:p-5" data-today-next={next.kind}>
               <p className="text-sm font-medium text-primary">{t("Your next mission")}</p>
               <Link href={`/challenges/${next.row.id}`} className="mt-2 block text-lg font-semibold leading-snug tracking-tight text-ink hover:underline">
-                {next.row.challenge.title}
+                {titleOf(next.row, t)}
               </Link>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {next.row.challenge.pillars.map((p) => (
@@ -184,7 +188,7 @@ export async function TodayPanel({
                     {t("Add proof and complete")} <ArrowRight size={14} aria-hidden />
                   </Link>
                 ) : (
-                  <TodayLog key={`${next.row.id}-${next.suggested}`} id={next.row.id} unit={next.row.challenge.unit} suggested={next.suggested} date={today.date} title={next.row.challenge.title} />
+                  <TodayLog key={`${next.row.id}-${next.suggested}`} id={next.row.id} unit={unitOf(next.row, t)} suggested={next.suggested} date={today.date} title={titleOf(next.row, t)} />
                 )}
               </div>
             </div>
@@ -229,7 +233,7 @@ export async function TodayPanel({
                       </span>
                       <div className="min-w-0 flex-1">
                         <Link href={`/challenges/${item.row.id}`} className={cn("block truncate text-sm font-medium hover:underline", item.open ? "text-ink" : "text-ink-muted")}>
-                          {item.row.challenge.title}
+                          {titleOf(item.row, t)}
                         </Link>
                         <p className="mt-0.5 text-xs text-ink-faint">
                           {reason(item, t)}
@@ -256,7 +260,7 @@ export async function TodayPanel({
                   <li key={row.id} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <Link href={`/challenges/${row.id}`} className="block truncate text-sm font-medium text-ink-muted hover:underline">
-                        {row.challenge.title}
+                        {titleOf(row, t)}
                       </Link>
                       <p className="mt-0.5 text-xs text-ink-faint">{t("Paused since {date}. Its date moves forward when you resume.", { date: t.date(since) })}</p>
                     </div>
@@ -394,11 +398,11 @@ function Progress({ item, className, t }: { item: TodayItem; className?: string;
     <div className={className}>
       <div className="flex items-baseline justify-between gap-3 text-xs text-ink-muted">
         <span className="tabular-nums">
-          {amount(Number(item.row.progress), t)} / {amount(Number(c.target_value), t)} {c.unit}
+          {amount(Number(item.row.progress), t)} / {amount(Number(c.target_value), t)} {unitOf(item.row, t)}
         </span>
         <span className="tabular-nums">{value}%</span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={t("Progress on {title}", { title: c.title })}>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={t("Progress on {title}", { title: titleOf(item.row, t) })}>
         <div className="bar-fill h-full rounded-full bg-primary" style={{ width: `${value}%` }} />
       </div>
     </div>
