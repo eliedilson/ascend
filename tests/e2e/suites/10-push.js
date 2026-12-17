@@ -152,7 +152,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   // ── settings: switch one kind off
   await page.goto(B + '/profile'); await page.waitForSelector('input[aria-label="Squad activity: push"]');
   check('every kind has a Push switch, on by default', (await page.locator('input[aria-label$=": push"]').count()) === 10 && await page.isChecked('input[aria-label="Squad activity: push"]'));
-  await page.uncheck('input[aria-label="Squad activity: push"]'); await page.click('button:has-text("Save notification settings")'); await page.waitForSelector('text=Saved.');
+  await page.uncheck('input[aria-label="Squad activity: push"]'); await page.click('button:has-text("Save notification settings")'); await page.waitForSelector('text="Saved."');
   await fetch(PUSH + '/reset');
   await rpc(b.tok, 'set_follow', { p_user: a.id, p_follow: false }); psql(`delete from notifications where user_id='${a.id}' and title='Ben follows you'`);
   await rpc(b.tok, 'set_follow', { p_user: a.id, p_follow: true });
