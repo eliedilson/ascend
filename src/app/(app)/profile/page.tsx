@@ -197,6 +197,10 @@ export default async function ProfilePage() {
           ·{" "}
           <Link href="/terms" className="hover:text-ink hover:underline">
             {t("Terms of use")}
+          </Link>{" "}
+          ·{" "}
+          <Link href="/contact" className="hover:text-ink hover:underline">
+            {t("Contact")}
           </Link>
         </p>
       </Card>

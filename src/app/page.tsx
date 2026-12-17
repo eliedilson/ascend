@@ -281,6 +281,9 @@ export default async function LandingPage() {
             <Link href="/terms" className="transition-colors hover:text-ink">
               {t("Terms")}
             </Link>
+            <Link href="/contact" className="transition-colors hover:text-ink">
+              {t("Contact")}
+            </Link>
           </nav>
         </div>
       </footer>

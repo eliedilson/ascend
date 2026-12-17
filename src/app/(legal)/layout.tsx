@@ -24,6 +24,9 @@ export default async function LegalLayout({
             <Link href="/terms" className="hover:text-ink">
               {t("Terms")}
             </Link>
+            <Link href="/contact" className="hover:text-ink">
+              {t("Contact")}
+            </Link>
           </nav>
         </div>
       </header>
@@ -40,6 +43,9 @@ export default async function LegalLayout({
           </Link>
           <Link href="/terms" className="hover:text-ink">
             {t("Terms of use")}
+          </Link>
+          <Link href="/contact" className="hover:text-ink">
+            {t("Contact")}
           </Link>
           <div className="-my-1 ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
             <LanguageSwitch />

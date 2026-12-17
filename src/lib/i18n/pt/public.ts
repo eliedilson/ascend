@@ -521,5 +521,12 @@ const publicPages: Messages = {
     "<b>Ditado e leitura em voz alta</b>: se ditares uma mensagem à ASCEND AI por voz, ou pedires que uma resposta seja lida em voz alta, é o teu navegador que o faz, não a ASCEND. Consoante o navegador, a tua voz pode ser enviada ao seu fabricante (por exemplo, a Google ou a Apple) para ser transformada em texto. A ASCEND recebe apenas o texto que envias, nunca o som.",
   "<b>Attachments for ASCEND AI</b>: a picture you attach is made smaller on your device and sent to the AI provider for that one answer; ASCEND does not keep it. A document you attach is read on your device, and its text (not the file) is sent to the AI provider and kept with your conversation so that you can ask about it again. It is private to you and deleted when you delete the conversation or your account.":
     "<b>Anexos para a ASCEND AI</b>: uma imagem que anexes é reduzida no teu dispositivo e enviada ao fornecedor de IA para essa única resposta; a ASCEND não a guarda. Um documento que anexes é lido no teu dispositivo, e o seu texto (não o ficheiro) é enviado ao fornecedor de IA e guardado com a tua conversa, para poderes voltar a perguntar sobre ele. É privado e é apagado quando apagas a conversa ou a tua conta.",
+
+  // ── Contact page ──
+  "Contact": "Contacto",
+  "How to reach the team behind ASCEND.": "Como falar com a equipa da ASCEND.",
+  "Questions about ASCEND, premium or a partnership? Write or call us.": "Dúvidas sobre a ASCEND, o premium ou uma parceria? Escreve-nos ou liga-nos.",
+  "Direct contact": "Contacto directo",
+  "Phone": "Telefone",
 };
 export default publicPages;
