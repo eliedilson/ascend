@@ -5,9 +5,9 @@ import { getTheme } from "@/lib/theme/server";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getT();
-  // A manifest holds one colour, so "system" keeps the dark splash screen the app has always had.
+  // A manifest holds one colour, so "system" takes the light splash screen, the same as a first visit.
   const theme = await getTheme();
-  const background = THEME_BACKGROUND[theme === "light" ? "light" : "dark"];
+  const background = THEME_BACKGROUND[theme === "dark" ? "dark" : "light"];
   return {
     id: "/",
     name: t("ASCEND · The Human Potential Platform"),

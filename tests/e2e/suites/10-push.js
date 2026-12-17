@@ -67,7 +67,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(r => !!r.active));
   check('service worker is active after the first page', true);
   check('page links the manifest and the Apple icon', (await page.locator('link[rel=manifest]').count()) === 1 && (await page.locator('link[rel=apple-touch-icon]').count()) === 1);
-  check('theme colour and full-screen viewport are set', (await page.locator('meta[name=theme-color]').getAttribute('content')) === '#060a13' && /viewport-fit=cover/.test(await page.locator('meta[name=viewport]').getAttribute('content')));
+  check('theme colour and full-screen viewport are set', (await page.locator('meta[name=theme-color]').getAttribute('content')) === '#ffffff' && /viewport-fit=cover/.test(await page.locator('meta[name=viewport]').getAttribute('content')));
   // Chrome's install offer cannot be triggered headlessly; fire the same event the browser fires.
   await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.__prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await page.waitForSelector('[aria-label="Install ASCEND"] button:has-text("Install")');
