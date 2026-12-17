@@ -772,6 +772,23 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     await page.waitForSelector('[data-my-books] .lib-shelf');
     await page.click('[data-books-manage]');
     check('removing is offered in a list, one book at a time, not on the covers', (await page.locator('[data-books-list] [data-book-remove]').count()) === 3 && (await page.locator('[data-my-books] .lib-shelf [data-book-remove]').count()) === 0);
+    // ── correcting a title and author ──
+    await page.click(`[data-book-row="upload:${txtId}"] [data-book-edit]`);
+    const before = psql(`select title from user_books where id='${txtId}'`);
+    check('editing starts from the current title and author', (await page.inputValue('[data-book-edit-title]')) === before);
+    await page.fill('[data-book-edit-title]', '');
+    check('a book cannot be left without a title', await page.locator('[data-book-edit-save]').isDisabled());
+    await page.fill('[data-book-edit-title]', 'Tide Tables, Corrected');
+    await page.fill('[data-book-edit-author]', 'N. Vance');
+    await page.click('[data-book-edit-save]');
+    await page.waitForSelector('[data-book-edit-form]', { state: 'detached', timeout: 15000 });
+    await page.waitForFunction((id) => /Tide Tables, Corrected/.test(document.querySelector(`[data-book-row="upload:${id}"]`)?.textContent || ''), txtId, { timeout: 15000 }).catch(() => undefined);
+    check('the new title and author are saved, on the shelf list and on the saved place', psql(`select title || '|' || author from user_books where id='${txtId}'`) === 'Tide Tables, Corrected|N. Vance' && /Tide Tables, Corrected/.test(await page.locator(`[data-book-row="upload:${txtId}"]`).innerText()) && ['', 'Tide Tables, Corrected|N. Vance'].includes(psql(`select title || '|' || author from reading_positions where book_id='upload:${txtId}'`)), psql(`select title from reading_positions where book_id like 'upload:%'`));
+    {
+      const other = await rpc(cy.tok, 'update_user_book', { p_id: txtId, p_title: 'Taken', p_author: null });
+      const nobody = await rpc(null, 'update_user_book', { p_id: txtId, p_title: 'Taken', p_author: null });
+      check('nobody else can rename it', other.status >= 400 && nobody.status >= 400 && psql(`select title from user_books where id='${txtId}'`) === 'Tide Tables, Corrected', other.status + ' ' + nobody.status);
+    }
     await page.click(`[data-book-row="upload:${pdfId}"] [data-book-remove]`);
     check('it asks before removing', (await page.locator(`[data-book-row="upload:${pdfId}"] [data-book-remove-confirm]`).count()) === 1 && psql(`select count(*) from user_books where id='${pdfId}'`) === '1');
     await page.click(`[data-book-row="upload:${pdfId}"] [data-book-remove-confirm]`);

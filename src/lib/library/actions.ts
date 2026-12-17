@@ -202,6 +202,27 @@ export async function addUserBook(input: NewBookInput): Promise<Result> {
   }
 }
 
+/** Corrects the title and author of one of the person's own books. */
+export async function updateUserBook(input: { id: string; title: string; author: string | null }): Promise<Result> {
+  const t = await getT();
+  const failed = t("That book could not be changed. Try again.");
+  try {
+    const parsed = z
+      .object({ id: uuid, title: newBook.shape.title, author: newBook.shape.author })
+      .safeParse(input);
+    if (!parsed.success) return { ok: false, error: t("A book needs a title of up to 200 characters.") };
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ok: false, error: t("Your session has expired. Sign in again.") };
+    const { error } = await supabase.rpc("update_user_book", { p_id: parsed.data.id, p_title: parsed.data.title, p_author: parsed.data.author });
+    if (error) return { ok: false, error: sentence(t, error, failed, t("Changing a book's title is not switched on for this site yet.")) };
+    revalidatePath("/library");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: failed };
+  }
+}
+
 /** Removes one of the person's own books: the book, their place in it, and its stored text and cover. */
 export async function removeUserBook(id: string): Promise<Result> {
   const t = await getT();

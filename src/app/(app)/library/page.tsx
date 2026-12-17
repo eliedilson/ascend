@@ -17,7 +17,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader eyebrow={t("Library")} title={t("Free books to read here")} description={t("Take a book off the shelf and read it in ASCEND, page by page. Your place is kept for next time.")} />
+      <PageHeader eyebrow={t("Library")} title={t("Books to read here")} description={t("Take a book off the shelf and read it in ASCEND, page by page. Your place is kept for next time.")} />
       <LibraryView key={query} shelves={shelves} reading={reading} myBooks={own.ready ? own.books : null} initialQuery={query.slice(0, 80)} />
     </div>
   );
