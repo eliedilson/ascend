@@ -28,6 +28,38 @@ export function whatsappTransport(): "cloud" | "callmebot" | null {
 /** The same, under the name the admin page uses. */
 export const whatsappConfigured = whatsappTransport;
 
+/** Whether a Telegram bot is set up on this server (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID). */
+export function telegramConfigured(): boolean {
+  return Boolean(env("TELEGRAM_BOT_TOKEN") && env("TELEGRAM_CHAT_ID"));
+}
+
+/** The same notice through a Telegram bot. Never throws and never waits more than three seconds. */
+export async function notifyAdminTelegram(text: string): Promise<boolean> {
+  if (!telegramConfigured()) return false;
+  const message = text.replace(/\s+/g, " ").trim().slice(0, 500);
+  try {
+    const base = (env("TELEGRAM_API_URL") || "https://api.telegram.org").replace(/\/+$/, "");
+    // The address is not logged: it carries the bot's token.
+    const response = await fetch(`${base}/bot${env("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: env("TELEGRAM_CHAT_ID"), text: message, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(3000),
+      cache: "no-store",
+    });
+    if (!response.ok) console.error(`[telegram] the service answered ${response.status}`);
+    return response.ok;
+  } catch (error) {
+    console.error("[telegram] the message was not sent:", error instanceof Error ? error.name : "error");
+    return false;
+  }
+}
+
+/** Tells the operator on every channel that is set up (Telegram, WhatsApp). Never throws. */
+export async function notifyAdmin(text: string): Promise<void> {
+  await Promise.allSettled([notifyAdminTelegram(text), notifyAdminWhatsApp(text)]);
+}
+
 /** Sends the text. Never throws and never waits more than three seconds. True when the service accepted it. */
 export async function notifyAdminWhatsApp(text: string): Promise<boolean> {
   const transport = whatsappTransport();

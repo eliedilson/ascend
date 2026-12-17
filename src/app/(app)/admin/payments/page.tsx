@@ -5,7 +5,7 @@ import { Notice } from "@/components/ui/field";
 import { PAYMENT_STATUSES, getAdminPayments, getPremiumSettings, shortDate, type AdminPaymentStatus } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { confirmationNumber, formatMoney } from "@/lib/premium-limits";
-import { whatsappConfigured } from "@/lib/whatsapp";
+import { telegramConfigured, whatsappConfigured } from "@/lib/whatsapp";
 import { ManualPremium } from "./manual-premium";
 import { PaymentActions } from "./payment-actions";
 import { PlansManager } from "./plans-manager";
@@ -25,6 +25,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   const status = PAYMENT_STATUSES.find((s) => s === asked) ?? "pending";
   const [payments, settings] = await Promise.all([getAdminPayments(status), getPremiumSettings()]);
   const transport = whatsappConfigured();
+  const telegram = telegramConfigured();
 
   if (!payments || !settings) {
     return (
@@ -186,6 +187,20 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
               </span>
               To set it up, add WHATSAPP_ADMIN_TO (your number, digits only) and either CALLMEBOT_API_KEY, or WHATSAPP_TOKEN, WHATSAPP_PHONE_ID and WHATSAPP_TEMPLATE, to the hosting settings and redeploy. The message carries the member&rsquo;s reference
               and the plan&rsquo;s name, never a name, an amount or the receipt.
+            </span>
+          </p>
+        </div>
+
+        <div className="mt-5 border-t border-line pt-5" data-telegram-configured={telegram ? "yes" : "no"}>
+          <h3 className="text-sm font-medium text-ink">Telegram messages to you</h3>
+          <p className="mt-2 flex gap-3 text-sm">
+            <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${telegram ? "bg-success/15 text-success" : "bg-surface-3 text-ink-faint"}`}>
+              {telegram ? <Check size={13} aria-hidden /> : <X size={13} aria-hidden />}
+            </span>
+            <span className="text-ink-muted">
+              <span className="block text-ink">{telegram ? "Set up on this server." : "Not set up on this server."}</span>
+              To set it up, create a bot with @BotFather in Telegram, send your bot any message, then add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID to the hosting settings and redeploy. The message is the same short one: the member&rsquo;s reference and
+              the plan&rsquo;s name.
             </span>
           </p>
         </div>

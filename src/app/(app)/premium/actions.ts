@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getT } from "@/lib/i18n/server";
 import { PAYMENT_NOTE_MAX, RECEIPT_BUCKET, RECEIPT_EXTENSIONS } from "@/lib/premium-limits";
 import { createClient } from "@/lib/supabase/server";
-import { notifyAdminWhatsApp } from "@/lib/whatsapp";
+import { notifyAdmin } from "@/lib/whatsapp";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -56,9 +56,9 @@ export async function submitPayment(input: { id: string; planId: string; ext: st
       const text = `ASCEND: a new payment receipt is waiting for review. Reference ${saved.reference}, plan ${saved.plan_name}. Open Admin → Payments.`;
       // After the answer has gone out: the message never delays or fails the submission.
       try {
-        after(() => notifyAdminWhatsApp(text).then(() => undefined));
+        after(() => notifyAdmin(text));
       } catch {
-        void notifyAdminWhatsApp(text);
+        void notifyAdmin(text);
       }
     }
     revalidatePath("/premium");

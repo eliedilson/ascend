@@ -72,6 +72,9 @@ const BASE_ENV = {
   WHATSAPP_API_URL: "",
   CALLMEBOT_API_KEY: "",
   CALLMEBOT_URL: "",
+  TELEGRAM_BOT_TOKEN: "",
+  TELEGRAM_CHAT_ID: "",
+  TELEGRAM_API_URL: "",
 };
 
 const APPS = "http://127.0.0.1:4020";
@@ -105,7 +108,7 @@ const STAGES = {
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {
     mocks: ["ai", "storage", "whatsapp"],
-    env: { CALLMEBOT_API_KEY: "test-not-a-real-key", WHATSAPP_ADMIN_TO: "351900000000", CALLMEBOT_URL: "http://127.0.0.1:4060" },
+    env: { CALLMEBOT_API_KEY: "test-not-a-real-key", WHATSAPP_ADMIN_TO: "351900000000", CALLMEBOT_URL: "http://127.0.0.1:4060", TELEGRAM_BOT_TOKEN: "test-not-a-real-token", TELEGRAM_CHAT_ID: "424242", TELEGRAM_API_URL: "http://127.0.0.1:4060" },
     suites: ["26-premium"],
   },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.

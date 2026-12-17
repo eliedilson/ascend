@@ -221,7 +221,7 @@ export default async function PrivacyPage() {
         </li>
         <li>
           {t.rich(
-            "<b>Payment receipts</b>: if you pay for premium, the receipt you upload is stored privately. Only you and ASCEND’s admins can see it, and it is used only to confirm your payment. It is deleted when you delete your account. When a receipt arrives, a short notice with no personal details may be sent to the operator over WhatsApp.",
+            "<b>Payment receipts</b>: if you pay for premium, the receipt you upload is stored privately. Only you and ASCEND’s admins can see it, and it is used only to confirm your payment. It is deleted when you delete your account. When a receipt arrives, a short notice with no personal details may be sent to the operator over WhatsApp or Telegram.",
             { b },
           )}
         </li>

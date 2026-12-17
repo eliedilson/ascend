@@ -118,6 +118,7 @@ const TEXT_FILE = [{ kind: 'text', name: 'plan.txt', text: 'Week one: walk daily
     })().catch((e) => 'THREW ' + first(e));
     check('and the settings form says why, in a sentence', ui.length > 5 && !ui.startsWith('THREW') && sql(`select enabled::text from premium_config`) === 'false', ui);
     check('the page says which WhatsApp alert the server is set up for', (await page.locator('[data-whatsapp-configured]').first().getAttribute('data-whatsapp-configured').catch(() => null)) === 'callmebot', String(await page.locator('[data-whatsapp-configured]').first().getAttribute('data-whatsapp-configured').catch(() => 'none found')));
+    check('and that Telegram alerts are set up', (await page.locator('[data-telegram-configured]').first().getAttribute('data-telegram-configured').catch(() => null)) === 'yes');
     check('a member can be given premium by hand from the same page', (await page.locator('form[data-premium-by-hand] input[name=username]').count()) === 1 && (await page.locator('form[data-premium-by-hand] input[name=until][type=date]').count()) === 1 && (await page.locator('form[data-premium-by-hand] input[name=reason]').count()) === 1);
 
     // the plan, through the form
@@ -266,6 +267,8 @@ const TEXT_FILE = [{ kind: 'text', name: 'plan.txt', text: 'Week one: walk daily
     check('it goes to the number the server is set up with, the way CallMeBot is asked', last.method === 'GET' && String(last.path).startsWith('/whatsapp.php') && /351900000000/.test(JSON.stringify(last.query ?? last.path)), JSON.stringify(last).slice(0, 200));
     check('it names the reference and the plan', text === `ASCEND: a new payment receipt is waiting for review. Reference ${ref}, plan Monthly. Open Admin → Payments.`, text);
     check('and nothing about the person or the amount', text.length > 0 && ![mira.name, mira.username, mira.email, '9.99', '9,99', mira.id].some((v) => text.toLowerCase().includes(String(v).toLowerCase())), text);
+    const tg = (await wa('/__telegram')) || [];
+    check('the same alert went once to Telegram, to the chat the server is set up with', tg.length === 1 && String(tg[0].chat) === '424242' && tg[0].text === text, JSON.stringify(tg).slice(0, 200));
   });
 
   // ── 6. the admin's side ──
