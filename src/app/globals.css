@@ -632,6 +632,21 @@ input[type="range"]::-moz-range-thumb {
     display: none;
   }
 }
+/*
+ * On a phone or tablet the app's top bar and bottom tabs step aside while a book is open,
+ * so the page gets the whole screen. The reader's own "Library" arrow is the way back.
+ */
+@media (max-width: 1023.98px) {
+  div:has(> #main):has([data-reader]) > header,
+  div:has(> #main):has([data-reader]) > nav,
+  #main:has([data-reader]) > [data-install-banner] {
+    display: none;
+  }
+  #main:has([data-reader]) {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}
 .lib-reader:focus,
 .lib-reader:focus-visible {
   outline: none;
