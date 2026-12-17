@@ -548,7 +548,8 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     const refused = async (name, mimeType, buffer) => { await choose(name, mimeType, buffer); await page.waitForSelector('[data-upload-error]', { timeout: 30000 }); const said = await page.locator('[data-upload-error]').innerText(); return said; };
     const saveBook = async (expected) => {
       await page.click('[data-upload-save]');
-      await page.waitForSelector('[data-upload-dialog]', { state: 'detached', timeout: 60000 });
+      await page.waitForFunction(() => !document.querySelector('[data-upload-dialog]') || document.querySelector('[data-upload-error]'), null, { timeout: 60000 });
+      if (await page.locator('[data-upload-error]').count()) throw new Error('the book was not saved: ' + (await page.locator('[data-upload-error]').innerText()));
       await page.waitForFunction((n) => document.querySelectorAll('[data-my-books] .lib-shelf [data-book^="upload:"]').length === n, expected, { timeout: 30000 });
     };
     const stored = async (id, who = ada) => { const a = await get('/api/library/book?id=' + encodeURIComponent('upload:' + id), who); if (a.status !== 200) return { status: a.status, answer: a }; const t = await fetch(a.json.textUrl); return { status: 200, answer: a, text: t.status === 200 ? await t.json() : null }; };
@@ -570,7 +571,7 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     check('Tab stays inside the dialog', await page.evaluate(() => document.querySelector('[data-upload-dialog] [role=dialog]').contains(document.activeElement)));
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-upload-dialog]', { state: 'detached' });
-    check('Escape closes it and gives the focus back to the button', await page.evaluate(() => document.activeElement?.hasAttribute('data-add-book')));
+    check('Escape closes it and gives the focus back to the button', await page.waitForFunction(() => document.activeElement?.hasAttribute('data-add-book'), null, { timeout: 5000 }).then(() => true, () => false));
 
     // ── what is refused, in plain words ──
     await openDialog();
