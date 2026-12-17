@@ -11,7 +11,8 @@
 --     dream's and a milestone's title and description, and the mission and goals on the
 --     profile. Status, progress, XP, dates, verification and privacy are never written.
 --   * A challenge that came from the library is left alone: it is shown in the member's
---     language already.
+--     language already. A duel or a group challenge is left alone too: other people
+--     accepted its wording.
 --   * A started challenge stays frozen for everything else. Its wording may change through
 --     this function only.
 --   * translation_runs counts how often a member asked, so one account cannot run the AI
@@ -111,7 +112,7 @@ begin
       set title = case when v_field = 'title' then v_text else title end,
           description = case when v_field = 'description' then v_text else description end,
           unit = case when v_field = 'unit' then v_text else unit end
-      where id = v_id and creator_id = uid and not is_template and source <> 'template';
+      where id = v_id and creator_id = uid and not is_template and source <> 'template' and mode = 'individual';
       get diagnostics n = row_count;
     elsif v_kind = 'plan' and v_field = 'goal_link' then
       -- Why an open challenge matters. A duel's line is ASCEND's own and is shown translated already.

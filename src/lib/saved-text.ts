@@ -69,7 +69,8 @@ export async function loadSavedText(supabase: SupabaseClient, userId: string, t:
   const open = (r: ChallengeRow) => (r.status === "active" ? 0 : r.status === "draft" ? 1 : 2);
   const rows = ((challenges.data ?? []) as unknown as ChallengeRow[])
     // Only what the member or ASCEND AI wrote for them. A library challenge keeps the library's text.
-    .filter((r) => r.challenge.source !== "template" && !r.challenge.is_template && r.challenge.creator_id === userId)
+    // A duel or a group challenge is shared: the other people accepted those words, so they stay.
+    .filter((r) => r.challenge.source !== "template" && !r.challenge.is_template && r.challenge.creator_id === userId && r.challenge.mode === "individual")
     .sort((a, b) => open(a) - open(b));
   for (const r of rows) {
     const c = r.challenge;
