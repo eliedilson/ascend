@@ -85,6 +85,8 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await page.waitForSelector('[data-push-status="off"]');
 
   // ── offline
+  // The offline page is a plain file: Portuguese unless the person chose English in the app.
+  await a.ctx.addCookies([{ name: 'ascend_locale', value: 'en', url: B }]);
   await a.ctx.setOffline(true);
   await page.goto(B + '/challenges').catch(() => {}); await page.waitForSelector('h1:has-text("You are offline")');
   check('with no connection, the app shows its own offline page', true);
