@@ -163,7 +163,7 @@ export async function TodayPanel({
               </div>
             </div>
           ) : next ? (
-            <div className="rounded-[14px] border border-line-strong bg-surface-2/60 p-4 sm:p-5" data-today-next={next.kind}>
+            <div className="rounded-[14px] bg-surface-2/60 p-4 sm:p-5" data-today-next={next.kind}>
               <p className="text-sm font-medium text-primary">{t("Your next mission")}</p>
               <Link href={`/challenges/${next.row.id}`} className="mt-2 block text-lg font-semibold leading-snug tracking-tight text-ink hover:underline">
                 {next.row.challenge.title}

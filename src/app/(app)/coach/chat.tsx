@@ -1,16 +1,16 @@
 "use client";
 
-import { MessagesSquare, SendHorizontal } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useCoachSidebarSlot } from "@/components/coach-sidebar-slot";
-import { Button } from "@/components/ui/button";
-import { Notice, Textarea } from "@/components/ui/field";
+import { Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import { STARTER_QUESTIONS, type CoachMessage, type Conversation } from "@/lib/coach";
 import { deleteConversation } from "./actions";
+import { AnswerTools, Composer } from "./composer";
 import { ConversationList, SIDEBAR_LIST_CLASS, SidebarConversations } from "./conversations";
 
 export function Chat({ conversationId, conversations, initial }: { conversationId: string | null; conversations: Conversation[]; initial: CoachMessage[] }) {
@@ -109,7 +109,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
             </div>
           ) : (
             messages.map((m) => (
-              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+              <div key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
                 <div
                   data-role={m.role}
                   className={cn(
@@ -120,6 +120,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                   <span className="sr-only">{m.role === "user" ? t("You: ") : "ASCEND AI: "}</span>
                   {m.content}
                 </div>
+                {m.role === "user" ? null : <AnswerTools text={m.content} />}
               </div>
             ))
           )}
@@ -147,35 +148,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
               <Notice>{error}</Notice>
             </div>
           ) : null}
-          <form
-            className="flex items-end gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(draft);
-            }}
-          >
-            <label htmlFor="coach-message" className="sr-only">
-              {t("Message ASCEND AI")}
-            </label>
-            <Textarea
-              id="coach-message"
-              rows={1}
-              maxLength={2000}
-              placeholder={t("Ask your coach…")}
-              className="max-h-40 min-h-11! flex-1 py-2.5"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  send(draft);
-                }
-              }}
-            />
-            <Button type="submit" disabled={sending || !draft.trim()} aria-label={t("Send message")} className="w-11 px-0">
-              <SendHorizontal size={17} aria-hidden />
-            </Button>
-          </form>
+          <Composer value={draft} onChange={setDraft} onSend={send} sending={sending} maxLength={2000} />
           <p className="mt-2 text-xs text-ink-faint">{t("ASCEND AI is a coach, not a doctor, lawyer or financial adviser. For those, see a professional.")}</p>
         </div>
       </section>

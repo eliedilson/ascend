@@ -507,5 +507,7 @@ const publicPages: Messages = {
     "Estes termos regem-se pela lei do seguinte país: <country></country>, sem prejuízo de qualquer proteção que a lei do teu próprio país te dê enquanto consumidor. Dúvidas: <contact></contact>.",
   "These terms are governed by the law of the country where the operator is established, without taking away any protection the law of your own country gives you as a consumer. Questions: <contact></contact>.":
     "Estes termos regem-se pela lei do país onde o operador está estabelecido, sem prejuízo de qualquer proteção que a lei do teu próprio país te dê enquanto consumidor. Dúvidas: <contact></contact>.",
+  "<b>Dictation and reading aloud</b>: if you dictate a message to ASCEND AI by voice, or have an answer read aloud, your browser does that, not ASCEND. Depending on the browser, your voice may be sent to its maker (for example Google or Apple) to be turned into text. ASCEND receives only the text you send, never the sound.":
+    "<b>Ditado e leitura em voz alta</b>: se ditares uma mensagem à ASCEND AI por voz, ou pedires que uma resposta seja lida em voz alta, é o teu navegador que o faz, não a ASCEND. Consoante o navegador, a tua voz pode ser enviada ao seu fabricante (por exemplo, a Google ou a Apple) para ser transformada em texto. A ASCEND recebe apenas o texto que envias, nunca o som.",
 };
 export default publicPages;

@@ -197,6 +197,12 @@ export default async function PrivacyPage() {
         </li>
         <li>
           {t.rich(
+            "<b>Dictation and reading aloud</b>: if you dictate a message to ASCEND AI by voice, or have an answer read aloud, your browser does that, not ASCEND. Depending on the browser, your voice may be sent to its maker (for example Google or Apple) to be turned into text. ASCEND receives only the text you send, never the sound.",
+            { b },
+          )}
+        </li>
+        <li>
+          {t.rich(
             "<b>The Library</b>: what you type in the Library’s search is sent, without your name or account, to Project Gutenberg (through Gutendex), the Internet Archive, Open Library and Wikisource, and the books you open are fetched from them by our server. Cover pictures load in your browser straight from those libraries, which therefore see your internet address, as any website does. The book you are reading and the page you reached are stored so you can continue; only you can see them, and they are deleted with your account.",
             { b },
           )}

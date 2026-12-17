@@ -38,10 +38,34 @@ const stamp = Date.now();
   check('focus reply uses real data', r1.includes('focus') && /Nothing is running|lowest pillar/.test(r1), r1.slice(0, 160).replace(/\n/g, ' '));
   check('built-in notice shown', await page.locator('text=the built-in coach is answering').isVisible());
   check('url carries conversation', /\/coach\?c=[0-9a-f-]{36}/.test(page.url()));
+  // ── the message box: grows with the text, Shift+Enter makes a line, voice where the browser has it ──
+  {
+    const h1 = await page.locator('#coach-message').evaluate((e) => e.offsetHeight);
+    const sentBefore = await page.locator('[data-role=user]').count();
+    await page.fill('#coach-message', 'one'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('two'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('three');
+    const h2 = await page.locator('#coach-message').evaluate((e) => e.offsetHeight);
+    check('Shift+Enter adds a line and the box grows with the text', (await page.inputValue('#coach-message')) === 'one\ntwo\nthree' && h2 > h1 && (await page.locator('[data-role=user]').count()) === sentBefore, `${h1} -> ${h2}`);
+    await page.fill('#coach-message', 'x\n'.repeat(40));
+    check('a long message scrolls inside the box instead of pushing the page', (await page.locator('#coach-message').evaluate((e) => e.offsetHeight)) <= 201);
+    await page.fill('#coach-message', '');
+    check('the box shrinks back when emptied', (await page.locator('#coach-message').evaluate((e) => e.offsetHeight)) === h1);
+    // A stand-in for the browser's dictation: it "hears" a phrase in two parts.
+    await page.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.__lang = this.lang; setTimeout(() => { this.onresult({ resultIndex: 0, results: [{ isFinal: false, 0: { transcript: 'how am I' } }] }); this.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'how am I doing' } }, { isFinal: false, 0: { transcript: ' this week' } }] }); }, 50); } stop() { this.onend && this.onend(); } abort() {} }; });
+    await page.fill('#coach-message', 'Tell me');
+    await page.click('[data-voice]');
+    await page.waitForFunction(() => document.querySelector('#coach-message').value === 'Tell me how am I doing this week', null, { timeout: 5000 }).catch(() => undefined);
+    check('dictation writes what was said after what was typed, in the app language', (await page.inputValue('#coach-message')) === 'Tell me how am I doing this week' && (await page.evaluate(() => window.__lang)) === 'en-US', await page.inputValue('#coach-message'));
+    check('while listening the button says so and can stop it', (await page.getAttribute('[data-voice]', 'aria-pressed')) === 'true' && (await page.getAttribute('[data-voice]', 'aria-label')) === 'Stop dictating' && /Listening/.test(await page.locator('[data-voice-note]').innerText()));
+    await page.click('[data-voice]');
+    check('stopping keeps the words and sends nothing by itself', (await page.getAttribute('[data-voice]', 'aria-pressed')) === 'false' && (await page.inputValue('#coach-message')) === 'Tell me how am I doing this week' && (await page.locator('[data-role=user]').count()) === sentBefore);
+    check('the microphone is allowed for this site only', /microphone=\(self\)/.test((await (await fetch(B + '/login')).headers.get('permissions-policy')) || ''));
+    await page.fill('#coach-message', '');
+  }
   await page.fill('#coach-message', 'Which books should I read next for wealth?'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('[data-role=assistant]').length === 2, null, { timeout: 60000 });
   const r2 = await page.locator('[data-role=assistant]').nth(1).innerText();
   check('books reply', r2.includes('Psychology of Money'), r2.slice(0, 80));
+  check('an answer can be copied', (await page.locator('[data-answer-tools] [data-answer-copy]').count()) >= 1 && (await page.locator('[data-role=user] ~ [data-answer-tools]').count()) === 0);
   await page.fill('#coach-message', 'Am I making progress toward my financial goals?'); await page.click('button[aria-label="Send message"]');
   await page.waitForFunction(() => document.querySelectorAll('[data-role=assistant]').length === 3, null, { timeout: 60000 });
   const r3 = await page.locator('[data-role=assistant]').nth(2).innerText();
