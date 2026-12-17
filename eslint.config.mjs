@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Browser tests are plain Node scripts.
     "tests/**",
+    // pdf.js as its makers ship it (see scripts/copy-pdf-worker.mjs).
+    "public/pdfjs/**",
   ]),
 ]);
 

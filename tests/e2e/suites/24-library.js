@@ -1,6 +1,7 @@
 // The library: free books read inside ASCEND. The sources (Project Gutenberg through Gutendex,
 // the Internet Archive, Open Library, Wikisource) are one stand-in on port 4040; port 4041 is
-// an address that is NOT a source, which the server must never fetch from.
+// an address that is NOT a source, which the server must never fetch from. A person's own
+// books (the last section) use the storage stand-in on port 4050.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const B = 'http://127.0.0.1:3000', API = 'http://127.0.0.1:54321', LIB = 'http://127.0.0.1:4040', ANON = process.env.E2E_ANON_KEY;
@@ -481,6 +482,316 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     check('a reading challenge can start with the book’s title filled in', filled === 'Read “Walden”', filled);
 
     await page.unroute('**/*', blockCovers);
+  }
+
+  // ── a person's own books (EPUB, PDF, plain text): read on the device, stored privately ──
+  // The files are made here, at run time. Storage is the stand-in on port 4050 (through the
+  // gateway), which asks the real database who may do what.
+  {
+    const fs = require('fs'), path = require('path');
+    const { zipSync, strToU8 } = require('fflate');
+    const MIGRATION = fs.readFileSync(path.join(__dirname, '../../../supabase/migrations/20270106000001_book_uploads.sql'), 'utf8');
+    // The Library's own file was run a second time above, which put back its first save function.
+    // This file comes after it, as on a real site; running it again here is also its "safe to run twice".
+    check('the database file for a person’s own books is safe to run twice', (() => { try { psql(MIGRATION); return psql(`select count(*) from migration_files where file='20270106000001_book_uploads.sql'`) === '1' && psql(`select count(*) from storage.buckets where id='books' and public = false`) === '1'; } catch (e) { return false; } })());
+
+    // ── the files ──
+    const SUBJ = ['The keeper', 'Her brother', 'The old captain', 'A stranger from the north', 'The youngest of them', 'Nobody in the village', 'The doctor', 'My aunt'];
+    const VERB = ['walked slowly along', 'had never once seen', 'remembered with some pain', 'could not help admiring', 'wrote a long letter about', 'spoke that evening of', 'kept a careful record of', 'was the first to notice'];
+    const OBJ = ['the harbour at low tide', 'the lamp in the upper room', 'a ledger bound in green cloth', 'the road that led inland', 'the season of storms', 'a promise made years before', 'the last boat of the autumn', 'the garden behind the wall'];
+    const TAIL = ['and said nothing of it to anyone.', 'though the light was already failing.', 'which surprised everybody who knew the family.', 'and for a long while the house was quiet.', 'as the wind came round to the west.', 'before the others had finished their tea.', 'and it was agreed to wait until morning.', 'with the patience of a much older person.'];
+    const sentences = (seed, n) => { let s = (seed * 7919 + 17) >>> 0; const pick = (a) => a[((s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 16) % a.length]; return Array.from({ length: n }, () => `${pick(SUBJ)} ${pick(VERB)} ${pick(OBJ)}, ${pick(TAIL)}`); };
+    const para = (seed, n = 5) => sentences(seed, n).join(' ');
+    const wrap = (text, width = 70) => { const out = []; let line = ''; for (const w of text.split(' ')) { if (line && (line + ' ' + w).length > width) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; } if (line) out.push(line); return out.join('\r\n'); };
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    // A 2×3 picture, for a cover and for the pages of a "scanned" PDF.
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFklEQVR4nGNkYPjPwMDAxAAGjP8ZGAAGFAEBRbYpXgAAAABJRU5ErkJggg==', 'base64');
+
+    const txtChapter = (n, seed, first) => `CHAPTER ${n}\r\n\r\n${[first, ...Array.from({ length: 6 }, (_, i) => para(seed + i))].map((p) => wrap(p)).join('\r\n\r\n')}`;
+    const TXT = Buffer.from(`THE TIDE TABLES\r\n\r\nby Nora Vance\r\n\r\n\r\n\r\n${txtChapter('I', 100, 'The gulls were up before the boats that morning, and Tomasz counted them twice.')}\r\n\r\n\r\n\r\n${txtChapter('II', 200, 'By noon the café on the quay had run out of bread — a small disaster, soon mended.')}\r\n`, 'utf8');
+
+    const xhtml = (title, body) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${esc(title)}</title><style>p { color: red; } .LEAKEDSTYLE { x: y }</style></head><body>${body}</body></html>`;
+    const ps = (seed, n) => Array.from({ length: n }, (_, i) => `<p>${esc(para(seed + i))}</p>`).join('\n');
+    const EPUB = Buffer.from(zipSync({
+      mimetype: [strToU8('application/epub+zip'), { level: 0 }],
+      'META-INF/container.xml': strToU8('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+      'OEBPS/content.opf': strToU8('<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:0</dc:identifier><dc:title>The Salt Road</dc:title><dc:creator>Inês Carvalho</dc:creator><dc:language>en-GB</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="cov" href="images/cover.png" media-type="image/png" properties="cover-image"/><item id="t" href="text/title.xhtml" media-type="application/xhtml+xml"/><item id="c1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/><item id="c2" href="text/ch2.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="t"/><itemref idref="c1"/><itemref idref="c2"/></spine></package>'),
+      'OEBPS/nav.xhtml': strToU8(xhtml('Contents', '<nav epub:type="toc"><h1>Contents</h1><ol><li><a href="text/ch1.xhtml">One: The Causeway</a></li><li><a href="text/ch2.xhtml#start">Two: The Salt Pans</a></li></ol></nav>')),
+      'OEBPS/images/cover.png': new Uint8Array(PNG),
+      'OEBPS/text/title.xhtml': strToU8(xhtml('Title', '<h1>The Salt Road</h1><p>Inês Carvalho</p><p>Copyright notice for this edition.</p>')),
+      // A script, a picture with an error handler, a table and a style sheet: none of them is text.
+      'OEBPS/text/ch1.xhtml': strToU8(xhtml('One', `<h2>The Causeway</h2><p>At low water the causeway showed itself, <em>grey</em> &amp; glistening, and Mirela walked out on it alone.</p><script>document.title = "EPUBSCRIPTRAN"; window.EPUBSCRIPTRAN = true;</script><p><img src="x.png" alt="EPUBALT" onerror="window.EPUBONERROR = true"/>The pans lay beyond.</p>${ps(300, 8)}<table><tr><td>EPUBTABLE</td></tr></table><blockquote><p>Salt remembers the sea.</p></blockquote>`)),
+      'OEBPS/text/ch2.xhtml': strToU8(xhtml('Two', `<div id="start"><h2>Two: The Salt Pans</h2></div><p>The rakers began at five, before the heat.</p>${ps(400, 8)}`)),
+    }));
+    // An EPUB whose pages are encrypted (copy protection), and one where only a font is scrambled.
+    const lockedEpub = (algorithm, uri) => Buffer.from(zipSync({ mimetype: [strToU8('application/epub+zip'), { level: 0 }], 'META-INF/container.xml': strToU8('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'), 'META-INF/encryption.xml': strToU8(`<?xml version="1.0"?><encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="${algorithm}"/><enc:CipherData><enc:CipherReference URI="${uri}"/></enc:CipherData></enc:EncryptedData></encryption>`), 'content.opf': strToU8('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Locked</dc:title></metadata><manifest><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>'), 'c.xhtml': strToU8(xhtml('c', `<h1>Only Chapter</h1>${ps(700, 3)}`)) }));
+
+    const maker = await ada.context.newPage();
+    const pdfOf = async (html, options) => { await maker.setContent(html); return maker.pdf(options); };
+    // Three chapters over a dozen A5 pages, with the same line at the top of every page and "Page n of m" at the bottom.
+    const PDF = await pdfOf(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Lamp Room</title><style>@page { size: A5; } body { font: 11pt/1.45 Georgia, serif; margin: 0; } h1 { font-size: 20pt; text-align: center; margin: 30pt 0 18pt; break-before: page; } h1:first-of-type { break-before: auto; } p { margin: 0; text-indent: 1.4em; text-align: justify; hyphens: none; } p.first { text-indent: 0; }</style></head><body>${['Chapter 1. The Stair', 'Chapter 2. The Glass', 'Chapter 3. The Oil'].map((h, c) => `<h1>${h}</h1><p class="first">${c === 0 ? 'Ninety-one steps went up to the lamp, and Osric knew each of them by its sound.' : c === 1 ? 'The glass was cleaned every morning with vinegar and a soft cloth.' : 'Oil came by boat on the first of the month, weather allowing.'}</p>${Array.from({ length: 9 }, (_, i) => `<p>${esc(para(500 + c * 20 + i, 6))}</p>`).join('')}`).join('')}</body></html>`,
+      { format: 'A5', displayHeaderFooter: true, margin: { top: '22mm', bottom: '22mm', left: '16mm', right: '16mm' }, headerTemplate: '<div style="font-size:8px;width:100%;text-align:center;">PDFRUNNINGHEAD The Lamp Room</div>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>' });
+    // Pages that are only a picture: there is no text in it to find.
+    const SCAN = await pdfOf(`<!doctype html><html><head><title></title><style>@page { size: A5; margin: 0 } body { margin: 0 } img { width: 100%; height: 190mm; display: block; break-after: page; }</style></head><body><img src="data:image/png;base64,${PNG.toString('base64')}"><img src="data:image/png;base64,${PNG.toString('base64')}"></body></html>`, { format: 'A5' });
+    await maker.close();
+    check('the test made a PDF with text and a PDF of pictures', PDF.length > 5000 && PDF.subarray(0, 5).toString() === '%PDF-' && SCAN.subarray(0, 5).toString() === '%PDF-', `${PDF.length} / ${SCAN.length}`);
+
+    const adaTok = await token(ada.email);
+    const cy = await signUp('Cy');
+    const store = (tok, method, p, body, headers = {}) => fetch(`${API}/storage/v1/${p}`, { method, headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), ...headers }, body });
+    const objects = (prefix) => Number(psql(`select count(*) from storage.objects where bucket_id='books' and name like '${prefix}%'`));
+    const mine = (title) => psql(`select id from user_books where user_id='${ada.id}' and title='${title}'`);
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const shelved = () => page.locator('[data-my-books] .lib-shelf [data-book^="upload:"]').count();
+    const openDialog = async () => { await page.click('[data-add-book]'); await page.waitForSelector('[data-upload-dialog] [role=dialog]'); };
+    const choose = (name, mimeType, buffer) => page.setInputFiles('[data-upload-input]', { name, mimeType, buffer });
+    const refused = async (name, mimeType, buffer) => { await choose(name, mimeType, buffer); await page.waitForSelector('[data-upload-error]', { timeout: 30000 }); const said = await page.locator('[data-upload-error]').innerText(); return said; };
+    const saveBook = async (expected) => {
+      await page.click('[data-upload-save]');
+      await page.waitForSelector('[data-upload-dialog]', { state: 'detached', timeout: 60000 });
+      await page.waitForFunction((n) => document.querySelectorAll('[data-my-books] .lib-shelf [data-book^="upload:"]').length === n, expected, { timeout: 30000 });
+    };
+    const stored = async (id, who = ada) => { const a = await get('/api/library/book?id=' + encodeURIComponent('upload:' + id), who); if (a.status !== 200) return { status: a.status, answer: a }; const t = await fetch(a.json.textUrl); return { status: 200, answer: a, text: t.status === 200 ? await t.json() : null }; };
+    const flatOf = (book) => book.chapters.flatMap((c) => [c.title, ...c.blocks.map((b) => b.text)]).join('\n');
+    const plain = (book) => Array.isArray(book.chapters) && book.chapters.length > 0 && book.chapters.every((c) => typeof c.title === 'string' && c.blocks.length > 0 && c.blocks.every((b) => ['heading', 'paragraph', 'verse', 'quote'].includes(b.kind) && typeof b.text === 'string' && b.text.length > 0 && b.text.length <= 4000 && Object.keys(b).sort().join() === 'kind,text'));
+
+    // ── the shelf before any book, and the dialog ──
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(B + '/library');
+    await page.waitForSelector('[data-my-books]');
+    check('"My books" sits after the reading list and before the free shelves', await page.evaluate(() => { const m = document.querySelector('[data-my-books]'), s = document.querySelector('[data-shelf]'), r = document.querySelector('[data-reading-list]'); return !!(m.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && (!r || !!(r.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); }));
+    check('with no books of one’s own there is one calm invitation, not an empty shelf', (await shelved()) === 0 && (await page.locator('[data-my-books] .lib-shelf').count()) === 0 && (await page.locator('[data-my-books] [data-add-book]').count()) === 1 && /private/.test(await page.locator('[data-my-books]').innerText()));
+    await openDialog();
+    const dialogText = await page.locator('[data-upload-dialog]').innerText();
+    check('the dialog asks for books one has the right to use, and says they stay private', /right to use/.test(dialogText) && /private/.test(dialogText) && /read on this device/.test(dialogText), dialogText.replace(/\n+/g, ' / ').slice(0, 300));
+    check('the dialog is a dialog, takes the focus, and takes EPUB, PDF and text files', await page.evaluate(() => { const d = document.querySelector('[data-upload-dialog] [role=dialog]'); const i = document.querySelector('[data-upload-input]'); return d.getAttribute('aria-modal') === 'true' && !!document.getElementById(d.getAttribute('aria-labelledby')) && d.contains(document.activeElement) && ['.epub', '.pdf', '.txt', 'application/epub+zip', 'application/pdf', 'text/plain'].every((k) => i.accept.split(',').includes(k)); }));
+    for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+    check('Tab stays inside the dialog', await page.evaluate(() => document.querySelector('[data-upload-dialog] [role=dialog]').contains(document.activeElement)));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-upload-dialog]', { state: 'detached' });
+    check('Escape closes it and gives the focus back to the button', await page.evaluate(() => document.activeElement?.hasAttribute('data-add-book')));
+
+    // ── what is refused, in plain words ──
+    await openDialog();
+    let said = await refused('notes.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', Buffer.from('PK'));
+    check('a file that is not a book format is refused plainly', /cannot be added/.test(said) && /EPUB/.test(said), said);
+    said = await refused('enormous.txt', 'text/plain', Buffer.alloc(20 * 1024 * 1024 + 1, 0x61));
+    check('a file over 20 MB is refused plainly', /larger than 20 MB/.test(said), said);
+    said = await refused('scan.pdf', 'application/pdf', SCAN);
+    check('a PDF of pictures is refused plainly', /pictures of pages/.test(said) && /no text/.test(said), said);
+    said = await refused('locked.epub', 'application/epub+zip', lockedEpub('http://www.w3.org/2001/04/xmlenc#aes128-cbc', 'c.xhtml'));
+    check('a copy-protected EPUB is refused plainly', /copy-protected/.test(said), said);
+    check('nothing refused was stored', objects(ada.id + '/') === 0 && psql(`select count(*) from user_books`) === '0');
+    await choose('fonts.epub', 'application/epub+zip', lockedEpub('http://www.idpf.org/2008/embedding', 'fonts/serif.otf'));
+    await page.waitForSelector('[data-upload-confirm]', { timeout: 30000 });
+    check('an EPUB whose fonts alone are scrambled is not treated as protected', (await page.inputValue('[data-upload-title]')) === 'Locked');
+    await page.click('[data-upload-confirm] button:has-text("Cancel")');
+    await page.waitForSelector('[data-upload-dialog]', { state: 'detached' });
+    check('cancelling at the last step adds nothing', objects(ada.id + '/') === 0 && (await shelved()) === 0);
+
+    // ── a plain-text file ──
+    await openDialog();
+    await choose('tide.txt', 'text/plain', TXT);
+    await page.waitForSelector('[data-upload-confirm]', { timeout: 30000 });
+    check('a text file is read, and its name offered as the title', (await page.inputValue('[data-upload-title]')) === 'tide' && (await page.inputValue('[data-upload-author]')) === '' && /3 chapters found/.test(await page.locator('[data-upload-confirm]').innerText()), await page.locator('[data-upload-confirm]').innerText());
+    await page.fill('[data-upload-title]', '');
+    check('a book cannot be added without a title', await page.locator('[data-upload-save]').isDisabled());
+    await page.fill('[data-upload-title]', 'The Tide Tables');
+    await page.fill('[data-upload-author]', 'Nora Vance');
+    await page.screenshot({ path: process.env.E2E_OUT + '/24-upload-dialog.png' });
+    await saveBook(1);
+    const txtId = mine('The Tide Tables');
+    check('the book is on "My books" under the title and author that were typed', /^[0-9a-f-]{36}$/.test(txtId) && psql(`select author || '|' || format || '|' || chapters || '|' || coalesce(cover_path, 'none') from user_books where id='${txtId}'`) === 'Nora Vance|txt|3|none' && (await page.locator(`[data-my-books] [data-book="upload:${txtId}"]`).count()) === 1, psql(`select row_to_json(b) from user_books b`));
+    check('a book without a picture gets the drawn cloth cover', (await page.locator(`[data-my-books] [data-book="upload:${txtId}"] [data-book-fallback]`).count()) === 1);
+    check('only its text was stored, in the person’s own folder', objects(ada.id + '/') === 1 && psql(`select name from storage.objects where bucket_id='books'`) === `${ada.id}/${txtId}/text.json`);
+    let own = await stored(txtId);
+    check('its text is served only as plain blocks, never cached by others', own.status === 200 && /no-store/.test(own.answer.headers['cache-control']) && /private/.test(own.answer.headers['cache-control']) && own.answer.json.book.source === 'upload' && own.answer.json.book.sourceUrl === '' && plain(own.text), JSON.stringify(own.answer.json).slice(0, 200));
+    check('the text file became its chapters, with wrapped lines joined', JSON.stringify(own.text.chapters.map((c) => c.title)) === '["THE TIDE TABLES","CHAPTER I","CHAPTER II"]' && own.text.chapters[1].blocks[0].text === 'The gulls were up before the boats that morning, and Tomasz counted them twice.' && own.text.chapters[2].blocks[0].text.includes('café on the quay') && own.text.chapters[1].blocks.slice(1).every((b) => !/[\r\n]/.test(b.text) && b.text.length > 200), JSON.stringify(own.text.chapters.map((c) => [c.title, c.blocks.length])));
+
+    // ── an EPUB ──
+    await openDialog();
+    await choose('salt-road.epub', 'application/epub+zip', EPUB);
+    await page.waitForSelector('[data-upload-confirm]', { timeout: 30000 });
+    check('an EPUB names itself: title and author are filled in', (await page.inputValue('[data-upload-title]')) === 'The Salt Road' && (await page.inputValue('[data-upload-author]')) === 'Inês Carvalho');
+    check('nothing in the EPUB ran or loaded in the page', await page.evaluate(() => !window.EPUBSCRIPTRAN && !window.EPUBONERROR && document.title !== 'EPUBSCRIPTRAN'));
+    check('its own cover is shown before adding', await page.waitForFunction(() => { const i = document.querySelector('[data-upload-confirm] [data-book-cover] img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 }).then(() => true, () => false));
+    await saveBook(2);
+    const epubId = mine('The Salt Road');
+    check('the EPUB is stored as text and a cover picture', psql(`select author || '|' || language || '|' || format || '|' || chapters from user_books where id='${epubId}'`) === 'Inês Carvalho|en|epub|3' && psql(`select string_agg(name, ',' order by name) from storage.objects where bucket_id='books' and name like '${ada.id}/${epubId}/%'`) === `${ada.id}/${epubId}/cover.jpg,${ada.id}/${epubId}/text.json`, psql(`select row_to_json(b) from user_books b where id='${epubId}'`));
+    own = await stored(epubId);
+    let ownText = flatOf(own.text);
+    check('the EPUB’s chapters are named by its table of contents', plain(own.text) && JSON.stringify(own.text.chapters.map((c) => c.title)) === '["The Salt Road","One: The Causeway","Two: The Salt Pans"]', JSON.stringify(own.text.chapters.map((c) => c.title)));
+    check('its text is the book’s text', ownText.includes('At low water the causeway showed itself, grey & glistening, and Mirela walked out on it alone.') && ownText.includes('The rakers began at five, before the heat.') && own.text.chapters[1].blocks.some((b) => b.kind === 'quote' && b.text === 'Salt remembers the sea.'));
+    check('no script, picture, table, style or markup came with it', !/EPUBSCRIPTRAN|EPUBALT|EPUBTABLE|LEAKEDSTYLE|onerror|document\.title|[<>]|&amp;/.test(ownText), (ownText.match(/.{0,40}(EPUB[A-Z]+|[<>]).{0,40}/) || [''])[0]);
+    check('a chapter’s title is not printed twice', !own.text.chapters[2].blocks.some((b) => /Salt Pans/.test(b.text)) && !own.text.chapters[1].blocks.some((b) => b.kind === 'heading'));
+    check('the cover on the shelf is the book’s own picture, from the private folder', await page.waitForFunction((id) => { const i = document.querySelector(`[data-my-books] [data-book="upload:${id}"] img`); return i && i.complete && i.naturalWidth > 0 && /\/storage\/v1\/object\/sign\/books\//.test(i.src); }, epubId, { timeout: 15000 }).then(() => true, () => false));
+
+    // ── a PDF ──
+    await openDialog();
+    const progress = page.waitForSelector('[data-upload-progress] [aria-live=polite]', { state: 'attached', timeout: 20000 }).then(() => true, () => false);
+    const workers = []; const sawWorker = (w) => workers.push(w.url()); page.on('worker', sawWorker);
+    await choose('lamp-room.pdf', 'application/pdf', PDF);
+    check('while a file is read the dialog says so, for screen readers too', await progress);
+    await page.waitForSelector('[data-upload-confirm]', { timeout: 60000 });
+    check('a PDF with text is read; its title comes from the PDF', (await page.inputValue('[data-upload-title]')) === 'The Lamp Room' && /3 chapters found/.test(await page.locator('[data-upload-confirm]').innerText()), await page.locator('[data-upload-confirm]').innerText());
+    check('the PDF was read off the page’s own thread, by the reader the site serves itself', workers.some((u) => u === B + '/pdfjs/pdf.worker.min.mjs'), workers.join(' '));
+    page.off('worker', sawWorker);
+    await saveBook(3);
+    const pdfId = mine('The Lamp Room');
+    own = await stored(pdfId);
+    ownText = flatOf(own.text);
+    check('the PDF’s chapters are found from its headings', plain(own.text) && JSON.stringify(own.text.chapters.map((c) => c.title)) === '["Chapter 1. The Stair","Chapter 2. The Glass","Chapter 3. The Oil"]', JSON.stringify(own.text.chapters.map((c) => c.title)));
+    check('its lines are joined back into the ten paragraphs of each chapter', own.text.chapters.every((c) => c.blocks.length === 10 && c.blocks.every((b) => b.kind === 'paragraph')) && own.text.chapters[0].blocks[0].text === 'Ninety-one steps went up to the lamp, and Osric knew each of them by its sound.' && own.text.chapters[0].blocks[1].text === para(500, 6), JSON.stringify(own.text.chapters.map((c) => c.blocks.length)) + ' ' + own.text.chapters[0].blocks[1].text.slice(0, 120));
+    check('the line at the top of every page and the page numbers are not in the book', !/PDFRUNNINGHEAD|Page \d+ of \d+/.test(ownText) && !own.text.chapters.some((c) => c.blocks.some((b) => /^\d+$/.test(b.text))), (ownText.match(/.{0,30}(PDFRUNNINGHEAD|Page \d+ of).{0,30}/) || [''])[0]);
+    check('the PDF’s first page became its cover', psql(`select cover_path from user_books where id='${pdfId}'`) === `${ada.id}/${pdfId}/cover.jpg` && objects(`${ada.id}/${pdfId}/`) === 2);
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-my-books] .lib-shelf img')].every((i) => i.complete));
+    check('"My books" is a shelf like the others: covers standing on a board', (await shelved()) === 3 && (await page.locator('[data-my-books] .lib-shelf-board').count()) === 1 && (await page.locator('[data-my-books] .lib-shelf [data-book] [data-book-cover]').count()) === 3 && (await page.locator('[data-my-books] [data-book-remove]').count()) === 0);
+    check('the page with three books of one’s own is no wider than the screen', (await overflow()) <= 0);
+    await page.locator('[data-my-books]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.E2E_OUT + '/24-my-books.png' });
+
+    // ── reading one's own book: the same fall, the same reader, the place kept ──
+    const reader = {
+      open: () => page.waitForSelector('[data-reader][data-phase=open]', { timeout: 30000 }),
+      settle: () => page.waitForSelector('[data-reader]:not([data-turning])'),
+      where: () => page.evaluate(() => { const f = document.querySelector('[data-page=left], [data-page=single]'); return `${document.querySelector('[data-reader]').getAttribute('data-chapter')}:${f ? f.getAttribute('data-page-number') : '-'}`; }),
+      text: () => page.evaluate(() => [...document.querySelectorAll('[data-page] .lib-body')].map((b) => b.innerText).join(' ').replace(/\s+/g, ' ').trim()),
+    };
+    await page.locator(`[data-my-books] [data-book="upload:${pdfId}"]`).click();
+    check('one’s own book falls off the shelf like any other', await page.waitForSelector('[data-falling]', { state: 'attached', timeout: 1500 }).then(() => true, () => false));
+    await page.waitForURL('**/library/read/**', { timeout: 30000 });
+    await reader.open();
+    check('and opens in the same reader, at its own address', page.url().endsWith('/library/read/' + encodeURIComponent('upload:' + pdfId)) && (await page.locator('[data-page=left]').count()) === 1 && (await page.locator('[data-page=right]').count()) === 1, page.url());
+    let onPage = await reader.text();
+    check('the words on the page are the words of the file', onPage.includes('Ninety-one steps went up to the lamp, and Osric knew each of them by its sound.') && onPage.includes(para(500, 6).slice(0, 80)) && !/PDFRUNNINGHEAD|[<>]/.test(onPage), onPage.slice(0, 200));
+    check('a book of one’s own is not credited to a library', (await page.locator('[data-reader-source]').count()) === 0 && !/From (Project Gutenberg|Internet Archive|Open Library|Wikisource|upload)/.test(await page.locator('[data-reader]').innerText()));
+    await page.click('[data-reader-next]'); await reader.settle();
+    await page.click('[data-reader-next]'); await reader.settle();
+    const leftAt = await reader.where();
+    const leftText = (await reader.text()).slice(0, 60);
+    await page.waitForTimeout(2600);
+    check('the place in one’s own book is saved to the account, with no picture address', psql(`select source || '|' || (cover is null) || '|' || title from reading_positions where user_id='${ada.id}' and book_id='upload:${pdfId}'`) === 'upload|true|The Lamp Room', psql(`select row_to_json(r) from reading_positions r where book_id like 'upload:%'`));
+    await page.reload();
+    await reader.open();
+    check('after a reload it opens where it was left', (await reader.where()) === leftAt && leftAt !== '0:1' && (await reader.text()).slice(0, 60) === leftText, `${leftAt} -> ${await reader.where()}`);
+    await page.goto(B + '/library/read/' + encodeURIComponent('upload:' + epubId));
+    await reader.open();
+    onPage = await reader.text();
+    check('the EPUB reads in the reader too, as text only', onPage.includes('Inês Carvalho') && !/[<>]/.test(onPage) && (await page.evaluate(() => !window.EPUBSCRIPTRAN && !window.EPUBONERROR && document.querySelectorAll('[data-reader] script, [data-reader] img[onerror], [data-reader] table').length === 0)), onPage.slice(0, 160));
+    await page.goto(B + '/library');
+    await page.waitForSelector('[data-my-books] .lib-shelf');
+    check('one’s own book being read is under "Continue reading"', (await page.locator(`[data-reading="upload:${pdfId}"]`).count()) === 1 && /The Lamp Room/.test(await page.locator(`[data-reading="upload:${pdfId}"]`).innerText()));
+    check('reading one’s own book earned nothing and told nobody', psql(`select xp from profiles where id='${ada.id}'`) === xpBefore && psql(`select (select count(*) from notifications where title ilike '%lamp room%' or body ilike '%lamp room%' or title ilike '%salt road%' or body ilike '%salt road%') + (select count(*) from admin_actions)`) === '0');
+
+    // ── private: nobody else, signed in or not ──
+    const theirs = `${ada.id}/${epubId}/text.json`;
+    let other = await get('/api/library/book?id=' + encodeURIComponent('upload:' + epubId), cy);
+    check('someone else asking for the book gets "not found"', other.status === 404 && typeof other.json?.error === 'string' && !other.json.textUrl && !other.json.chapters, `${other.status} ${JSON.stringify(other.json)}`);
+    check('an id that is not a book’s gets "not found" too', (await get('/api/library/book?id=' + encodeURIComponent('upload:00000000-0000-4000-8000-000000000000'))).status === 404 && (await get('/api/library/book?id=' + encodeURIComponent('upload:../../etc/passwd'))).status === 404);
+    let x = await rest(cy.tok, 'GET', `user_books?select=id,title`);
+    check('someone else cannot see the row', x.status === 200 && x.text === '[]', x.text);
+    x = await rest(adaTok, 'GET', `user_books?select=id`);
+    check('its owner can', x.status === 200 && JSON.parse(x.text).length === 3, x.text);
+    let s2 = await store(cy.tok, 'GET', `object/books/${theirs}`);
+    let s3 = await store(cy.tok, 'POST', `object/sign/books/${theirs}`, JSON.stringify({ expiresIn: 60 }), { 'Content-Type': 'application/json' });
+    let s4 = await store(cy.tok, 'POST', `object/sign/books`, JSON.stringify({ expiresIn: 60, paths: [theirs] }), { 'Content-Type': 'application/json' });
+    const s4json = await s4.json().catch(() => null);
+    check('someone else cannot fetch the stored text, nor get an address for it', s2.status >= 400 && s3.status >= 400 && !(await s3.text()).includes('token=') && Array.isArray(s4json) && !s4json[0].signedURL, `${s2.status} ${s3.status} ${JSON.stringify(s4json)}`);
+    s2 = await store(adaTok, 'GET', `object/books/${theirs}`);
+    check('its owner can', s2.status === 200 && Array.isArray((await s2.json()).chapters));
+    s2 = await store(cy.tok, 'POST', `object/books/${ada.id}/${epubId}/planted.json`, '{"v":1}', { 'Content-Type': 'application/json' });
+    s3 = await store(cy.tok, 'POST', `object/books/${theirs}`, '{"v":1,"chapters":[]}', { 'Content-Type': 'application/json', 'x-upsert': 'true' });
+    s4 = await store(cy.tok, 'DELETE', `object/books`, JSON.stringify({ prefixes: [theirs] }), { 'Content-Type': 'application/json' });
+    check('someone else cannot add to, replace or delete what is in that folder', s2.status >= 400 && s3.status >= 400 && objects(`${ada.id}/${epubId}/`) === 2 && Array.isArray((await (await store(adaTok, 'GET', `object/books/${theirs}`)).json()).chapters), `${s2.status} ${s3.status} ${s4.status}`);
+    x = await rpc(cy.tok, 'save_reading_position', { p_book: 'upload:' + epubId, p_title: 'The Salt Road', p_author: null, p_cover: null, p_source: 'upload', p_chapter: 0, p_offset: 0, p_percent: 1 });
+    check('someone else cannot save a place in it', x.status === 400 && /not a book from the library/.test(x.text) && psql(`select count(*) from reading_positions where user_id='${cy.id}'`) === '0', x.text);
+    x = await rpc(cy.tok, 'save_reading_position', { p_book: 'upload:not-a-uuid', p_title: 'X', p_author: null, p_cover: null, p_source: 'upload', p_chapter: 0, p_offset: 0, p_percent: 1 });
+    check('nor in something that is not a book id', x.status === 400 && /not a book from the library/.test(x.text), x.text);
+    x = await rpc(cy.tok, 'remove_user_book', { p_id: epubId });
+    check('nor remove it', psql(`select count(*) from user_books where id='${epubId}'`) === '1', x.text);
+    const fresh = () => require('crypto').randomUUID();
+    let nid = fresh();
+    x = await rpc(cy.tok, 'add_user_book', { p_id: nid, p_title: 'Mine now', p_author: null, p_language: null, p_format: 'epub', p_chapters: 3, p_length: 100, p_text_path: theirs, p_cover_path: null });
+    check('nor claim its files as a book of their own', x.status === 400 && psql(`select count(*) from user_books where user_id='${cy.id}'`) === '0', x.text);
+    x = await rpc(cy.tok, 'add_user_book', { p_id: nid, p_title: 'No text', p_author: null, p_language: null, p_format: 'txt', p_chapters: 1, p_length: 10, p_text_path: `${cy.id}/${nid}/text.json`, p_cover_path: null });
+    check('a book whose text never arrived is not recorded', x.status === 400 && /did not arrive/.test(x.text) && psql(`select count(*) from user_books where user_id='${cy.id}'`) === '0', x.text);
+    x = await rest(adaTok, 'POST', 'user_books', { user_id: ada.id, title: 'Direct', format: 'txt', chapters: 1, length: 1, text_path: 'x' });
+    const y = await rest(adaTok, 'PATCH', `user_books?id=eq.${epubId}`, { title: 'Renamed directly' });
+    const z = await rest(adaTok, 'DELETE', `user_books?id=eq.${epubId}`);
+    check('rows cannot be written directly, only through the functions', x.status >= 400 && y.status >= 400 && z.status >= 400 && psql(`select title from user_books where id='${epubId}'`) === 'The Salt Road', `${x.status} ${y.status} ${z.status}`);
+    x = await rest(null, 'GET', 'user_books?select=id');
+    const anonAdd = await rpc(null, 'add_user_book', { p_id: fresh(), p_title: 'Anon', p_author: null, p_language: null, p_format: 'txt', p_chapters: 1, p_length: 10, p_text_path: 'a/b/text.json', p_cover_path: null });
+    const anonRemove = await rpc(null, 'remove_user_book', { p_id: epubId });
+    check('a visitor who is not signed in can read no row and call neither function', x.status >= 400 && anonAdd.status >= 400 && anonRemove.status >= 400 && psql(`select count(*) from user_books`) === '3', `${x.status} ${anonAdd.status} ${anonRemove.status}`);
+    s2 = await store(null, 'GET', `object/books/${theirs}`);
+    s3 = await store(null, 'POST', `object/sign/books/${theirs}`, JSON.stringify({ expiresIn: 60 }), { 'Content-Type': 'application/json' });
+    s4 = await store(null, 'POST', `object/books/${ada.id}/anon.json`, '{}', { 'Content-Type': 'application/json' });
+    check('nor read, sign or write anything in the bucket', s2.status >= 400 && s3.status >= 400 && s4.status >= 400 && (await fetch(`${API}/storage/v1/object/public/books/${theirs}`)).status >= 400, `${s2.status} ${s3.status} ${s4.status}`);
+    check('the bucket takes only text as JSON and pictures, up to its size', (await store(adaTok, 'POST', `object/books/${ada.id}/${fresh()}/text.json`, '<html></html>', { 'Content-Type': 'text/html' })).status >= 400 && objects(ada.id + '/') === 5);
+
+    // ── fifty books, and no more ──
+    psql(`insert into user_books (id, user_id, title, format, chapters, length, text_path) select g.id, '${cy.id}', 'Book ' || g.n, 'txt', 1, 10, '${cy.id}/' || g.id || '/text.json' from (select gen_random_uuid() as id, n from generate_series(1, 50) n) g`);
+    nid = fresh();
+    s2 = await store(cy.tok, 'POST', `object/books/${cy.id}/${nid}/text.json`, JSON.stringify({ v: 1, chapters: [{ title: 'One', blocks: [{ kind: 'paragraph', text: 'Only a line.' }] }] }), { 'Content-Type': 'application/json' });
+    x = await rpc(cy.tok, 'add_user_book', { p_id: nid, p_title: 'Fifty-first', p_author: null, p_language: null, p_format: 'txt', p_chapters: 1, p_length: 12, p_text_path: `${cy.id}/${nid}/text.json`, p_cover_path: null });
+    check('the fifty-first book is refused with a plain sentence', s2.status === 200 && x.status === 400 && /already have 50 books/.test(x.text) && psql(`select count(*) from user_books where user_id='${cy.id}'`) === '50', `${s2.status} ${x.text}`);
+    await cy.page.goto(B + '/library');
+    await cy.page.waitForSelector('[data-my-books] .lib-shelf');
+    await cy.page.click('[data-add-book]');
+    await cy.page.waitForSelector('[data-upload-dialog] [role=dialog]');
+    check('with fifty books the dialog says so instead of asking for a file', /already have 50 books/.test(await cy.page.locator('[data-upload-dialog]').innerText()) && (await cy.page.locator('[data-upload-input]').isDisabled()));
+    await cy.page.keyboard.press('Escape');
+    psql(`delete from user_books where user_id='${cy.id}'`);
+    x = await rpc(cy.tok, 'add_user_book', { p_id: nid, p_title: '  A Book of One Line  ', p_author: '', p_language: 'EN', p_format: 'txt', p_chapters: 1, p_length: 12, p_text_path: `${cy.id}/${nid}/text.json`, p_cover_path: `${cy.id}/${nid}/cover.jpg` });
+    check('with room on the shelf the same book is recorded, tidied', x.status < 300 && psql(`select title || '|' || coalesce(author, 'none') || '|' || language || '|' || coalesce(cover_path, 'none') from user_books where id='${nid}'`) === 'A Book of One Line|none|en|none', x.text + psql(`select row_to_json(b) from user_books b where id='${nid}'`));
+    x = await rpc(cy.tok, 'add_user_book', { p_id: nid, p_title: 'Again', p_author: null, p_language: null, p_format: 'txt', p_chapters: 1, p_length: 12, p_text_path: `${cy.id}/${nid}/text.json`, p_cover_path: null });
+    check('the same book cannot be recorded twice', x.status === 400 && /already on your shelf/.test(x.text), x.text);
+    x = await rpc(cy.tok, 'save_reading_position', { p_book: 'upload:' + nid, p_title: 'A Book of One Line', p_author: null, p_cover: 'https://example.com/c.jpg', p_source: 'upload', p_chapter: 0, p_offset: 0, p_percent: 50 });
+    check('its owner can save a place in it', x.status < 300 && psql(`select source || '|' || (cover is null) from reading_positions where user_id='${cy.id}'`) === 'upload|true', x.text);
+
+    // ── a phone ──
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(B + '/library');
+    await page.waitForSelector('[data-my-books] .lib-shelf');
+    check('at 390px "My books" is no wider than the screen', (await overflow()) <= 0, String(await overflow()));
+    await openDialog();
+    const box = await page.locator('[data-upload-dialog] [role=dialog]').boundingBox();
+    check('at 390px the dialog fits the screen, with controls large enough to press', (await overflow()) <= 0 && box.x >= 0 && box.x + box.width <= 390 + 0.5 && box.y >= 0 && box.y + box.height <= 844 + 0.5 && (await page.locator('[data-upload-dialog] button:visible').evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height >= 44))), JSON.stringify(box));
+    await choose('tide-again.txt', 'text/plain', TXT);
+    await page.waitForSelector('[data-upload-confirm]', { timeout: 30000 });
+    const box2 = await page.locator('[data-upload-dialog] [role=dialog]').boundingBox();
+    check('and so does its last step', (await overflow()) <= 0 && box2.x + box2.width <= 390 + 0.5 && box2.y >= 0 && (await page.locator('[data-upload-title]').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; })), JSON.stringify(box2));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-upload-dialog]', { state: 'detached' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // ── removing a book ──
+    await page.goto(B + '/library');
+    await page.waitForSelector('[data-my-books] .lib-shelf');
+    await page.click('[data-books-manage]');
+    check('removing is offered in a list, one book at a time, not on the covers', (await page.locator('[data-books-list] [data-book-remove]').count()) === 3 && (await page.locator('[data-my-books] .lib-shelf [data-book-remove]').count()) === 0);
+    await page.click(`[data-book-row="upload:${pdfId}"] [data-book-remove]`);
+    check('it asks before removing', (await page.locator(`[data-book-row="upload:${pdfId}"] [data-book-remove-confirm]`).count()) === 1 && psql(`select count(*) from user_books where id='${pdfId}'`) === '1');
+    await page.click(`[data-book-row="upload:${pdfId}"] [data-book-remove-confirm]`);
+    await page.waitForSelector(`[data-my-books] [data-book="upload:${pdfId}"]`, { state: 'detached', timeout: 30000 });
+    check('removing a book deletes it, the place in it, and its stored text and cover', psql(`select count(*) from user_books where id='${pdfId}'`) === '0' && psql(`select count(*) from reading_positions where book_id='upload:${pdfId}'`) === '0' && objects(`${ada.id}/${pdfId}/`) === 0 && objects(ada.id + '/') === 3, `${objects(ada.id + '/')} objects left`);
+    check('the other books and places are untouched', (await shelved()) === 2 && psql(`select count(*) from reading_positions where user_id='${ada.id}' and source <> 'upload'`) !== '0' && (await page.locator(`[data-reading="upload:${pdfId}"]`).count()) === 0);
+    check('a removed book can no longer be read', (await stored(pdfId)).status === 404);
+
+    // ── deleting the account takes the files with it ──
+    check('before the account is deleted its files are there', objects(cy.id + '/') === 1 && psql(`select count(*) from user_books where user_id='${cy.id}'`) === '1');
+    await cy.page.goto(B + '/profile#delete'); await cy.page.waitForSelector('#delete');
+    await cy.page.click('button:has-text("Delete my account")'); await cy.page.fill('#delete-confirm', 'DELETE');
+    await cy.page.click('button:has-text("Delete everything")');
+    await cy.page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 30000 });
+    check('deleting an account leaves no book, no place and no stored file of theirs', psql(`select count(*) from auth.users where id='${cy.id}'`) === '0' && psql(`select count(*) from user_books where user_id='${cy.id}'`) === '0' && psql(`select count(*) from reading_positions where user_id='${cy.id}'`) === '0' && objects(cy.id + '/') === 0, `${objects(cy.id + '/')} objects left`);
+    check('and nobody else’s', objects(ada.id + '/') === 3 && psql(`select count(*) from user_books where user_id='${ada.id}'`) === '2');
+    await cy.context.close();
+
+    check('the database file can be run again with books on the shelf', (() => { try { psql(MIGRATION); return psql(`select count(*) from user_books where user_id='${ada.id}'`) === '2' && psql(`select count(*) from migration_files where file='20270106000001_book_uploads.sql'`) === '1' && psql(`select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname like '%book files'`) === '4'; } catch (e) { return false; } })());
+    x = await rpc(adaTok, 'save_reading_position', { p_book: 'upload:' + epubId, p_title: 'The Salt Road', p_author: 'Inês Carvalho', p_cover: null, p_source: 'upload', p_chapter: 1, p_offset: 0, p_percent: 40 });
+    check('and a place can still be saved afterwards', x.status < 300 && psql(`select chapter from reading_positions where user_id='${ada.id}' and book_id='upload:${epubId}'`) === '1', x.text);
   }
 
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);

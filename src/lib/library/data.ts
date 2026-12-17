@@ -9,13 +9,16 @@ import * as archive from "./sources/archive";
 import * as gutenberg from "./sources/gutenberg";
 import * as openlibrary from "./sources/openlibrary";
 import * as wikisource from "./sources/wikisource";
-import type { LibraryBook, LibrarySearchResponse, LibrarySource, LibraryText, ReadingPosition } from "./types";
+import { uploadIdOf, type LibraryBook, type LibrarySearchResponse, type LibrarySource, type LibraryText, type ReadingPosition } from "./types";
 
 export { BookNotFoundError, SourceError };
 
 /** The order in which a book found in several places is kept: the cleanest text first. */
 const PREFERENCE: LibrarySource[] = ["gutenberg", "wikisource", "archive", "openlibrary"];
+/** One of the free libraries (a person's own books are not a library to search). */
 export const isLibrarySource = (v: unknown): v is LibrarySource => typeof v === "string" && (PREFERENCE as string[]).includes(v);
+/** Any place a book being read may come from: a free library, or the person's own books. */
+const isReadingSource = (v: unknown): v is LibrarySource => v === "upload" || isLibrarySource(v);
 const PER_SOURCE = 20;
 const MAX_RESULTS = 40;
 export const MAX_BOOK_ID = 300;
@@ -46,7 +49,7 @@ export async function getShelves(): Promise<{ title: string; books: LibraryBook[
 type Row = { book_id: string; title: string; author: string | null; cover: string | null; source: string; chapter: number; block_offset: number; percent: number | string; updated_at: string; finished_at: string | null };
 const COLUMNS = "book_id, title, author, cover, source, chapter, block_offset, percent, updated_at, finished_at";
 const toPosition = (r: Row): ReadingPosition | null =>
-  isLibrarySource(r.source)
+  isReadingSource(r.source)
     ? { bookId: r.book_id, title: r.title, author: r.author, cover: r.cover, source: r.source, chapter: r.chapter, offset: r.block_offset, percent: Number(r.percent), updatedAt: r.updated_at, finishedAt: r.finished_at }
     : null;
 
@@ -58,7 +61,15 @@ export async function getReadingList(): Promise<ReadingPosition[]> {
     if (!auth.user) return [];
     const { data, error } = await supabase.from("reading_positions").select(COLUMNS).eq("user_id", auth.user.id).order("updated_at", { ascending: false }).limit(200);
     if (error || !Array.isArray(data)) return [];
-    return (data as Row[]).flatMap((r) => toPosition(r) ?? []);
+    const places = (data as Row[]).flatMap((r) => toPosition(r) ?? []);
+    if (!places.some((p) => p.source === "upload")) return places;
+    // A person's own book keeps its name and cover with the book, not with the place in it.
+    const own = new Map((await getUserBooks()).map((b) => [b.id, b]));
+    return places.flatMap((p) => {
+      if (p.source !== "upload") return p;
+      const book = own.get(p.bookId);
+      return book ? { ...p, title: book.title, author: book.author, cover: book.cover } : [];
+    });
   } catch {
     return [];
   }
@@ -73,6 +84,68 @@ export async function getReadingPosition(bookId: string): Promise<ReadingPositio
     const { data, error } = await supabase.from("reading_positions").select(COLUMNS).eq("user_id", auth.user.id).eq("book_id", bookId).maybeSingle();
     if (error || !data) return null;
     return toPosition(data as Row);
+  } catch {
+    return null;
+  }
+}
+
+// ── a person's own books ────────────────────────────────────────────────────
+
+const BOOKS_BUCKET = "books";
+type UserBookRow = { id: string; title: string; author: string | null; language: string | null; text_path: string; cover_path: string | null };
+const USER_BOOK_COLUMNS = "id, title, author, language, text_path, cover_path";
+const toUserBook = (r: UserBookRow, cover: string | null): LibraryBook => ({ id: `upload:${r.id}`, source: "upload", title: r.title, author: r.author, cover, language: r.language, year: null, sourceUrl: "" });
+
+/**
+ * The books the signed-in person added themselves, newest first, each with a short-lived
+ * link to its private cover. `ready` is false before the database file is run: the page
+ * then leaves "My books" out altogether.
+ */
+export async function loadUserBooks(): Promise<{ ready: boolean; books: LibraryBook[] }> {
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ready: false, books: [] };
+    const { data, error } = await supabase.from("user_books").select(USER_BOOK_COLUMNS).eq("user_id", auth.user.id).order("created_at", { ascending: false }).limit(100);
+    if (error || !Array.isArray(data)) return { ready: false, books: [] };
+    const rows = data as UserBookRow[];
+    const paths = rows.map((r) => r.cover_path).filter((p): p is string => !!p);
+    const urls = new Map<string, string>();
+    if (paths.length) {
+      const { data: signed } = await supabase.storage.from(BOOKS_BUCKET).createSignedUrls(paths, 3600);
+      for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    }
+    return { ready: true, books: rows.map((r) => toUserBook(r, r.cover_path ? (urls.get(r.cover_path) ?? null) : null)) };
+  } catch {
+    return { ready: false, books: [] };
+  }
+}
+
+export async function getUserBooks(): Promise<LibraryBook[]> {
+  return (await loadUserBooks()).books;
+}
+
+/**
+ * One of the signed-in person's own books, with a short-lived address for its stored text.
+ * Null for anyone else's book, an unknown one, or a signed-out visitor: row-level security
+ * returns no row and no address is ever made.
+ */
+export async function getUserBookForReading(bookId: string): Promise<{ book: LibraryBook; textUrl: string } | null> {
+  try {
+    const id = uploadIdOf(bookId);
+    if (!id) return null;
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return null;
+    const { data, error } = await supabase.from("user_books").select(USER_BOOK_COLUMNS).eq("id", id).eq("user_id", auth.user.id).maybeSingle();
+    if (error || !data) return null;
+    const row = data as UserBookRow;
+    const [text, cover] = await Promise.all([
+      supabase.storage.from(BOOKS_BUCKET).createSignedUrl(row.text_path, 300),
+      row.cover_path ? supabase.storage.from(BOOKS_BUCKET).createSignedUrl(row.cover_path, 3600) : null,
+    ]);
+    if (text.error || !text.data?.signedUrl) return null;
+    return { book: toUserBook(row, cover?.data?.signedUrl ?? null), textUrl: text.data.signedUrl };
   } catch {
     return null;
   }

@@ -15,7 +15,8 @@ export const PART_CHARS = 12_000;
 const MAX_TITLE = 200;
 
 /** level 1 starts a chapter; level 2 is a heading inside one. `weak` marks a guess (a line in capitals). */
-type Raw = { kind: LibraryBlock["kind"]; text: string; level?: 1 | 2; weak?: boolean };
+export type RawBlock = { kind: LibraryBlock["kind"]; text: string; level?: 1 | 2; weak?: boolean };
+type Raw = RawBlock;
 
 export type ParseOptions = {
   /** The book's title: names the pages that come before the first chapter. */
@@ -62,7 +63,7 @@ export function decodeEntities(text: string): string {
 }
 
 /** One line of text: odd spaces become plain ones, invisible characters go, runs of spaces collapse. */
-const tidy = (text: string) =>
+export const tidy = (text: string) =>
   text
     .replace(/[\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\ufeff]/g, "")
     .replace(/[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, " ")
@@ -244,7 +245,7 @@ const percentile = (values: number[], p: number) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 };
-const TOC_LINE = /(?:\.{3,}|\s{3,}|\. \. \.)\s*(?:\d{1,4}|[ivxlc]{1,7})$/i;
+export const TOC_LINE = /(?:\.{3,}|\s{3,}|\. \. \.)\s*(?:\d{1,4}|[ivxlc]{1,7})$/i;
 
 function plainToRaw(source: string, ocr: boolean): Raw[] {
   const text = source
@@ -498,6 +499,14 @@ function structure(input: Raw[], options: ParseOptions): ParsedBook {
   }
   return { chapters: kept, length, truncated, autoParts };
 }
+
+/** Blocks already taken from a document (an EPUB's pages, a PDF's lines) made into chapters, with the same rules and limits. */
+export function parseBlocks(blocks: RawBlock[], options: ParseOptions = {}): ParsedBook {
+  return structure(blocks, options);
+}
+
+/** A line that reads as the start of a chapter: "CHAPTER I", "Chapter 1. Title", "IV", "Preface". */
+export const isChapterHeading = (line: string) => line.length <= MAX_TITLE && (keyed(line) || numbered(line) || NAMED.test(line));
 
 export function parseHtml(html: string, options: ParseOptions = {}): ParsedBook {
   return structure(htmlToRaw(html), options);

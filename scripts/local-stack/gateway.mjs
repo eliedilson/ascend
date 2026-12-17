@@ -1,9 +1,12 @@
-// Local-only stand-in for the Supabase API gateway: routes /auth/v1 and /rest/v1.
+// Local-only stand-in for the Supabase API gateway: routes /auth/v1 and /rest/v1, and
+// /storage/v1 to the storage stand-in of the browser tests (tests/e2e/mocks/storage.js)
+// when that is running. Without it, storage answers "not available" as before.
 import http from "node:http";
 
 const routes = [
   ["/auth/v1", 9999],
   ["/rest/v1", 3001],
+  ["/storage/v1", 4050],
 ];
 
 http
@@ -19,9 +22,12 @@ http
       return;
     }
     const route = routes.find(([prefix]) => req.url.startsWith(prefix));
-    if (!route) {
+    const unavailable = () => {
       res.writeHead(503, { ...cors, "content-type": "application/json" });
       res.end(JSON.stringify({ message: "service not available in the local stand-in stack" }));
+    };
+    if (!route) {
+      unavailable();
       return;
     }
     const [prefix, port] = route;
@@ -39,7 +45,9 @@ http
       },
     );
     upstream.on("error", (error) => {
-      res.writeHead(502, cors).end(String(error));
+      if (res.headersSent) res.destroy();
+      else if (prefix === "/storage/v1") unavailable();
+      else res.writeHead(502, cors).end(String(error));
     });
     req.pipe(upstream);
   })

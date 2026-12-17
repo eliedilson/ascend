@@ -1,4 +1,5 @@
-import type { LibraryBookResponse, LibraryText } from "./types";
+import { readStoredText } from "./stored-text";
+import { isUploadId, type LibraryBookResponse, type LibraryText, type LibraryUploadResponse } from "./types";
 
 /**
  * A book's text, asked for once per visit. The shelf starts the request when a book is
@@ -7,10 +8,27 @@ import type { LibraryBookResponse, LibraryText } from "./types";
  */
 const requests = new Map<string, Promise<LibraryText>>();
 
+/**
+ * A person's own book: the server says where its stored text is (a short-lived address in
+ * their private folder) and the text is fetched from there. It is plain text in JSON, and
+ * it is checked again here: nothing but strings ever reaches the reader.
+ */
+async function loadOwnBook(bookId: string): Promise<LibraryText> {
+  const response = await fetch(`/api/library/book?id=${encodeURIComponent(bookId)}`, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const body = (await response.json().catch(() => null)) as LibraryUploadResponse | null;
+  if (!response.ok || !body || "error" in body) throw new Error(body && "error" in body ? body.error : "");
+  if (typeof body.textUrl !== "string" || !body.book) throw new Error("");
+  const stored = await fetch(body.textUrl, { cache: "no-store", credentials: "omit" });
+  if (!stored.ok) throw new Error("");
+  const text = readStoredText(await stored.json().catch(() => null));
+  if (!text) throw new Error("");
+  return { book: body.book, chapters: text.chapters, length: text.length };
+}
+
 export function loadBookText(bookId: string): Promise<LibraryText> {
   const known = requests.get(bookId);
   if (known) return known;
-  const request = (async () => {
+  const request = isUploadId(bookId) ? loadOwnBook(bookId) : (async () => {
     const response = await fetch(`/api/library/book?id=${encodeURIComponent(bookId)}`, { headers: { Accept: "application/json" } });
     const body = (await response.json().catch(() => null)) as LibraryBookResponse | null;
     if (!response.ok || !body || "error" in body) throw new Error(body && "error" in body ? body.error : "");

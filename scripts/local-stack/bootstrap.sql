@@ -26,5 +26,7 @@ create table storage.objects (
   id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text
 );
 alter table storage.objects enable row level security;
+-- As in a real project: the API roles may use the tables, and row-level security decides which rows.
+grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
 create function storage.foldername(name text) returns text[] language sql immutable
   as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;

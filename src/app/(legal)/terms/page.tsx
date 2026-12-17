@@ -117,6 +117,7 @@ export default async function TermsPage() {
           { a: to("/privacy") },
         )}
       </p>
+      <p>{t("The same goes for books you add to the Library yourself: add only books you have the right to use, such as ones you bought without copy protection, wrote yourself, or that are in the public domain. They are stored for your own reading only and are never shown to anyone else.")}</p>
 
       <h2 id="third-parties">{t("5. Connected services")}</h2>
       <p>

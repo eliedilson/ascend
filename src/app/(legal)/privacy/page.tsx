@@ -201,6 +201,12 @@ export default async function PrivacyPage() {
             { b },
           )}
         </li>
+        <li>
+          {t.rich(
+            "<b>Books you add yourself</b>: a file you add to the Library is read on your own device and is not sent to us. Only the book’s text and its cover picture are stored, privately: only you can see or read them, and nobody else in ASCEND can. They are deleted when you remove the book or delete your account.",
+            { b },
+          )}
+        </li>
         <li>{t.rich("<b>GitHub</b>: stores encrypted database backups.", { b })}</li>
       </ul>
       <p>

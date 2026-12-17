@@ -78,9 +78,10 @@ const STAGES = {
   growth: { mocks: ["ai"], suites: ["14-rhythm", "15-pillars", "16-moments", "17-seasons", "18-insights"] },
   // Both provider keys set: when one provider fails, the other answers.
   both: { mocks: ["ai", "ai-anthropic"], env: { ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key", ANTHROPIC_BASE_URL: "http://127.0.0.1:4011" }, suites: ["23-ai-fallthrough"] },
-  // The library: the free book sources are replaced by one stand-in.
+  // The library: the free book sources are replaced by one stand-in, and file storage (a
+  // person's own books) by another that asks the real database who may do what.
   library: {
-    mocks: ["ai", "library"],
+    mocks: ["ai", "library", "storage"],
     env: {
       GUTENDEX_URL: "http://127.0.0.1:4040/gutendex",
       GUTENBERG_URL: "http://127.0.0.1:4040/gutenberg",

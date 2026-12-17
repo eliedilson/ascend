@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { BookCover } from "@/components/library/book-cover";
+import { BookLink } from "@/components/library/book-link";
+import { MyBooks } from "@/components/library/my-books";
 import { dropBook } from "@/components/library/fall";
 import { EmptyState } from "@/components/ui/card";
 import { Input, Notice } from "@/components/ui/field";
@@ -20,38 +21,7 @@ type Search = { status: "idle" } | { status: "loading" } | { status: "error" } |
 const sourceName = (id: LibrarySource) => LIBRARY_SOURCES.find((s) => s.id === id)?.name ?? id;
 const MIN_QUERY = 2;
 
-/** A cover that opens its book: it falls off the shelf and the reader catches it. */
-function BookLink({ book, onOpen, onNear, className, children }: { book: LibraryBook; onOpen: (book: LibraryBook, cover: HTMLElement) => void; onNear: (book: LibraryBook) => void; className?: string; children: ReactNode }) {
-  const t = useT();
-  const open = (element: HTMLElement) => onOpen(book, element.querySelector<HTMLElement>("[data-book-cover]") ?? element);
-  return (
-    <Link
-      href={readerHref(book.id)}
-      prefetch={false}
-      data-book={book.id}
-      aria-label={book.author ? t("Read {title}, by {author}", { title: book.title, author: book.author }) : t("Read {title}", { title: book.title })}
-      title={book.title}
-      className={cn("lib-book-link", className)}
-      onPointerEnter={() => onNear(book)}
-      onFocus={() => onNear(book)}
-      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-        // A new tab or window opens the reader the ordinary way.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        event.preventDefault();
-        open(event.currentTarget);
-      }}
-      onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => {
-        if (event.key !== " ") return;
-        event.preventDefault();
-        open(event.currentTarget);
-      }}
-    >
-      {children}
-    </Link>
-  );
-}
-
-export function LibraryView({ shelves, reading, initialQuery }: { shelves: Shelf[]; reading: ReadingPosition[]; initialQuery: string }) {
+export function LibraryView({ shelves, reading, myBooks, initialQuery }: { shelves: Shelf[]; reading: ReadingPosition[]; /** The person's own books, or null where they are not available yet. */ myBooks: LibraryBook[] | null; initialQuery: string }) {
   const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -271,6 +241,8 @@ export function LibraryView({ shelves, reading, initialQuery }: { shelves: Shelf
           {removeFailed ? <p className="mt-3 text-sm text-ink-muted" role="status">{t("That book could not be taken off the list just now.")}</p> : null}
         </section>
       ) : null}
+
+      {myBooks ? <MyBooks books={myBooks} onOpen={open} onNear={near} /> : null}
 
       {shelves.length ? (
         shelves.map((shelf) => (
