@@ -393,6 +393,9 @@ export function Composer({ value, onChange, onSend, sending, maxLength, locked =
         rows={1}
         maxLength={maxLength}
         placeholder={listening ? t("Listening…") : t("Ask your coach…")}
+        // The whole box shows the focus, so the field itself draws no outline of its own
+        // (inline, because the site-wide focus outline outranks a utility class).
+        style={{ outline: "none", boxShadow: "none", border: 0 }}
         className="block max-h-[200px] w-full resize-none bg-transparent px-1 text-base leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
         value={value}
         onChange={(e) => onChange(e.target.value)}
