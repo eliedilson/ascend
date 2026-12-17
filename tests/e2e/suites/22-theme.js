@@ -1,4 +1,4 @@
-// Themes: dark by default, light on request, or whatever the device is set to. The choice is a cookie, so no page flashes the wrong one.
+// Themes: light by default, dark on request, light on request, or whatever the device is set to. The choice is a cookie, so no page flashes the wrong one.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const B = 'http://127.0.0.1:3000';
@@ -37,25 +37,32 @@ const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidt
   const browser = await chromium.launch();
   const handler = async (pg) => { await pg.addLocatorHandler(pg.locator('dialog[open] button:has-text("Keep climbing")'), async (b) => { await b.click(); }); return pg; };
 
-  // ───────────── nothing chosen: dark, as before
+  // ───────────── nothing chosen: light
   const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   const p = await handler(await ctx.newPage());
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(B + '/', { waitUntil: 'networkidle' });
   let v = await look(p);
-  check('with no choice made the app is dark', v.theme === 'dark' && v.bg === DARK_BG && !(await cookie(ctx)), JSON.stringify(v));
-  check('dark: native controls are dark too', /dark/.test(v.scheme) && !/light/.test(v.scheme), v.scheme);
+  check('with no choice made the app is light', v.theme === 'light' && v.bg === WHITE && v.themeColor === '#ffffff' && !(await cookie(ctx)), JSON.stringify(v));
 
   // the switches
   const top = p.locator('header [data-theme-switch-compact] button');
   check('the page header has a compact theme switch with three named options',
     (await top.evaluateAll((els) => els.map((e) => e.getAttribute('data-theme-option')).join('|'))) === 'light|dark|system'
       && (await top.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|'))) === 'Light|Dark|System'
-      && (await top.nth(1).getAttribute('aria-pressed')) === 'true' && (await p.locator('header [data-theme-switch-compact]').getAttribute('role')) === 'group');
+      && (await top.nth(0).getAttribute('aria-pressed')) === 'true' && (await p.locator('header [data-theme-switch-compact]').getAttribute('role')) === 'group');
   const full = p.locator('footer [data-theme-switch] button');
   check('the footer has the labelled switch', (await full.allInnerTexts()).map((s) => s.trim()).join('|') === 'Light|Dark|System');
   const smallest = await full.evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
   check('the labelled buttons are at least 36px tall', smallest >= 36, smallest);
+
+  // ───────────── choosing Dark
+  await top.nth(1).click();
+  await p.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark');
+  await p.waitForFunction(() => document.cookie.includes('ascend_theme=dark'));
+  v = await look(p);
+  check('Dark from the header switch turns the page dark', v.theme === 'dark' && v.bg === DARK_BG && (await top.nth(1).getAttribute('aria-pressed')) === 'true', JSON.stringify(v));
+  check('dark: native controls are dark too', /dark/.test(v.scheme) && !/light/.test(v.scheme), v.scheme);
 
   // ───────────── choosing Light
   await top.nth(0).click();
@@ -144,7 +151,7 @@ const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidt
     const sctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 }, colorScheme: scheme, reducedMotion: 'reduce' });
     const s = await sctx.newPage();
     await s.goto(B + '/', { waitUntil: 'networkidle' });
-    check(`a ${scheme} device still starts dark until System is chosen`, (await look(s)).bg === DARK_BG);
+    check(`a ${scheme} device still starts light until System is chosen`, (await look(s)).bg === WHITE);
     await s.locator('header [data-theme-switch-compact] [data-theme-option=system]').click();
     await s.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'system');
     await s.waitForFunction(() => document.cookie.includes('ascend_theme=system'));
@@ -163,6 +170,7 @@ const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidt
   // ───────────── a 390px phone
   const pctx = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const ph = await handler(await pctx.newPage());
+  await pctx.addCookies([{ name: 'ascend_theme', value: 'dark', url: B }]);
   await ph.goto(B + '/', { waitUntil: 'networkidle' });
   check('phone, dark: no sideways scroll on the landing page', await noOverflow(ph));
   const head = await ph.locator('header').first().evaluate((el) => ({ right: Math.max(...[...el.querySelectorAll('a,button')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect().right)), width: window.innerWidth }));
