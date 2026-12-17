@@ -7,8 +7,15 @@ import { canvasBlob, cleanAuthor, cleanLanguage, cleanTitle, COVER_HEIGHT, finis
  * What repeats at the top or bottom of the pages (a running title, a page number) is left
  * out. A PDF that is only pictures of pages has no words to find and is refused.
  *
+ * A page set in two or three columns is read column by column (see columnsOf). Chinese and
+ * Japanese are joined without the spaces that words in other scripts need. Text written
+ * top to bottom (vertical Chinese or Japanese) is not supported: it comes out in the wrong order.
+ *
  * pdf.js is not part of the app's own code: its two files are served as they are from
- * /pdfjs (see scripts/copy-pdf-worker.mjs) and fetched only when someone picks a PDF.
+ * /pdfjs (see scripts/copy-pdf-worker.mjs) and fetched only when someone picks a PDF. The
+ * character tables (cmaps) and the standard fonts beside them are fetched by pdf.js itself,
+ * and only for a PDF that needs them: many Chinese, Japanese and Korean PDFs name a standard
+ * table instead of carrying their own, and cannot be read as text without it.
  */
 
 type PdfJs = typeof import("pdfjs-dist");
@@ -36,7 +43,12 @@ const SCAN_PAGES = 10;
 const SCAN_MIN_CHARS = 200;
 const MAX_PAGES = 5_000;
 
-type Line = { text: string; x: number; end: number; y: number; size: number; page: number; height: number; width: number };
+/**
+ * `rank` is the line's row on its page counted from the top, and `rows` how many rows the
+ * page has: together they say whether the line is one of the first or last two.
+ * `col` is the column the line was read from, on a page set in columns.
+ */
+type Line = { text: string; x: number; end: number; y: number; size: number; page: number; height: number; width: number; rank: number; rows: number; col?: number };
 type Para = { text: string; size: number; lines: number; page: number; heading?: 1 | 2; weak?: boolean };
 
 const median = (values: number[]) => {
@@ -50,10 +62,165 @@ const marginKey = (text: string) => text.toLowerCase().replace(/[\d\s.,;:·•*|
 const key = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 type TextItem = { str: string; transform: number[]; width: number; height: number };
+type Piece = { str: string; x: number; y: number; w: number; size: number };
 
-/** The words of one page put back into lines, top to bottom. */
-function linesOf(items: TextItem[], toView: (m: number[]) => number[], page: number, width: number, height: number): Line[] {
-  type Piece = { str: string; x: number; y: number; w: number; size: number };
+/** Chinese characters, Japanese kana, and the punctuation and full-width forms set with them: written without spaces between words. */
+const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3001-\\u303f\\u30fc\\uff01-\\uff60\\uffe0-\\uffe6";
+const CJK_END = new RegExp(`[${CJK}]$`, "u");
+const CJK_START = new RegExp(`^[${CJK}]`, "u");
+const CJK_APART = new RegExp(`(?<=[${CJK}]) (?=[${CJK}])`, "gu");
+const CJK_SPREAD = new RegExp(`(?:(?:^| )[${CJK}](?= )){3}`, "u");
+const CJK_LETTERS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+/** A sentence can end a line with one of these (the second group is Chinese and Japanese punctuation). */
+const SENTENCE_END = /[.!?:"”’»)\]。！？：」』）】》〉．]$/;
+
+/** One row of pieces, already in order from left to right, as a line of text. */
+function lineOf(row: Piece[], page: number, width: number, height: number): Omit<Line, "rank" | "rows"> | null {
+  let text = "";
+  let end = row[0].x;
+  for (const piece of row) {
+    const gap = piece.x - end;
+    if (text && gap > 0.18 * piece.size && !/\s$/.test(text) && !/^\s/.test(piece.str)) {
+      // Chinese and Japanese are set without spaces: a small gap there is the type, not a space.
+      const tight = (CJK_END.test(text) || CJK_START.test(piece.str)) && gap <= 0.6 * piece.size;
+      if (!tight) text += " ";
+    }
+    text += piece.str;
+    end = Math.max(end, piece.x + piece.w);
+  }
+  // A line spread out to fill its width has its characters apart: between two of them that is not a space.
+  // (A space between words of several characters, as in "第一章 出海", is left alone.)
+  let clean = tidy(text);
+  if (CJK_SPREAD.test(clean)) clean = clean.replace(CJK_APART, "");
+  if (!clean) return null;
+  const real = row.filter((p) => p.str.trim());
+  const first = real[0] ?? row[0];
+  // The line's size is that of most of its letters, so one large initial does not make a heading.
+  const size = median(real.flatMap((p) => Array<number>(Math.max(1, Math.min(40, p.str.trim().length))).fill(p.size))) || first.size;
+  return { text: clean, x: first.x, end, y: first.y, size, page, height, width };
+}
+
+type Columns = { gutters: number[]; left: number; right: number };
+type Span = { lo: number; hi: number };
+
+/** The stretches of a row that hold text, where a gap narrower than `join` does not part them. */
+function spansOf(row: Piece[], join: number): Span[] {
+  const spans: Span[] = [];
+  for (const piece of row) {
+    if (!piece.str.trim()) continue;
+    const last = spans[spans.length - 1];
+    if (last && piece.x - last.hi <= join) last.hi = Math.max(last.hi, piece.x + piece.w);
+    else spans.push({ lo: piece.x, hi: piece.x + Math.max(0, piece.w) });
+  }
+  return spans;
+}
+const columnAt = (x: number, gutters: number[]) => gutters.reduce((n, g) => (x > g ? n + 1 : n), 0);
+
+/**
+ * Whether a page is set in two or three columns, and where the white between them runs.
+ *
+ * For every point across the page it counts the rows that have text there. Between two
+ * columns that count falls and rises again: a band at least most of a letter-height wide
+ * where at least five rows fewer have text than in the text on either side of it. A line
+ * that runs across the band (a title over both columns) does not hide it.
+ *
+ * One column of text has no such band: lines that end short only make the count fall towards
+ * the right, and indents only towards the left. What does make one without being columns
+ * is told apart by the look of the two sides: columns are about as wide as each other and
+ * most of their lines fill them, which a contents page (titles on the left, page numbers on
+ * the right), numbered equations, notes in the margin or a table of short entries do not.
+ *
+ * `known` holds the bands found on earlier pages. A page with only a few lines in columns
+ * (the last page of a chapter) has too little to go by on its own; a band in the same place
+ * as on an earlier page is believed with two rows.
+ */
+function columnsOf(rows: Piece[][], ranks: number[], height: number, known: number[]): Columns | null {
+  const count = rows.length;
+  const body: Piece[][] = [];
+  rows.forEach((row, i) => {
+    const y = row[0].y;
+    // What may be a running title or a page number is no part of the columns.
+    if ((ranks[i] < 2 && y < height * 0.12) || (ranks[i] >= count - 2 && y > height * 0.88)) return;
+    body.push(row);
+  });
+  if (body.length < 3) return null;
+  const size = median(body.flatMap((row) => row.filter((p) => p.str.trim()).map((p) => p.size))) || 10;
+  const join = Math.max(4, 0.7 * size);
+  const spans = body.map((row) => spansOf(row, join)).filter((s) => s.length);
+  if (spans.length < 3) return null;
+  const from = Math.floor(Math.min(...spans.map((s) => s[0].lo)));
+  const to = Math.ceil(Math.max(...spans.map((s) => s[s.length - 1].hi)));
+  const n = to - from + 1;
+  if (n < 40 || n > 20_000) return null;
+  const cover = new Int32Array(n);
+  for (const row of spans) for (const span of row) for (let x = Math.max(0, Math.ceil(span.lo) - from); x <= Math.min(n - 1, Math.floor(span.hi) - from); x++) cover[x]++;
+  const before = new Int32Array(n);
+  const after = new Int32Array(n);
+  for (let x = 1; x < n; x++) before[x] = Math.max(before[x - 1], cover[x - 1]);
+  for (let x = n - 2; x >= 0; x--) after[x] = Math.max(after[x + 1], cover[x + 1]);
+  const depth = (x: number) => Math.min(before[x], after[x]) - cover[x];
+
+  const found: { at: number; sure: boolean }[] = [];
+  for (let x = 0; x < n; x++) {
+    if (depth(x) < 2) continue;
+    let stop = x;
+    while (stop + 1 < n && depth(stop + 1) >= 2) stop++;
+    // The emptiest stretch of this dip.
+    let least = Infinity;
+    for (let i = x; i <= stop; i++) least = Math.min(least, cover[i]);
+    let best = { lo: 0, hi: -1 };
+    for (let i = x; i <= stop; i++) {
+      if (cover[i] > least) continue;
+      let j = i;
+      while (j + 1 <= stop && cover[j + 1] <= least) j++;
+      if (j - i > best.hi - best.lo) best = { lo: i, hi: j };
+      i = j;
+    }
+    const middle = Math.floor((best.lo + best.hi) / 2);
+    if (best.hi - best.lo + 1 >= join) {
+      const at = from + (best.lo + best.hi) / 2;
+      const sure = depth(middle) >= 5;
+      if (sure || known.some((k) => Math.abs(k - at) <= 3)) found.push({ at, sure });
+    }
+    x = stop;
+  }
+  // Four or more columns of anything is a table, not a page of text.
+  if (!found.length || found.length > 2) return null;
+  const gutters = found.map((f) => f.at);
+
+  // The lines of each column, from the rows that no text crosses the bands in.
+  const columns: Span[][] = gutters.map(() => []).concat([[]]);
+  for (const row of spans) {
+    if (row.some((s) => gutters.some((g) => s.lo < g && s.hi > g))) continue;
+    const parts = new Map<number, Span>();
+    for (const span of row) {
+      const c = columnAt((span.lo + span.hi) / 2, gutters);
+      const part = parts.get(c);
+      if (part) part.hi = Math.max(part.hi, span.hi);
+      else parts.set(c, { lo: span.lo, hi: span.hi });
+    }
+    for (const [c, part] of parts) columns[c].push(part);
+  }
+  if (columns.some((lines) => !lines.length)) return null;
+  const edges = columns.map((lines) => ({ lo: Math.min(...lines.map((l) => l.lo)), hi: Math.max(...lines.map((l) => l.hi)) }));
+  if (found.some((f) => f.sure)) {
+    // Not believed from an earlier page alone: the columns must look like columns of text.
+    if (!found.every((f) => f.sure)) return null;
+    const widths = edges.map((e) => e.hi - e.lo);
+    if (Math.min(...widths) < 0.6 * Math.max(...widths)) return null;
+    if (columns.some((lines, c) => lines.length < 3 || lines.filter((l) => l.hi - l.lo >= 0.7 * widths[c]).length < 0.35 * lines.length)) return null;
+    for (const g of gutters) if (!known.some((k) => Math.abs(k - g) <= 3) && known.length < 64) known.push(g);
+  }
+  return { gutters, left: edges[0].lo, right: edges[edges.length - 1].hi };
+}
+
+/**
+ * The words of one page put back into lines, in the order they are read: top to bottom, and
+ * on a page set in columns, down each column in turn. A line across the whole page (a title
+ * over the columns, a heading between two parts of them) stays where it is: what is above
+ * it is read first, column by column, then the line, then what is below.
+ */
+function linesOf(items: TextItem[], toView: (m: number[]) => number[], page: number, width: number, height: number, known: number[]): Line[] {
   const pieces: Piece[] = [];
   for (const item of items) {
     if (typeof item.str !== "string" || !item.str) continue;
@@ -65,32 +232,72 @@ function linesOf(items: TextItem[], toView: (m: number[]) => number[], page: num
   }
   pieces.sort((a, b) => a.y - b.y || a.x - b.x);
 
-  const rows: Piece[][] = [];
+  const grouped: Piece[][] = [];
   for (const piece of pieces) {
-    const row = rows[rows.length - 1];
+    const row = grouped[grouped.length - 1];
     if (row && Math.abs(piece.y - row[0].y) <= Math.max(2, 0.45 * Math.max(piece.size, row[0].size))) row.push(piece);
-    else rows.push([piece]);
+    else grouped.push([piece]);
   }
 
-  const lines: Line[] = [];
-  for (const row of rows) {
+  // Each row as one line across the page: all there is to it on a page of one column.
+  const rows: Piece[][] = [];
+  const whole: Omit<Line, "rank" | "rows">[] = [];
+  for (const row of grouped) {
     row.sort((a, b) => a.x - b.x);
-    let text = "";
-    let end = row[0].x;
-    for (const piece of row) {
-      const gap = piece.x - end;
-      if (text && gap > 0.18 * piece.size && !/\s$/.test(text) && !/^\s/.test(piece.str)) text += " ";
-      text += piece.str;
-      end = Math.max(end, piece.x + piece.w);
-    }
-    const clean = tidy(text);
-    if (!clean) continue;
-    const real = row.filter((p) => p.str.trim());
-    const first = real[0] ?? row[0];
-    // The line's size is that of most of its letters, so one large initial does not make a heading.
-    const size = median(real.flatMap((p) => Array<number>(Math.max(1, Math.min(40, p.str.trim().length))).fill(p.size))) || first.size;
-    lines.push({ text: clean, x: first.x, end, y: first.y, size, page, height, width });
+    const line = lineOf(row, page, width, height);
+    if (!line) continue;
+    rows.push(row);
+    whole.push(line);
   }
+  const count = rows.length;
+  const ranks = rows.map((_, i) => i);
+  const columns = columnsOf(rows, ranks, height, known);
+  if (!columns) return whole.map((line, rank) => ({ ...line, rank, rows: count }));
+
+  const { gutters } = columns;
+  const centre = (columns.left + columns.right) / 2;
+  const size = median(whole.map((l) => l.size)) || 10;
+  const join = Math.max(4, 0.7 * size);
+  const lines: Line[] = [];
+  let band: { rank: number; parts: Piece[][] }[] = [];
+  const flush = () => {
+    // Rows that keep to one side of the page are not columns by themselves: the short last line of a paragraph set across the page.
+    const sides = new Set(band.flatMap((row) => row.parts.flatMap((part, c) => (part.some((p) => p.str.trim()) ? [c] : []))));
+    if (sides.size < 2) {
+      for (const row of band) lines.push({ ...whole[row.rank], rank: row.rank, rows: count });
+      band = [];
+      return;
+    }
+    for (let c = 0; c <= gutters.length; c++) {
+      for (const row of band) {
+        const line = row.parts[c].length ? lineOf(row.parts[c], page, width, height) : null;
+        if (line) lines.push({ ...line, rank: row.rank, rows: count, col: c });
+      }
+    }
+    band = [];
+  };
+  rows.forEach((row, rank) => {
+    const spans = spansOf(row, join);
+    let across = spans.some((s) => gutters.some((g) => s.lo < g && s.hi > g));
+    if (!across && spans.length === 1 && gutters.length > 1) {
+      // Three columns: a short heading centred on the page sits over the middle one without
+      // reaching the others. It stands clear of the lines above and below it in every column,
+      // which a line of the middle column itself does not: the columns beside it go on.
+      const [span] = spans;
+      const clear = 1.6 * size;
+      const y = whole[rank].y;
+      across = Math.abs((span.lo + span.hi) / 2 - centre) <= Math.max(3, 0.01 * width) && (rank === 0 || y - whole[rank - 1].y > clear) && (rank === count - 1 || whole[rank + 1].y - y > clear);
+    }
+    if (across) {
+      flush();
+      lines.push({ ...whole[rank], rank, rows: count });
+      return;
+    }
+    const parts: Piece[][] = gutters.map(() => [] as Piece[]).concat([[]]);
+    for (const piece of row) parts[columnAt(piece.x + piece.w / 2, gutters)].push(piece);
+    band.push({ rank, parts });
+  });
+  flush();
   return lines;
 }
 
@@ -100,9 +307,11 @@ function paragraphs(lines: Line[]): Para[] {
   for (let i = 1; i < lines.length; i++) if (lines[i].page === lines[i - 1].page && lines[i].y > lines[i - 1].y) gaps.push(lines[i].y - lines[i - 1].y);
   const leading = median(gaps) || 14;
   // Each page's own left and right edge of the text: left and right pages are not printed alike.
-  const edges = new Map<number, { left: number; right: number }>();
-  const byPage = new Map<number, Line[]>();
-  for (const line of lines) byPage.set(line.page, [...(byPage.get(line.page) ?? []), line]);
+  // On a page set in columns, each column's own.
+  const edgeKey = (line: Line) => `${line.page}:${line.col ?? ""}`;
+  const edges = new Map<string, { left: number; right: number }>();
+  const byPage = new Map<string, Line[]>();
+  for (const line of lines) byPage.set(edgeKey(line), [...(byPage.get(edgeKey(line)) ?? []), line]);
   for (const [page, own] of byPage) {
     const xs = own.map((l) => Math.round(l.x));
     const counts = new Map<number, number>();
@@ -121,7 +330,9 @@ function paragraphs(lines: Line[]): Para[] {
     for (let i = 1; i < open.parts.length; i++) {
       const next = open.parts[i];
       // "exam-" at the end of a line and "ple" at the start of the next are one word.
-      if (/\p{L}-$/u.test(text) && /^\p{Ll}/u.test(next)) text = text.slice(0, -1) + next;
+      if (/\p{L}[-\u2010]$/u.test(text) && /^\p{Ll}/u.test(next)) text = text.slice(0, -1) + next;
+      // Chinese and Japanese run on from line to line with no space.
+      else if (CJK_END.test(text) || CJK_START.test(next)) text += next;
       else text += " " + next;
     }
     out.push({ text, size: open.size, lines: open.parts.length, page: open.page });
@@ -131,14 +342,15 @@ function paragraphs(lines: Line[]): Para[] {
   for (const line of lines) {
     if (open) {
       const prev = open.last;
-      const edge = edges.get(line.page)!;
-      const prevEdge = edges.get(prev.page)!;
-      const samePage = prev.page === line.page;
+      const edge = edges.get(edgeKey(line))!;
+      const prevEdge = edges.get(edgeKey(prev))!;
+      // The top of the next column follows the foot of this one as the next page follows this one.
+      const samePage = prev.page === line.page && (prev.col === undefined || line.col === undefined || prev.col === line.col);
       const indent = line.x - edge.left;
       const indented = indent > 0.9 * line.size && indent < 8 * line.size && Math.abs(prev.x - prevEdge.left) < 0.6 * prev.size;
       const textWidth = Math.max(1, prevEdge.right - prevEdge.left);
       const short = prev.end < prevEdge.right - 0.12 * textWidth;
-      const ended = /[.!?:"”’»)\]]$/.test(prev.text);
+      const ended = SENTENCE_END.test(prev.text);
       const resized = Math.abs(line.size - prev.size) > 0.12 * Math.max(line.size, prev.size);
       const gap = samePage ? line.y - prev.y : 0;
       if (resized || indented || (short && ended) || (samePage && (gap > 1.45 * Math.max(leading, prev.size) || gap < 0))) close();
@@ -181,8 +393,18 @@ async function outlinePages(pdf: PdfDocument): Promise<{ title: string; page: nu
 
 export async function parsePdf(file: File, context: ParseContext): Promise<ParsedUpload> {
   context.onProgress({ stage: "reading" });
-  const [pdfjs, buffer] = await Promise.all([loadPdfJs(context.pdfBase ?? PDFJS_BASE), file.arrayBuffer()]);
-  const task = pdfjs.getDocument({ data: new Uint8Array(buffer), enableXfa: false, disableFontFace: true, verbosity: 0 });
+  const base = context.pdfBase ?? PDFJS_BASE;
+  const [pdfjs, buffer] = await Promise.all([loadPdfJs(base), file.arrayBuffer()]);
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    enableXfa: false,
+    disableFontFace: true,
+    verbosity: 0,
+    // Where pdf.js finds the standard character tables and fonts a PDF may name without carrying them.
+    cMapUrl: `${base}/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${base}/standard_fonts/`,
+  });
   let pdf: PdfDocument;
   try {
     pdf = await task.promise;
@@ -195,16 +417,23 @@ export async function parsePdf(file: File, context: ParseContext): Promise<Parse
     const total = Math.min(pdf.numPages, MAX_PAGES);
     const pages: Line[][] = [];
     let chars = 0;
+    // What counts towards "this PDF has text": a Chinese or Japanese character says as much as a short word.
+    let weight = 0;
+    const gutters: number[] = [];
     for (let n = 1; n <= total; n++) {
       context.onProgress({ stage: "pages", done: n, total });
       const page = await pdf.getPage(n);
       const viewport = page.getViewport({ scale: 1 });
       const content = await page.getTextContent();
-      const lines = linesOf(content.items as TextItem[], (m) => pdfjs.Util.transform(viewport.transform, m), n, viewport.width, viewport.height);
+      const lines = linesOf(content.items as TextItem[], (m) => pdfjs.Util.transform(viewport.transform, m), n, viewport.width, viewport.height, gutters);
       pages.push(lines);
-      for (const line of lines) chars += line.text.replace(/\s+/g, "").length;
+      for (const line of lines) {
+        const letters = line.text.replace(/\s+/g, "");
+        chars += letters.length;
+        weight += letters.length + 2 * (letters.match(CJK_LETTERS)?.length ?? 0);
+      }
       page.cleanup();
-      if (n === Math.min(SCAN_PAGES, total) && chars < SCAN_MIN_CHARS) throw new UploadError("scanned");
+      if (n === Math.min(SCAN_PAGES, total) && weight < SCAN_MIN_CHARS) throw new UploadError("scanned");
       // The longest books are cut at the same length as any other: no need to read past it.
       if (chars > 7_000_000) break;
       if (n % 4 === 0) await pause();
@@ -212,10 +441,10 @@ export async function parsePdf(file: File, context: ParseContext): Promise<Parse
 
     // What sits in the top or bottom margin and says the same thing on many pages is not the book.
     const seen = new Map<string, number>();
-    const inMargin = (line: Line, index: number, count: number) => (line.y < line.height * 0.12 && index < 2 ? "top" : line.y > line.height * 0.88 && index >= count - 2 ? "bottom" : null);
+    const inMargin = (line: Line) => (line.y < line.height * 0.12 && line.rank < 2 ? "top" : line.y > line.height * 0.88 && line.rank >= line.rows - 2 ? "bottom" : null);
     for (const lines of pages) {
-      lines.forEach((line, i) => {
-        const zone = inMargin(line, i, lines.length);
+      lines.forEach((line) => {
+        const zone = inMargin(line);
         const text = marginKey(line.text);
         if (zone && text && line.text.length <= 120) seen.set(`${zone}:${text}`, (seen.get(`${zone}:${text}`) ?? 0) + 1);
       });
@@ -223,8 +452,8 @@ export async function parsePdf(file: File, context: ParseContext): Promise<Parse
     const often = Math.max(3, Math.min(8, Math.ceil(pages.length * 0.3)));
     const body: Line[] = [];
     for (const lines of pages) {
-      lines.forEach((line, i) => {
-        const zone = inMargin(line, i, lines.length);
+      lines.forEach((line) => {
+        const zone = inMargin(line);
         if (zone) {
           if (PAGE_NUMBER.test(line.text) || PAGE_OF.test(line.text)) return;
           const text = marginKey(line.text);

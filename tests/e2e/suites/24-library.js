@@ -652,6 +652,87 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     await page.locator('[data-my-books]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.E2E_OUT + '/24-my-books.png' });
 
+    // ── PDFs in columns, and CJK ──
+    // Two more PDFs go through the same dialog, are read back as stored, and are removed again before
+    // this block ends: the shelf, the database and the bucket are left as they were, with three books.
+    {
+      // Three chapters over several A4 pages in two columns: each heading runs across both columns, and
+      // every page has the same line at its top and "Page n of m" at its foot.
+      const heads = ['Chapter 1. The Quay', 'Chapter 2. The Ferry', 'Chapter 3. The Customs House'];
+      const firsts = heads.map((_, c) => `Opening line of part ${c + 1}, set flush with the margin.`);
+      const inColumns = heads.map((_, c) => Array.from({ length: 14 }, (_, i) => para(900 + c * 40 + i, 4 + (i % 3))));
+      const press = await ada.context.newPage();
+      await press.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Harbour Papers</title><style>@page { size: A4; } body { font: 10pt/1.4 Georgia, serif; margin: 0; } h1 { font-size: 22pt; text-align: center; margin: 0 0 14pt; } h2 { font-size: 15pt; text-align: center; margin: 14pt 0 10pt; column-span: all; } .c { column-count: 2; column-gap: 18pt; } p { margin: 0; text-indent: 1.2em; text-align: justify; hyphens: none; } p.first { text-indent: 0; }</style></head><body><h1>The Harbour Papers</h1><div class="c">${heads.map((h, c) => `<h2>${h}</h2><p class="first">${firsts[c]}</p>${inColumns[c].map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}</div></body></html>`);
+      const COLUMNS = await press.pdf({ format: 'A4', displayHeaderFooter: true, margin: { top: '22mm', bottom: '22mm', left: '16mm', right: '16mm' }, headerTemplate: '<div style="font-size:8px;width:100%;text-align:center;">PDFRUNNINGHEAD The Harbour Papers</div>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>' });
+      await press.close();
+      check('the test made a PDF of several pages in two columns', COLUMNS.subarray(0, 5).toString() === '%PDF-' && (COLUMNS.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length >= 3, String(COLUMNS.length));
+      // A PDF written out by hand, as many Chinese PDFs are made: its font is only named (STSong-Light) and
+      // its characters are given in a standard table (UniGB-UCS2-H) that the file does not carry. The
+      // reader has to fetch that table from /pdfjs/cmaps to know which characters they are.
+      const CHINESE = ['灯塔在海边的山上，每天晚上都亮着。', '守灯的人是一位老船长，他不爱说话。', '春天的时候，渔船一早就出海了。', '孩子们在码头上等着父亲回来。', '海面很安静，只有海鸥在叫。', '这本书讲的就是他们的故事！'];
+      const TABLED = (() => {
+        const hex = (t) => [...t].map((ch) => ch.charCodeAt(0).toString(16).padStart(4, '0')).join('').toUpperCase();
+        const stream = 'BT\n/F1 14 Tf\n' + CHINESE.map((l, i) => `1 0 0 1 50 ${520 - i * 24} Tm <${hex(l)}> Tj`).join('\n') + '\nET';
+        const parts = [
+          '<< /Type /Catalog /Pages 2 0 R >>',
+          '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+          '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+          `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+          '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [6 0 R] >>',
+          '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R /DW 1000 >>',
+          '<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 880 /StemV 93 >>',
+        ];
+        let out = '%PDF-1.4\n';
+        const at = [];
+        parts.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+        const xref = out.length;
+        out += `xref\n0 ${parts.length + 1}\n0000000000 65535 f \n` + at.map((a) => String(a).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${parts.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+        return Buffer.from(out, 'latin1');
+      })();
+
+      await openDialog();
+      await choose('harbour-papers.pdf', 'application/pdf', COLUMNS);
+      await page.waitForSelector('[data-upload-confirm]', { timeout: 60000 });
+      check('a PDF set in two columns is read; its headings across both columns are its chapters', (await page.inputValue('[data-upload-title]')) === 'The Harbour Papers' && /3 chapters found/.test(await page.locator('[data-upload-confirm]').innerText()), await page.locator('[data-upload-confirm]').innerText());
+      await saveBook(4);
+      const columnsId = mine('The Harbour Papers');
+      const columns = await stored(columnsId);
+      const wanted = heads.map((h, c) => ({ title: h, blocks: [firsts[c], ...inColumns[c]] }));
+      const came = columns.text ? columns.text.chapters.map((c) => ({ title: c.title, blocks: c.blocks.map((b) => b.text) })) : null;
+      const strayed = () => { if (!came) return 'not stored'; for (let c = 0; c < wanted.length; c++) for (let i = 0; i < wanted[c].blocks.length; i++) if (!came[c] || came[c].blocks[i] !== wanted[c].blocks[i]) return `chapter ${c + 1}, paragraph ${i + 1}: ${String(came[c] && came[c].blocks[i]).slice(0, 160)}`; return JSON.stringify(came.map((c) => [c.title, c.blocks.length])); };
+      check('its columns are read one after the other: every paragraph whole, and in the order it is read', !!came && plain(columns.text) && JSON.stringify(came) === JSON.stringify(wanted), strayed());
+      check('the line at the top of every page and the page numbers are not in it', !!came && !/PDFRUNNINGHEAD|Page \d+ of \d+/.test(flatOf(columns.text)));
+
+      await openDialog();
+      await choose('Lighthouse.pdf', 'application/pdf', TABLED);
+      const read = await page.waitForSelector('[data-upload-confirm]', { timeout: 60000 }).then(() => true, () => false);
+      check('a Chinese PDF whose characters are in a standard table is read as text, not taken for pictures of pages', read && (await page.inputValue('[data-upload-title]')) === 'Lighthouse', read ? '' : await page.locator('[data-upload-dialog]').innerText());
+      let tabledId = '';
+      if (read) {
+        await saveBook(5);
+        tabledId = mine('Lighthouse');
+        const tabled = await stored(tabledId);
+        const chinese = tabled.text ? tabled.text.chapters.flatMap((c) => c.blocks.map((b) => b.text)).join('') : '';
+        check('its characters come out as they are written, with no spaces put between them', CHINESE.every((l) => chinese.includes(l)) && !/\s/.test(chinese), chinese.slice(0, 200));
+      } else {
+        check('its characters come out as they are written, with no spaces put between them', false, 'the file was not read');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('[data-upload-dialog]', { state: 'detached' });
+      }
+
+      // Off the shelf again, the way anyone removes a book.
+      await page.click('[data-books-manage]');
+      for (const id of [columnsId, tabledId].filter(Boolean)) {
+        await page.click(`[data-book-row="upload:${id}"] [data-book-remove]`);
+        await page.click(`[data-book-row="upload:${id}"] [data-book-remove-confirm]`);
+        await page.waitForSelector(`[data-my-books] [data-book="upload:${id}"]`, { state: 'detached', timeout: 30000 });
+      }
+      if (await page.locator('[data-books-list]').count()) await page.click('[data-books-manage]');
+      await page.waitForFunction(() => document.querySelectorAll('[data-my-books] .lib-shelf [data-book^="upload:"]').length === 3 && !document.querySelector('[data-books-list]'), null, { timeout: 30000 }).catch(() => undefined);
+      check('both are removed again, and the shelf is as it was', (await shelved()) === 3 && psql(`select count(*) from user_books where user_id='${ada.id}'`) === '3' && objects(ada.id + '/') === 5 && (await page.locator('[data-books-list]').count()) === 0, `${psql(`select count(*) from user_books where user_id='${ada.id}'`)} books, ${objects(ada.id + '/')} objects`);
+      await page.locator('[data-my-books]').scrollIntoViewIfNeeded();
+    }
+
     // ── reading one's own book: the same fall, the same reader, the place kept ──
     const reader = {
       open: () => page.waitForSelector('[data-reader][data-phase=open]', { timeout: 30000 }),

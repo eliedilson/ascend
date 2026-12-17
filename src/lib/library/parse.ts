@@ -402,7 +402,7 @@ function withoutBoilerplate(raws: Raw[]): Raw[] {
 function splitLong(block: LibraryBlock): LibraryBlock[] {
   if (block.text.length <= MAX_BLOCK_CHARS) return [block];
   const target = MAX_BLOCK_CHARS * 0.8;
-  const pieces: string[] = block.kind === "verse" ? block.text.split(/(?<=\n)/) : (block.text.match(/[^.!?…]+(?:[.!?…]+["'”’»)\]]*\s*|$)/g) ?? [block.text]);
+  const pieces: string[] = block.kind === "verse" ? block.text.split(/(?<=\n)/) : (block.text.match(/[^.!?…。！？]+(?:[.!?…。！？]+["'”’»)\]」』）]*\s*|$)/g) ?? [block.text]);
   const parts: string[] = [];
   let acc = "";
   const push = () => {
