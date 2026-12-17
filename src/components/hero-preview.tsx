@@ -55,8 +55,9 @@ export function HeroPreview() {
   const progress = ((xp - LEVEL_FLOOR) / (LEVEL_NEXT - LEVEL_FLOOR)) * 100;
   const scores = { ...SCORES, body: SCORES.body + (rewarded ? 2 : 0) };
 
+  // Beside the text (wide screens) the phone sits flush with the page's right edge, under "Get started".
   return (
-    <div className="relative mx-auto w-full max-w-[400px]">
+    <div className="relative mx-auto w-full max-w-[400px] lg:mr-0 lg:max-w-[286px]">
       <div
         role="img"
         aria-label={t("Example of the ASCEND app on a phone: a daily challenge is marked done, verified by a squad member, and earns experience points toward the next level.")}
