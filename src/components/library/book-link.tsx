@@ -16,6 +16,7 @@ export function BookLink({ book, onOpen, onNear, className, children }: { book: 
       href={readerHref(book.id)}
       prefetch={false}
       data-book={book.id}
+      data-keep-language=""
       aria-label={book.author ? t("Read {title}, by {author}", { title: book.title, author: book.author }) : t("Read {title}", { title: book.title })}
       title={book.title}
       className={cn("lib-book-link", className)}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { challengeText } from "@/lib/challenge-text";
 import { getSession, getUserChallenges } from "@/lib/data";
 import { addDays, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
@@ -85,7 +86,7 @@ export async function getInsights(): Promise<{ insights: Insight[]; sessions: nu
         key: "quiet_pillar",
         title: t("{pillar} has gone quiet", { pillar: t(PILLAR_META[p].label) }),
         detail: t("Nothing has been logged on “{title}” for three weeks. If life is full right now, pausing it is a fair choice. If not, one small session restarts it.", {
-          title: running.challenge.title,
+          title: challengeText(running.challenge, running.challenge.title, t),
         }),
         basis: t("Your running {pillar} challenges and the dates of their logs.", { pillar: t(PILLAR_META[p].label) }),
         action: { label: t("Open the challenge"), href: `/challenges/${running.id}` },

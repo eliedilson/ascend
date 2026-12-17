@@ -4,6 +4,7 @@ import { describeAiError } from "@/lib/ai/client";
 import { aiIsDown, libraryMission, librarySuggestions, loadLibrary, smallerVersion } from "@/lib/ai/fallback";
 import { PlanGenerationError } from "@/lib/ai/starter-plan";
 import { buildMission, suggestNextChallenges, suggestSmallerVersion, type CoachContext, type FinishedChallenge } from "@/lib/ai/suggestions";
+import { challengeText } from "@/lib/challenge-text";
 import { getT } from "@/lib/i18n/server";
 import { emptyScores } from "@/lib/levels";
 import { isPillar, type Pillar } from "@/lib/pillars";
@@ -26,7 +27,7 @@ type Row = {
   completed_at: string | null;
   failed_at: string | null;
   failure_note: string | null;
-  challenge: { title: string; description: string; pillars: string[]; difficulty: number; cadence: string; target_value: number; unit: string; duration_days: number; proof_type: string };
+  challenge: { title: string; description: string; pillars: string[]; difficulty: number; cadence: string; target_value: number; unit: string; duration_days: number; proof_type: string; source: string };
 };
 
 /** AI challenge suggestions: next steps, a goal turned into a chained mission, or a smaller version of a failed challenge. */
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     supabase.from("pillar_scores").select("pillar, score").eq("user_id", user.id),
     supabase
       .from("user_challenges")
-      .select("id, status, completed_at, failed_at, failure_note, challenge:challenges!inner(title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type)")
+      .select("id, status, completed_at, failed_at, failure_note, challenge:challenges!inner(title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, source)")
       .eq("user_id", user.id),
   ]);
   if (!profile || rowsError) return NextResponse.json({ error: t("Your history could not be loaded. Try again.") }, { status: 500 });
@@ -113,12 +114,12 @@ export async function POST(request: NextRequest) {
     const failed = all.find((r) => r.id === id && (r.status === "failed" || r.status === "abandoned"));
     if (!failed) return NextResponse.json({ error: t("That challenge was not found.") }, { status: 404 });
     const base = {
-      title: failed.challenge.title,
-      description: failed.challenge.description,
+      title: challengeText(failed.challenge, failed.challenge.title, t),
+      description: challengeText(failed.challenge, failed.challenge.description, t),
       pillars: pillarsOf(failed),
       difficulty: failed.challenge.difficulty,
       target_value: Number(failed.challenge.target_value),
-      unit: failed.challenge.unit,
+      unit: challengeText(failed.challenge, failed.challenge.unit, t),
       duration_days: failed.challenge.duration_days,
     };
     let fallback = false;

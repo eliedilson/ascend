@@ -105,6 +105,12 @@ export async function updateChallenge(userChallengeId: string, input: unknown): 
   const { visibility, goal_link, tag, ...definition } = parsed.data;
 
   if (row.status === "draft") {
+    // The form showed a library challenge in the person's language. Text they left as it was is kept
+    // as the library wrote it, so it still reads in the other language for whoever switches.
+    const { data: stored } = await supabase.from("challenges").select("title, description, unit, source").eq("id", row.challenge_id).maybeSingle();
+    if (stored?.source === "template") {
+      for (const field of ["title", "description", "unit"] as const) if (definition[field] === t(stored[field]).trim()) definition[field] = stored[field];
+    }
     const { error } = await supabase.from("challenges").update({ ...definition, tag: tag === "auto" ? null : tag }).eq("id", row.challenge_id);
     if (error) return { ok: false, error: t(dbMessage(error, "The challenge could not be saved. Try again.")) };
   } else if (row.status !== "active") {
@@ -467,6 +473,9 @@ export async function submitRecallQuiz(userChallengeId: string, input: unknown):
   const { supabase, user } = await session();
   if (!user) return { ok: false, error: t(EXPIRED) };
   const { error } = await supabase.rpc("submit_recall_quiz", { p_user_challenge_id: userChallengeId, p_book: parsed.data.book, p_answers: parsed.data.answers });
+  // The answer's number is part of the database's sentence, so it is taken out before the sentence is translated.
+  const short = error?.code === "P0001" ? /^answer (\d+) needs at least (60 characters|ten words)\.?$/i.exec(error.message.trim()) : null;
+  if (short) return { ok: false, error: short[2].toLowerCase() === "ten words" ? t("Answer {n} needs at least ten words.", { n: short[1] }) : t("Answer {n} needs at least 60 characters.", { n: short[1] }) };
   if (error) return { ok: false, error: t(dbMessage(error, "Your answers could not be saved. Try again.")) };
   refresh(userChallengeId);
   return { ok: true };

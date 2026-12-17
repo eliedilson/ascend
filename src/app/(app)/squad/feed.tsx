@@ -1,5 +1,6 @@
 "use client";
 
+import { badgeDescription } from "@/lib/badge-text";
 import { TimeAgo } from "@/components/time-ago";
 import { Award, Flag, HandHeart, MessageCircle, ShieldCheck, Swords, Target, Trash2, TrendingUp, Trophy } from "lucide-react";
 import Link from "next/link";
@@ -21,12 +22,6 @@ type Props = { posts: FeedPost[]; profiles: Record<string, MemberProfile>; me: s
 const nameOf = (profiles: Record<string, MemberProfile>, id: string | null, t: T) => {
   const p = id ? profiles[id] : null;
   return p ? p.display_name || p.username : id ? t("Former member") : "ASCEND";
-};
-
-/** A community mission's badge carries a sentence written by the database around the mission's own title. */
-const badgeDescription = (description: string, t: T) => {
-  const season = /^Took part in the community mission “(.+)” and helped finish it\.$/.exec(description);
-  return season ? t("Took part in the community mission “{title}” and helped finish it.", { title: season[1] }) : t(description);
 };
 
 export function Feed({ posts, profiles, me, isAdmin }: Props) {

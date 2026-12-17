@@ -65,6 +65,9 @@ function body(t: T, text: string): string {
   // What an admin wrote as the reason stays as they wrote it.
   m = /^Reason: ([\s\S]*)$/.exec(text);
   if (m) return t("Reason: {reason}", { reason: m[1] });
+  // A community mission's badge: the sentence the database wrote around the mission's own title.
+  m = /^Took part in the community mission “(.+)” and helped finish it\.$/.exec(text);
+  if (m) return t("Took part in the community mission “{title}” and helped finish it.", { title: m[1] });
   // Fixed sentences, and badge descriptions, are in the dictionary; anything else comes back unchanged.
   return t(text);
 }

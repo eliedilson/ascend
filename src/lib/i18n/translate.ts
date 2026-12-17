@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { INTL_LOCALE, type Locale } from "./config";
+// Loaded here because every message shown to a person passes through this file: the rules' own sentences are set before any form is checked.
+import "../validation-messages";
 
 export type Messages = Record<string, string>;
 type Vars = Record<string, string | number>;

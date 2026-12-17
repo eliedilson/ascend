@@ -1,6 +1,8 @@
 import "server-only";
 
+import { challengeText } from "./challenge-text";
 import { getSession } from "./data";
+import { getT } from "./i18n/server";
 import { roadmapSchema, type DreamCategory, type Roadmap } from "./dreams";
 
 export type Dream = {
@@ -76,7 +78,7 @@ export async function getDreams(): Promise<Dream[]> {
 export type DreamDetail = { dream: Dream; milestones: Milestone[]; linkable: { id: string; title: string; status: string }[] };
 
 export async function getDream(id: string): Promise<DreamDetail | null> {
-  const { supabase, user } = await getSession();
+  const [{ supabase, user }, t] = await Promise.all([getSession(), getT()]);
   const { data } = await supabase.from("dreams").select(COLUMNS).eq("id", id).eq("user_id", user.id).maybeSingle();
   if (!data) return null;
   const row = data as unknown as Raw;
@@ -85,21 +87,21 @@ export async function getDream(id: string): Promise<DreamDetail | null> {
     supabase.from("dream_milestones").select("id, percent, title, description, completed_at").eq("dream_id", id).order("percent"),
     supabase
       .from("dream_milestone_challenges")
-      .select("milestone_id, user_challenge_id, milestone:dream_milestones!inner(dream_id), uc:user_challenges!inner(status, challenge:challenges!inner(title))")
+      .select("milestone_id, user_challenge_id, milestone:dream_milestones!inner(dream_id), uc:user_challenges!inner(status, challenge:challenges!inner(title, source))")
       .eq("milestone.dream_id", id),
-    supabase.from("user_challenges").select("id, status, challenge:challenges!inner(title)").eq("user_id", user.id).in("status", ["draft", "active"]).order("created_at", { ascending: false }),
+    supabase.from("user_challenges").select("id, status, challenge:challenges!inner(title, source)").eq("user_id", user.id).in("status", ["draft", "active"]).order("created_at", { ascending: false }),
     row.vision_image_path ? supabase.storage.from("dreams").createSignedUrl(row.vision_image_path, 3600) : null,
   ]);
 
-  const links = (linkRows ?? []) as unknown as { milestone_id: string; user_challenge_id: string; uc: { status: string; challenge: { title: string } } }[];
+  const links = (linkRows ?? []) as unknown as { milestone_id: string; user_challenge_id: string; uc: { status: string; challenge: { title: string; source: string } } }[];
   const linkedIds = new Set(links.map((l) => l.user_challenge_id));
   const milestones: Milestone[] = (milestoneRows ?? []).map((m) => ({
     ...m,
-    linked: links.filter((l) => l.milestone_id === m.id).map((l) => ({ user_challenge_id: l.user_challenge_id, title: l.uc.challenge.title, status: l.uc.status })),
+    linked: links.filter((l) => l.milestone_id === m.id).map((l) => ({ user_challenge_id: l.user_challenge_id, title: challengeText(l.uc.challenge, l.uc.challenge.title, t), status: l.uc.status })),
   }));
-  const linkable = ((challengeRows ?? []) as unknown as { id: string; status: string; challenge: { title: string } }[])
+  const linkable = ((challengeRows ?? []) as unknown as { id: string; status: string; challenge: { title: string; source: string } }[])
     .filter((c) => !linkedIds.has(c.id))
-    .map((c) => ({ id: c.id, title: c.challenge.title, status: c.status }));
+    .map((c) => ({ id: c.id, title: challengeText(c.challenge, c.challenge.title, t), status: c.status }));
 
   return { dream: shape(row, signed?.data?.signedUrl ?? null), milestones, linkable };
 }

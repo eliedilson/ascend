@@ -1,6 +1,8 @@
 import "server-only";
 
+import { challengeText } from "./challenge-text";
 import { getSession } from "./data";
+import { getT } from "./i18n/server";
 import { APP_IDS, appsForTag, type AppId } from "./integration-meta";
 import { providerReady } from "./integrations/providers";
 
@@ -16,11 +18,11 @@ export async function getConnections(): Promise<Connection[]> {
 }
 
 export async function getIntegrationsPage() {
-  const { supabase, user } = await getSession();
+  const [{ supabase, user }, t] = await Promise.all([getSession(), getT()]);
   const [connections, activities, challenges, stored] = await Promise.all([
     getConnections(),
     supabase.from("external_activities").select("id, provider, kind, title, occurred_on, minutes, distance_km").order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(12),
-    supabase.from("user_challenges").select("id, auto_import, challenge:challenges!inner(title, unit, tag)").eq("user_id", user.id).eq("status", "active").in("challenge.tag", ["workout", "sleep", "book"]),
+    supabase.from("user_challenges").select("id, auto_import, challenge:challenges!inner(title, unit, tag, source)").eq("user_id", user.id).eq("status", "active").in("challenge.tag", ["workout", "sleep", "book"]),
     supabase.from("external_activities").select("provider"),
   ]);
   const counts: Record<string, number> = {};
@@ -30,8 +32,8 @@ export async function getIntegrationsPage() {
     ready: Object.fromEntries(APP_IDS.map((id) => [id, providerReady(id)])) as Record<AppId, boolean>,
     stored: counts,
     recent: ((activities.data ?? []) as Imported[]).map((a) => ({ ...a, minutes: a.minutes === null ? null : Number(a.minutes), distance_km: a.distance_km === null ? null : Number(a.distance_km) })),
-    challenges: ((challenges.data ?? []) as unknown as { id: string; auto_import: boolean; challenge: { title: string; unit: string; tag: string } }[]).map(
-      (r): AutoChallenge => ({ id: r.id, title: r.challenge.title, unit: r.challenge.unit, tag: r.challenge.tag, auto_import: r.auto_import, apps: appsForTag(r.challenge.tag) }),
+    challenges: ((challenges.data ?? []) as unknown as { id: string; auto_import: boolean; challenge: { title: string; unit: string; tag: string; source: string } }[]).map(
+      (r): AutoChallenge => ({ id: r.id, title: challengeText(r.challenge, r.challenge.title, t), unit: challengeText(r.challenge, r.challenge.unit, t), tag: r.challenge.tag, auto_import: r.auto_import, apps: appsForTag(r.challenge.tag) }),
     ),
   };
 }

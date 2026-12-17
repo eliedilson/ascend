@@ -75,8 +75,8 @@ export function BookQuiz({ id }: { id: string }) {
   if (!open) {
     return (
       <div className="mt-5 border-t border-line pt-5">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          <BookOpenCheck size={15} aria-hidden /> {t("Prove a book with a quiz instead")}
+        <Button variant="ghost" size="sm" className="h-auto! min-h-9 max-w-full whitespace-normal! py-1.5 text-left" onClick={() => setOpen(true)}>
+          <BookOpenCheck size={15} aria-hidden className="shrink-0" /> {t("Prove a book with a quiz instead")}
         </Button>
       </div>
     );

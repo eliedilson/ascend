@@ -45,7 +45,7 @@ function turnOf(row: Previous, withDocuments: boolean): Turn {
 export async function POST(request: NextRequest) {
   const t = await getT();
   const parsed = body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: t(parsed.error.issues[0]?.message?.startsWith("Invalid") ? "That message was not valid." : (parsed.error.issues[0]?.message ?? "That message was not valid.")) }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: t(!parsed.error.issues[0]?.message || parsed.error.issues[0].message === "That value is not valid." ? "That message was not valid." : parsed.error.issues[0].message) }, { status: 400 });
   const sent = parsed.data.attachments ?? [];
   const message = parsed.data.message || t("Here is what I attached.");
   const attachments: CoachAttachments = {

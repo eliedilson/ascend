@@ -1,3 +1,5 @@
+import { libraryTitle } from "@/lib/challenge-text";
+import { badgeDescription } from "@/lib/badge-text";
 import { ArrowLeft, Flame, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +11,6 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { getPublicProfile } from "@/lib/community-data";
 import { getT } from "@/lib/i18n/server";
-import type { T } from "@/lib/i18n/translate";
 import { DREAM_CATEGORY_LABELS, type DreamCategory } from "@/lib/dreams";
 import { tx } from "@/lib/plan";
 import { PILLARS, PILLAR_META, isPillar } from "@/lib/pillars";
@@ -18,12 +19,6 @@ import { FollowButton, ProfileSafety } from "../../controls";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return { title: t("Member profile") };
-}
-
-/** A community mission's badge carries a sentence written by the database around the mission's own title. */
-function badgeDescription(description: string, t: T): string {
-  const season = /^Took part in the community mission “(.+)” and helped finish it\.$/.exec(description);
-  return season ? t("Took part in the community mission “{title}” and helped finish it.", { title: season[1] }) : t(description);
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
@@ -131,7 +126,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             {p.running.map((c, i) => (
               <li key={`r${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 break-words font-medium text-ink">{c.title}</span>
+                  <span className="min-w-0 flex-1 break-words font-medium text-ink">{libraryTitle(c.title, t)}</span>
                   <span className="tabular-nums text-xs text-ink-muted">{c.pct}% · {t("in progress")}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -144,7 +139,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             {p.completed.map((c, i) => (
               <li key={`c${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 break-words font-medium text-ink">{c.title}</span>
+                  <span className="min-w-0 flex-1 break-words font-medium text-ink">{libraryTitle(c.title, t)}</span>
                   <span className="tabular-nums text-xs text-ink-muted">
                     {t("Verified {date}", { date: t.date(c.completed_at.slice(0, 10)) })} · +{c.xp} XP
                   </span>

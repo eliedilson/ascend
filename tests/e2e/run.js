@@ -107,6 +107,18 @@ const STAGES = {
     },
     suites: ["24-library"],
   },
+  // Portuguese everywhere: one member with a full account walks every screen and state, and nothing may be left in English.
+  ptall: {
+    mocks: ["ai", "library", "storage"],
+    env: {
+      GUTENDEX_URL: "http://127.0.0.1:4040/gutendex",
+      GUTENBERG_URL: "http://127.0.0.1:4040/gutenberg",
+      ARCHIVE_URL: "http://127.0.0.1:4040/archive",
+      OPENLIBRARY_URL: "http://127.0.0.1:4040/ol",
+      WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
+    },
+    suites: ["27-portuguese-everywhere"],
+  },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {

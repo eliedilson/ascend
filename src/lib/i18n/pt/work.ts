@@ -78,6 +78,7 @@ const work: Messages = {
   "Amount saved": "Valor poupado",
   "An honest look": "Um olhar honesto",
   "Answer {n} needs at least 60 characters.": "A resposta {n} precisa de pelo menos 60 caracteres.",
+  "Answer {n} needs at least ten words.": "A resposta {n} precisa de pelo menos dez palavras.",
   "Anything but private is posted to your squad’s feed when you complete it.": "Tudo o que não for privado é publicado no feed da tua equipa quando o concluíres.",
   Archive: "Arquivar",
   Archived: "Arquivado",

@@ -1,3 +1,4 @@
+import { challengeText } from "@/lib/challenge-text";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChallengeForm } from "@/components/challenge-form";
@@ -20,14 +21,16 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
   if (row.status !== "draft" && row.status !== "active") redirect(`/challenges/${id}`);
 
   const c = row.challenge;
+  // A challenge from the library is edited in the person's language, like everywhere else it is shown.
+  const own = (text: string) => challengeText(c, text, t);
   const initial: ChallengeFormValues = {
-    title: c.title,
-    description: c.description,
+    title: own(c.title),
+    description: own(c.description),
     pillars: c.pillars,
     difficulty: c.difficulty,
     cadence: c.cadence as ChallengeFormValues["cadence"],
     target_value: Number(c.target_value),
-    unit: c.unit,
+    unit: own(c.unit),
     duration_days: c.duration_days,
     proof_type: c.proof_type as ChallengeFormValues["proof_type"],
     verification_level: c.verification_level === "self" ? "self" : c.verification_level === "peer" ? "peer" : "proof",

@@ -1,3 +1,4 @@
+import { badgeDescription } from "@/lib/badge-text";
 import { Check } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import type { SquadAchievement } from "@/lib/season-data";
@@ -22,7 +23,7 @@ export async function SquadAchievements({ items }: { items: SquadAchievement[] }
                 {done ? <Check size={14} className="shrink-0 text-success" aria-hidden /> : null}
                 {t(a.name)}
               </p>
-              <p className="mt-0.5 text-sm text-ink-muted">{t(a.description)}</p>
+              <p className="mt-0.5 text-sm text-ink-muted">{badgeDescription(a.description, t)}</p>
               {a.target > 1 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">

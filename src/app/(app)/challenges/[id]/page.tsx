@@ -102,7 +102,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
       {row.goal_link ? (
         <p className="mt-3 text-sm text-ink-muted">
           <span className="text-ink-faint">{t("Why it matters")} · </span>
-          {row.goal_link}
+          {/* A duel's reason is the sentence the database writes when the duel is accepted. */}
+          {duel ? t(row.goal_link) : row.goal_link}
         </p>
       ) : null}
 

@@ -28,7 +28,7 @@ const common: Messages = {
   Journey: "Jornada",
   "Profile & Settings": "Perfil e Definições",
   Profile: "Perfil",
-  Admin: "Admin",
+  Admin: "Administrador",
   Notifications: "Notificações",
 
   // Pillars
@@ -81,5 +81,12 @@ const common: Messages = {
   "Try again": "Tentar novamente",
   "Something went wrong. Try again.": "Algo correu mal. Tenta novamente.",
   "Your session has expired. Sign in again.": "A tua sessão expirou. Inicia sessão novamente.",
+
+  // Form rules that have no sentence of their own
+  "That is too long.": "Isso é demasiado longo.",
+  "That is too short.": "Isso é demasiado curto.",
+  "That number is too large.": "Esse número é demasiado grande.",
+  "That number is too small.": "Esse número é demasiado pequeno.",
+  "That value is not valid.": "Esse valor não é válido.",
 };
 export default common;

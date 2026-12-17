@@ -12,7 +12,7 @@ export function BookCover({ title, author, cover, className, eager = false }: { 
   const [failed, setFailed] = useState(false);
   const image = cover && !failed ? cover : null;
   return (
-    <span className={cn("lib-cover", className)} data-book-cover="">
+    <span className={cn("lib-cover", className)} data-book-cover="" data-keep-language="">
       {image ? (
         // Covers come from several libraries' own servers, at sizes they choose: a plain image, never a processed one.
         // eslint-disable-next-line @next/next/no-img-element

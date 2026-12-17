@@ -61,7 +61,7 @@ export function DeleteAccount() {
               type="submit"
               variant="danger"
               size="sm"
-              disabled={pending || text.trim().toUpperCase() !== "DELETE"}
+              disabled={pending || !["DELETE", t("DELETE")].includes(text.trim().toUpperCase())}
             >
               {pending ? t("Deleting…") : t("Delete everything")}
             </Button>

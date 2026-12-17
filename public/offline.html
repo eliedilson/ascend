@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-PT">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
         if (light) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ffffff");
       })();
     </script>
-    <title>You are offline · ASCEND</title>
+    <title>Estás sem ligação · ASCEND</title>
     <style>
       html { color-scheme: dark; --bg: #060a13; --text: #f2f5fb; --muted: #9aa6bd; --fill: #2a6fe8; --ring: #fff; }
       html[data-theme="light"] { color-scheme: light; --bg: #ffffff; --text: #0b1426; --muted: #4a5670; --fill: #1a56c9; --ring: #1a56c9; }
@@ -33,9 +33,20 @@
   <body>
     <main>
       <img src="/icons/icon-192.png" alt="" />
-      <h1>You are offline</h1>
-      <p>ASCEND needs a connection to load your challenges. Your progress is safe; nothing is lost.</p>
-      <button type="button" onclick="location.reload()">Try again</button>
+      <h1 id="title">Estás sem ligação</h1>
+      <p id="body">A ASCEND precisa de ligação à internet para carregar os teus desafios. O teu progresso está seguro; nada se perde.</p>
+      <button id="retry" type="button" onclick="location.reload()">Tentar novamente</button>
     </main>
+    <script>
+      // The site is Portuguese unless the person chose English in the app (cookie ascend_locale).
+      (function () {
+        if (!/(?:^|;\s*)ascend_locale=en\b/.test(document.cookie)) return;
+        document.documentElement.lang = "en";
+        document.title = "You are offline · ASCEND";
+        document.getElementById("title").textContent = "You are offline";
+        document.getElementById("body").textContent = "ASCEND needs a connection to load your challenges. Your progress is safe; nothing is lost.";
+        document.getElementById("retry").textContent = "Try again";
+      })();
+    </script>
   </body>
 </html>

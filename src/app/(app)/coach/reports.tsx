@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { premiumLink } from "@/components/premium/premium-note";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
+import { libraryTitle } from "@/lib/challenge-text";
 import type { MonthlyNarrative, Report, WeeklyNarrative } from "@/lib/coach";
 import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
@@ -124,13 +125,13 @@ function ReportCard({ report: r, open, onToggle, free }: { report: Report; open:
               <ul className="space-y-1.5 text-sm">
                 {s.completed.map((c, i) => (
                   <li key={`c${i}`} className="flex justify-between gap-3">
-                    <span className="text-ink">{c.title}</span>
+                    <span className="text-ink">{libraryTitle(c.title, t)}</span>
                     <span className="shrink-0 tabular-nums text-ink-muted">+{c.xp} XP</span>
                   </li>
                 ))}
                 {s.failed.map((f, i) => (
                   <li key={`f${i}`} className="flex justify-between gap-3">
-                    <span className="text-ink-muted">{f.title}</span>
+                    <span className="text-ink-muted">{libraryTitle(f.title, t)}</span>
                     <span className="shrink-0 text-ink-faint">{t("missed")}</span>
                   </li>
                 ))}

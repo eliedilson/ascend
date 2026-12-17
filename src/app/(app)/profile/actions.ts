@@ -113,7 +113,8 @@ const BUCKETS = ["avatars", "proofs", "dreams", "books", "receipts"] as const;
  */
 export async function deleteAccount(confirmation: string): Promise<{ ok: boolean; error?: string }> {
   const t = await getT();
-  if (confirmation.trim().toUpperCase() !== "DELETE") return { ok: false, error: t("Type DELETE to confirm.") };
+  // The word is asked for in the person's language; the English word is accepted too.
+  if (!["DELETE", t("DELETE")].includes(confirmation.trim().toUpperCase())) return { ok: false, error: t("Type DELETE to confirm.") };
   const supabase = await createClient();
   const {
     data: { user },

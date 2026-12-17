@@ -18,6 +18,7 @@ import {
   type ReportStats,
   attachmentInfo,
 } from "./coach";
+import { challengeText } from "./challenge-text";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "./data";
 import { daysUntil } from "./dates";
 import { getT } from "./i18n/server";
@@ -48,7 +49,9 @@ export type Snapshot = {
 };
 
 export const getSnapshot = cache(async (): Promise<Snapshot> => {
-  const [{ supabase, user, profile }, scores, levels, challenges] = await Promise.all([getSession(), getPillarScores(), getLevels(), getUserChallenges()]);
+  const [{ supabase, user, profile }, scores, levels, challenges, t] = await Promise.all([getSession(), getPillarScores(), getLevels(), getUserChallenges(), getT()]);
+  // What the coach says is in the person's language, so the library's titles and units are too.
+  const titleOf = (c: (typeof challenges)[number]) => challengeText(c.challenge, c.challenge.title, t);
   const [{ data: dreams }, { data: answers }] = await Promise.all([
     supabase.from("dreams").select("id, title, category, progress, estimated_cost, saved_amount, monthly_saving, currency").eq("user_id", user.id).eq("status", "active"),
     supabase.from("onboarding_answers").select("who_i_become, financial_freedom, biggest_dreams, skills_to_develop, habits_to_build, past_obstacles").eq("user_id", user.id).maybeSingle(),
@@ -78,16 +81,16 @@ export const getSnapshot = cache(async (): Promise<Snapshot> => {
       .filter((c) => c.status === "active")
       .map((c) => ({
         id: c.id,
-        title: c.challenge.title,
+        title: titleOf(c),
         pillars: c.challenge.pillars,
         progress: Number(c.progress),
         target: Number(c.challenge.target_value),
-        unit: c.challenge.unit,
+        unit: challengeText(c.challenge, c.challenge.unit, t),
         daysLeft: c.deadline ? daysUntil(c.deadline) : null,
       })),
-    drafts: challenges.filter((c) => c.status === "draft").map((c) => ({ id: c.id, title: c.challenge.title })),
-    completed: completed.slice(0, 12).map((c) => ({ title: c.challenge.title, pillars: c.challenge.pillars, difficulty: c.challenge.difficulty, date: c.completed_at!.slice(0, 10) })),
-    failed: failed.slice(0, 6).map((c) => ({ title: c.challenge.title, pillars: c.challenge.pillars, note: c.failure_note, date: c.failed_at!.slice(0, 10) })),
+    drafts: challenges.filter((c) => c.status === "draft").map((c) => ({ id: c.id, title: titleOf(c) })),
+    completed: completed.slice(0, 12).map((c) => ({ title: titleOf(c), pillars: c.challenge.pillars, difficulty: c.challenge.difficulty, date: c.completed_at!.slice(0, 10) })),
+    failed: failed.slice(0, 6).map((c) => ({ title: titleOf(c), pillars: c.challenge.pillars, note: c.failure_note, date: c.failed_at!.slice(0, 10) })),
     dreams: (dreams ?? []).map((d) => ({
       id: d.id,
       title: d.title,
@@ -288,14 +291,14 @@ export async function getJourneyAnalytics(): Promise<JourneyAnalytics> {
   const today = new Date().toISOString().slice(0, 10);
   const monthAgo = shiftDays(today, -29);
   const [{ data: verifications }, { count: failed }, { data: logs }, { data: checkIns }, { data: badges }, { data: dreams }] = await Promise.all([
-    supabase.from("verifications").select("xp_awarded, verified_at, uc:user_challenges!inner(challenge:challenges!inner(title, pillars))").eq("user_id", user.id).order("verified_at", { ascending: false }).limit(500),
+    supabase.from("verifications").select("xp_awarded, verified_at, uc:user_challenges!inner(challenge:challenges!inner(title, pillars, source))").eq("user_id", user.id).order("verified_at", { ascending: false }).limit(500),
     supabase.from("user_challenges").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("status", ["failed", "abandoned"]),
     supabase.from("progress_logs").select("logged_on").eq("user_id", user.id).gte("logged_on", monthAgo),
     supabase.from("check_ins").select("day").eq("user_id", user.id).gte("day", monthAgo),
     supabase.from("user_badges").select("earned_at, badge:badges!inner(name)").eq("user_id", user.id),
     supabase.from("dreams").select("title, achieved_at").eq("user_id", user.id).not("achieved_at", "is", null),
   ]);
-  const rows = (verifications ?? []) as unknown as { xp_awarded: number; verified_at: string; uc: { challenge: { title: string; pillars: string[] } } }[];
+  const rows = (verifications ?? []) as unknown as { xp_awarded: number; verified_at: string; uc: { challenge: { title: string; pillars: string[]; source: string } } }[];
 
   const monday = (iso: string) => {
     const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
@@ -317,7 +320,7 @@ export async function getJourneyAnalytics(): Promise<JourneyAnalytics> {
   const activeDays = new Set([...(logs ?? []).map((l) => l.logged_on), ...(checkIns ?? []).map((c) => c.day), ...rows.filter((v) => v.verified_at.slice(0, 10) >= monthAgo).map((v) => v.verified_at.slice(0, 10))]);
 
   const timeline: JourneyAnalytics["timeline"] = [
-    ...rows.slice(0, 20).map((v) => ({ date: v.verified_at, label: t("Verified “{title}” · +{xp} XP", { title: v.uc.challenge.title, xp: v.xp_awarded }), kind: "challenge" as const })),
+    ...rows.slice(0, 20).map((v) => ({ date: v.verified_at, label: t("Verified “{title}” · +{xp} XP", { title: challengeText(v.uc.challenge, v.uc.challenge.title, t), xp: v.xp_awarded }), kind: "challenge" as const })),
     ...((badges ?? []) as unknown as { earned_at: string; badge: { name: string } }[]).map((b) => ({ date: b.earned_at, label: t("Earned the badge {name}", { name: t(b.badge.name) }), kind: "badge" as const })),
     ...(dreams ?? []).map((d) => ({ date: d.achieved_at as string, label: t("Made a dream real: {title}", { title: d.title }), kind: "dream" as const })),
     ...(profile.onboarding_completed_at ? [{ date: profile.onboarding_completed_at, label: t("Wrote your mission and started your first challenges"), kind: "start" as const }] : []),

@@ -77,6 +77,10 @@ const db: Messages = {
   "That challenge was not found or is already finished.": "Esse desafio não foi encontrado ou já terminou.",
   "That comment was not found.": "Esse comentário não foi encontrado.",
   "That duel request is no longer open.": "Esse pedido de duelo já não está aberto.",
+  "This report is about your own content; another admin has to dismiss it, or you can remove the content.":
+    "Esta denúncia é sobre conteúdo teu; tem de ser outro administrador a arquivá-la, ou podes remover o conteúdo.",
+  "Unknown role.": "Função desconhecida.",
+  "Not allowed.": "Não é permitido.",
   "That language is not available.": "Esse idioma não está disponível.",
   "That level does not exist.": "Esse nível não existe.",
   "That member was not found.": "Esse membro não foi encontrado.",

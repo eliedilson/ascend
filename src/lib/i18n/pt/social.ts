@@ -47,7 +47,7 @@ const social: Messages = {
   "Completed <title></title>, verified by the squad <xp></xp>": "Concluiu <title></title>, verificado pela equipa <xp></xp>",
   "Completed <title></title>, verified by their squad <xp></xp>": "Concluiu <title></title>, verificado pela sua equipa <xp></xp>",
   "Reached <level></level>": "Atingiu <level></level>",
-  "Earned the badge <name></name>": "Ganhou o emblema <name></name>",
+  "Earned the badge <name></name>": "Conquistou o emblema <name></name>",
   "Won the duel <title></title> against <name></name>": "Venceu o duelo <title></title> contra <name></name>",
   "Drew the duel <title></title> with <name></name>": "Empatou o duelo <title></title> com <name></name>",
   "The squad completed the mission <title></title>": "A equipa concluiu a missão <title></title>",
@@ -188,6 +188,7 @@ const social: Messages = {
   "{n} XP each when verified": "{n} XP para cada um quando verificado",
   "{name}’s progress": "Progresso de {name}",
   "Challenge a squad mate": "Desafia um colega de equipa",
+  "A friendly duel with a squad mate.": "Um duelo amigável com um colega de equipa.",
   "Invite someone to your squad first. A duel needs two people.": "Convida primeiro alguém para a tua equipa. Um duelo precisa de duas pessoas.",
   "The same challenge for both of you. First to complete it with proof wins; if nobody finishes, whoever is further along at the deadline does. Your squad sees the title and each side’s percentage, never the amounts.":
     "O mesmo desafio para os dois. Ganha quem o concluir primeiro com prova; se ninguém terminar, ganha quem estiver mais avançado no prazo. A tua equipa vê o título e a percentagem de cada lado, nunca os valores.",
@@ -381,7 +382,7 @@ const social: Messages = {
   "Find people": "Encontrar pessoas",
   "The community is quiet": "A comunidade está calma",
   "When a member completes a challenge they marked Public, levels up or earns a badge, it shows up here.":
-    "Quando um membro conclui um desafio que marcou como Público, sobe de nível ou ganha um emblema, isso aparece aqui.",
+    "Quando um membro conclui um desafio que marcou como Público, sobe de nível ou conquista um emblema, isso aparece aqui.",
   "Search members by name": "Procurar membros pelo nome",
   "Search by name": "Procurar pelo nome",
   Search: "Procurar",

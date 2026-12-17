@@ -1,3 +1,5 @@
+import { libraryTitle } from "@/lib/challenge-text";
+import { badgeDescription } from "@/lib/badge-text";
 import { ArrowLeft, ArrowRight, Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -229,7 +231,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                   {journey.history.map((h) => (
                     <li key={h.id} className="text-sm">
                       <Link href={`/challenges/${h.id}`} className="font-medium text-ink hover:underline">
-                        {h.title}
+                        {libraryTitle(h.title, t)}
                       </Link>
                       <p className="text-xs text-ink-faint">
                         {t.date(h.at.slice(0, 10))} · {t.n(h.points, "+{n} point", "+{n} points", { n: h.points })} · {h.xp} XP · {t(VERIFIED_BY[h.level])}
@@ -256,7 +258,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                     </span>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">{t(b.name)}</p>
-                      <p className="text-sm text-ink-muted">{t(b.description)}</p>
+                      <p className="text-sm text-ink-muted">{badgeDescription(b.description, t)}</p>
                       <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? t("Earned {date}", { date: t.date(b.earned_at.slice(0, 10)) }) : t("Not earned yet")}</p>
                     </div>
                   </li>

@@ -69,10 +69,10 @@ function PageView({ text, chapter, page, number, side, mark = false }: { text: L
   if (!page || !data) return <div className="lib-page" data-side={side} {...marks} />;
   return (
     <article className="lib-page" data-side={side} {...marks}>
-      <div className="lib-head" aria-hidden>
+      <div className="lib-head" aria-hidden data-keep-language="">
         {page.opening ? null : <span>{side === "left" ? text.book.title : data.title}</span>}
       </div>
-      <div className="lib-body" lang={text.book.language ?? undefined}>
+      <div className="lib-body" lang={text.book.language ?? undefined} data-keep-language="">
         {page.opening ? <h2 className="lib-opening">{data.title}</h2> : null}
         {page.slices.map((slice) => (
           <p key={`${slice.block}:${slice.start}`} className="lib-block" data-kind={slice.kind} data-cont={slice.cont ? "" : undefined} data-cut={slice.cut ? "" : undefined}>
@@ -631,6 +631,7 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
       tabIndex={-1}
       role="region"
       aria-label={title ? t("Reading {title}", { title }) : t("Reader")}
+      data-keep-language="label"
       data-reader=""
       data-phase={phase}
       data-focus={focused ? "" : undefined}
@@ -649,7 +650,7 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
           <span className="hidden sm:inline">{t("Library")}</span>
         </Link>
         <div className="min-w-0 flex-1 px-1">
-          <h1 className="truncate text-sm font-medium text-ink">{title || t("Library")}</h1>
+          <h1 className="truncate text-sm font-medium text-ink" data-keep-language={title ? "" : undefined}>{title || t("Library")}</h1>
           {author ? <p className="truncate text-xs text-ink-faint">{author}</p> : null}
         </div>
         <div role="group" aria-label={t("Text size")} className="flex" data-text-size={sizeIndex < 0 ? undefined : sizeIndex}>
@@ -782,6 +783,7 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
                         rootRef.current?.focus({ preventScroll: true });
                       }}
                       className={cn("flex min-h-11 w-full items-center rounded-[10px] px-3 py-2 text-left text-sm transition-colors", here ? "bg-surface-2 font-medium text-ink" : "text-ink-muted hover:bg-surface-2/60 hover:text-ink")}
+                      data-keep-language={chapter.title ? "" : undefined}
                     >
                       {chapter.title || t("Chapter {n}", { n: index + 1 })}
                     </button>

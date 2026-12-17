@@ -133,11 +133,11 @@ export function MyBooks({ books, onOpen, onNear, limit = MAX_USER_BOOKS }: { boo
                   ) : (
                     <>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{book.title}</p>
+                    <p className="truncate text-sm font-medium text-ink" data-keep-language="">{book.title}</p>
                     {book.author ? <p className="truncate text-xs text-ink-muted">{book.author}</p> : null}
                   </div>
                   {asking === book.id ? (
-                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Remove {title}?", { title: book.title })}>
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Remove {title}?", { title: book.title })} data-keep-language="label">
                       <span className="text-xs text-ink-muted">{t("Remove it, and your place in it?")}</span>
                       <Button variant="danger" size="sm" className="max-sm:h-11" disabled={removing} data-book-remove-confirm="" onClick={() => remove(book)}>
                         {t("Remove")}
@@ -148,10 +148,10 @@ export function MyBooks({ books, onOpen, onNear, limit = MAX_USER_BOOKS }: { boo
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5">
-                      <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={removing} data-book-edit="" aria-label={t("Edit {title}", { title: book.title })} onClick={() => setEditing({ id: book.id, title: book.title, author: book.author ?? "" })}>
+                      <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={removing} data-book-edit="" data-keep-language="label" aria-label={t("Edit {title}", { title: book.title })} onClick={() => setEditing({ id: book.id, title: book.title, author: book.author ?? "" })}>
                         {t("Edit")}
                       </Button>
-                      <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={removing} data-book-remove="" aria-label={t("Remove {title}", { title: book.title })} onClick={() => setAsking(book.id)}>
+                      <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={removing} data-book-remove="" data-keep-language="label" aria-label={t("Remove {title}", { title: book.title })} onClick={() => setAsking(book.id)}>
                         {t("Remove")}
                       </Button>
                     </div>

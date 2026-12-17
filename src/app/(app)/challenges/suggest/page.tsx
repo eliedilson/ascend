@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { challengeText } from "@/lib/challenge-text";
 import { getChallengeDetail } from "@/lib/data";
 import { getT } from "@/lib/i18n/server";
 import { SuggestFlow } from "./suggest-flow";
@@ -15,7 +16,7 @@ export default async function SuggestPage({ searchParams }: { searchParams: Prom
   const { smaller } = await searchParams;
   const t = await getT();
   const detail = smaller ? await getChallengeDetail(smaller) : null;
-  const failed = detail && (detail.row.status === "failed" || detail.row.status === "abandoned") ? { id: detail.row.id, title: detail.row.challenge.title } : null;
+  const failed = detail && (detail.row.status === "failed" || detail.row.status === "abandoned") ? { id: detail.row.id, title: challengeText(detail.row.challenge, detail.row.challenge.title, t) } : null;
 
   return (
     <div className="max-w-3xl">

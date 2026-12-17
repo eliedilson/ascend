@@ -1,6 +1,6 @@
 // ASCEND service worker: push notifications and an offline page.
 // It deliberately caches nothing personal: every signed-in page is fetched fresh.
-const CACHE = "ascend-shell-v2";
+const CACHE = "ascend-shell-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {

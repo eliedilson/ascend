@@ -1,5 +1,6 @@
 "use client";
 
+import { badgeDescription } from "@/lib/badge-text";
 import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -95,7 +96,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
                 <BadgeIcon icon={b.icon} size={30} />
               </Medal>
               {data.level || i > 0 ? <p className="mt-3 font-medium">{t(b.name)}</p> : null}
-              <p className="mt-1 text-sm text-ink-muted">{t(b.description)}</p>
+              <p className="mt-1 text-sm text-ink-muted">{badgeDescription(b.description, t)}</p>
               {data.inSquad ? (
                 shared[b.id] === "done" ? (
                   <p role="status" className="mt-2 text-sm text-success">

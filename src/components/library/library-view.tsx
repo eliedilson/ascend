@@ -178,7 +178,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
                         <BookLink book={book} onOpen={open} onNear={near}>
                           <BookCover title={book.title} author={book.author} cover={book.cover} />
                         </BookLink>
-                        <p className="mt-2.5 line-clamp-2 text-sm font-medium leading-snug text-ink">{book.title}</p>
+                        <p className="mt-2.5 line-clamp-2 text-sm font-medium leading-snug text-ink" data-keep-language="">{book.title}</p>
                         {book.author ? <p className="mt-0.5 truncate text-xs text-ink-muted">{book.author}</p> : null}
                         <p className="mt-0.5 truncate text-xs text-ink-faint">{sourceName(book.source)}</p>
                       </li>
@@ -208,11 +208,11 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
                     <BookCover title={book.title} author={book.author} cover={book.cover} />
                   </BookLink>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug text-ink">{place.title}</p>
+                    <p className="line-clamp-2 text-sm font-medium leading-snug text-ink" data-keep-language="">{place.title}</p>
                     {place.author ? <p className="mt-0.5 truncate text-xs text-ink-muted">{place.author}</p> : null}
                     <div className="mt-auto pt-3">
                       <div className="flex items-center gap-3">
-                        <div className="h-1 flex-1 overflow-hidden rounded-[2px] bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={t("How far you are in {title}", { title: place.title })}>
+                        <div className="h-1 flex-1 overflow-hidden rounded-[2px] bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={t("How far you are in {title}", { title: place.title })} data-keep-language="">
                           <div className="h-full origin-left bg-primary" style={{ transform: `scaleX(${percent / 100})` }} />
                         </div>
                         <span className="text-xs tabular-nums text-ink-muted">{place.finishedAt ? t("Finished") : `${t.num(percent)}%`}</span>
@@ -229,6 +229,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
                         }
                         className="-ml-1 mt-1.5 rounded-[8px] px-1 py-1 text-xs text-ink-faint transition-colors hover:text-ink disabled:opacity-50"
                         aria-label={t("Take {title} off your list", { title: place.title })}
+                        data-keep-language="label"
                       >
                         {t("Take off the list")}
                       </button>

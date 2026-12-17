@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { monthlyNarrativeSchema, weeklyNarrativeSchema, type MonthlyNarrative, type QuizQuestion, type ReportStats, type WeeklyNarrative } from "../coach";
+import { libraryTitle } from "../challenge-text";
 import type { Snapshot } from "../coach-data";
 import type { T } from "../i18n/translate";
 import { PILLARS, PILLAR_META, type Pillar } from "../pillars";
@@ -324,7 +325,7 @@ export async function writeReport(kind: "weekly" | "monthly", stats: ReportStats
 
 function priorities(stats: ReportStats, s: Snapshot, t: T): string[] {
   const out: string[] = [];
-  if (stats.overdue.length) out.push(t("Close out “{title}”: finish it, extend it once, or mark it honestly and try a smaller version.", { title: stats.overdue[0] }));
+  if (stats.overdue.length) out.push(t("Close out “{title}”: finish it, extend it once, or mark it honestly and try a smaller version.", { title: libraryTitle(stats.overdue[0], t) }));
   const next = s.active.filter((c) => c.daysLeft !== null && c.daysLeft >= 0).sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0))[0];
   if (next) {
     out.push(
@@ -418,7 +419,7 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
             : t("No savings are being tracked on a dream yet.")
         } ${t("Visible only to you.")}`
       : "",
-    learning: stats.books.length ? t("Books and learning verified: {list}.", { list: stats.books.join("; ") }) : t("No book or learning challenge was verified this month."),
+    learning: stats.books.length ? t("Books and learning verified: {list}.", { list: stats.books.map((book) => libraryTitle(book, t)).join("; ") }) : t("No book or learning challenge was verified this month."),
     consistency: `${t.n(stats.logs, "Active on {active} of {days} days with {n} progress entry.", "Active on {active} of {days} days with {n} progress entries.", { ...activity, n: String(stats.logs) })} ${t.n(
       stats.streak_weeks,
       "Streak: {n} week.",
@@ -426,11 +427,11 @@ export function libraryReport(kind: "weekly" | "monthly", stats: ReportStats, s:
       { n: String(stats.streak_weeks) },
     )}`,
     reconsider: [
-      ...stats.overdue.map((title) => t("“{title}” is past its deadline: extend it once, or close it and try a smaller version.", { title })),
+      ...stats.overdue.map((title) => t("“{title}” is past its deadline: extend it once, or close it and try a smaller version.", { title: libraryTitle(title, t) })),
       ...stats.failed.map((f) =>
         f.note
-          ? t("“{title}” was missed ({note}): a shorter, lighter version may fit better.", { title: f.title, note: f.note })
-          : t("“{title}” was missed: a shorter, lighter version may fit better.", { title: f.title }),
+          ? t("“{title}” was missed ({note}): a shorter, lighter version may fit better.", { title: libraryTitle(f.title, t), note: f.note })
+          : t("“{title}” was missed: a shorter, lighter version may fit better.", { title: libraryTitle(f.title, t) }),
       ),
     ].slice(0, 4),
     roadmap: next.slice(0, 4),

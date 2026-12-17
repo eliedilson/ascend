@@ -1,3 +1,5 @@
+import { libraryTitle } from "@/lib/challenge-text";
+import { badgeDescription } from "@/lib/badge-text";
 import { Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -124,15 +126,15 @@ export default async function JourneyPage() {
         <Card className="mt-4" data-records>
           <CardHeader title={t("Personal records")} />
           <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
-          <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {records.map((r) => (
-              <div key={r.key} className="rounded-[10px] bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
+              <div key={r.key} className="min-w-0 rounded-[10px] bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
                 <dt className="text-xs text-ink-muted">{t(RECORD_LABEL[r.key].label)}</dt>
                 <dd className="mt-1 text-sm text-ink">
                   <span className="text-lg font-semibold tabular-nums">{t.num(r.value)}</span> {recordUnit(r.key, r.value, t)}
                 </dd>
                 <dd className="mt-0.5 truncate text-xs text-ink-faint">
-                  {r.key === "longest" && r.title ? `${r.title} · ` : ""}
+                  {r.key === "longest" && r.title ? `${libraryTitle(r.title, t)} · ` : ""}
                   {r.key === "longest"
                     ? t.date(r.on)
                     : r.key === "month_verified"
@@ -159,7 +161,7 @@ export default async function JourneyPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">{t(b.name)}</p>
-                  <p className="text-sm text-ink-muted">{t(b.description)}</p>
+                  <p className="text-sm text-ink-muted">{badgeDescription(b.description, t)}</p>
                   <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? t("Earned {date}", { date: t.date(b.earned_at.slice(0, 10)) }) : t("Not earned yet")}</p>
                 </div>
               </li>
