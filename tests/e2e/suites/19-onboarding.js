@@ -22,7 +22,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   // ───────────── sign-up says what comes next
   await p.goto(B + '/signup');
   const steps = await p.locator('[data-signup-steps] li').allInnerTexts();
-  check('sign-up shows the three things that happen next', steps.length === 3 && /nine questions/i.test(steps[0]) && /draft plan/i.test(steps[1]), steps.join(' | '));
+  check('sign-up shows the three things that happen next', steps.length === 3 && /three quick questions/i.test(steps[0]) && /draft plan/i.test(steps[1]), steps.join(' | '));
   await p.goto(B + '/login');
   check('sign-in does not show them', (await p.locator('[data-signup-steps]').count()) === 0);
   await p.goto(B + '/signup'); await p.fill('#email', email); await p.fill('#password', 'correct-horse-9'); await p.click('button[type=submit]');
@@ -32,51 +32,65 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   // ───────────── intro
   await p.waitForSelector('[data-onboarding-intro]');
   const intro = await p.locator('main').innerText();
-  check('a new person sees the intro first', /Let’s build your starting plan/.test(intro) && /nine questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
+  check('a new person sees the intro first', /Let’s build your starting plan/.test(intro) && /three quick questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
   check('the intro makes clear nothing starts without approval', /nothing starts until you approve/i.test(intro));
   check('no question counter on the intro', (await p.locator('[data-step-count]').count()) === 0);
   await p.screenshot({ path: OUT + '19-intro.png' });
   await p.click('button:has-text("Begin")');
   await p.waitForSelector('textarea');
-  check('the first question follows, labelled by section', (await p.locator('[data-section]').innerText()).toLowerCase() === 'about you' && /01 \/ 09/.test(await p.locator('[data-step-count]').innerText()));
-  check('Continue is off until something is written', await p.locator('button[type=submit]').isDisabled());
-
-  const answer = async (t) => { await p.waitForSelector('textarea'); await p.waitForTimeout(500); await p.fill('textarea', t); await p.click('button[type=submit]'); await p.waitForTimeout(800); };
-  await answer('I am 26 and work in logistics.');
-  await answer('A disciplined founder who is present for his family.');
-  check('the section changes as the questions move on', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your direction');
-  await answer('Six months of expenses saved.');
-  await answer('Start a small clothing brand.');
+  check('the first question follows, labelled by section, and there are only three', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your direction' && /01 \/ 03/.test(await p.locator('[data-step-count]').innerText()), await p.locator('[data-step-count]').innerText());
+  check('Continue is off until something is chosen or written', await p.locator('button[type=submit]').isDisabled());
+  check('the first question is not marked optional', (await p.locator('[data-optional]').count()) === 0);
 
   // ───────────── ideas to tap
   await p.waitForSelector('button[aria-pressed]');
-  check('the skills question offers ideas', (await p.locator('button[aria-pressed]').count()) >= 6 && /skills/i.test(await p.locator('h1').innerText()));
-  await p.click('button[aria-pressed]:has-text("Sales")'); await p.click('button[aria-pressed]:has-text("Writing")');
-  check('tapping ideas writes them into the answer', (await p.inputValue('textarea')) === 'Sales, Writing', await p.inputValue('textarea'));
-  check('a tapped idea shows as chosen', (await p.locator('button[aria-pressed]:has-text("Sales")').getAttribute('aria-pressed')) === 'true');
-  await p.click('button[aria-pressed]:has-text("Sales")');
-  check('tapping it again takes it back out', (await p.inputValue('textarea')) === 'Writing');
-  await p.locator('textarea').pressSequentially(', Spanish');
-  await p.click('button[aria-pressed]:has-text("Coding")');
-  check('ideas mix with the person’s own words', (await p.inputValue('textarea')) === 'Writing, Spanish, Coding', await p.inputValue('textarea'));
+  check('the first question offers ideas to tap, above the box', (await p.locator('button[aria-pressed]').count()) >= 6 && /want most/i.test(await p.locator('h1').innerText()) && (await p.evaluate(() => document.querySelector('button[aria-pressed]').getBoundingClientRect().top < document.querySelector('textarea').getBoundingClientRect().top)));
+  check('the keyboard is not called up before the person chooses to type', (await p.evaluate(() => document.activeElement?.tagName)) !== 'TEXTAREA');
+  await p.click('button[aria-pressed]:has-text("Start my own business")'); await p.click('button[aria-pressed]:has-text("Travel more")');
+  check('tapping ideas writes them into the answer', (await p.inputValue('textarea')) === 'Start my own business, Travel more', await p.inputValue('textarea'));
+  check('a tapped idea shows as chosen', (await p.locator('button[aria-pressed]:has-text("Start my own business")').getAttribute('aria-pressed')) === 'true');
+  await p.click('button[aria-pressed]:has-text("Start my own business")');
+  check('tapping it again takes it back out', (await p.inputValue('textarea')) === 'Travel more');
+  await p.locator('textarea').pressSequentially(', a clothing brand');
+  await p.click('button[aria-pressed]:has-text("Learn a new skill")');
+  check('ideas mix with the person’s own words', (await p.inputValue('textarea')) === 'Travel more, a clothing brand, Learn a new skill', await p.inputValue('textarea'));
   await p.screenshot({ path: OUT + '19-ideas.png' });
   await p.click('button[type=submit]'); await p.waitForTimeout(800);
-  check('the answer with ideas is saved', psql(`select skills_to_develop from onboarding_answers where user_id='${U}'`) === 'Writing, Spanish, Coding');
+  check('the answer with ideas is saved', psql(`select biggest_dreams from onboarding_answers where user_id='${U}'`) === 'Travel more, a clothing brand, Learn a new skill');
 
   // ───────────── leaving and coming back
-  await p.reload(); await p.waitForSelector('textarea');
-  check('coming back resumes at the same question, without the intro', (await p.locator('[data-onboarding-intro]').count()) === 0 && /06 \/ 09/.test(await p.locator('[data-step-count]').innerText()), await p.locator('[data-step-count]').innerText());
-  await p.click('button[aria-pressed]:has-text("Reading before bed")');
-  await p.click('button[type=submit]');
-  await p.waitForSelector('#rating_body');
+  await p.reload(); await p.waitForSelector('#rating_body');
+  check('coming back resumes at the same question, without the intro', (await p.locator('[data-onboarding-intro]').count()) === 0 && /02 \/ 03/.test(await p.locator('[data-step-count]').innerText()), await p.locator('[data-step-count]').innerText());
   check('the ratings step is the starting line, with muted icons', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your starting line' && (await loud(p)) === 0);
   await p.locator('#rating_body').fill('3'); await p.click('button[type=submit]');
-  await p.waitForSelector('#hours'); await p.locator('#hours').fill('6'); await p.click('button[type=submit]'); await p.waitForTimeout(800);
-  await p.waitForSelector('button[aria-pressed]');
-  await p.click('button[aria-pressed]:has-text("Work gets busy")');
-  check('the last question is labelled as pace and offers ideas too', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your pace' && (await p.inputValue('textarea')) === 'Work gets busy');
+  await p.waitForSelector('#hours'); await p.locator('#hours').fill('6');
+  check('the third question is the last: it builds the plan', /Build my plan/.test(await p.locator('button[type=submit]').innerText()) && /03 \/ 03/.test(await p.locator('[data-step-count]').innerText()));
   await p.click('button[type=submit]');
   await p.waitForSelector('text=Here’s where you begin', { timeout: 60000 });
+  check('a plan is drafted from three answers, the rest left empty', psql(`select (generated_plan is not null)::text || ':' || coalesce(who_am_i, '') || coalesce(past_obstacles, '') from onboarding_answers where user_id='${U}'`) === 'true:');
+  check('the mission is drawn from what the person wants', /travel more/i.test(await p.locator('textarea').first().inputValue()), await p.locator('textarea').first().inputValue());
+
+  // ───────────── the optional questions, offered after the plan
+  check('the draft offers a few more questions, as optional', /optional/i.test(await p.locator('[data-more-questions]').innerText()));
+  await p.click('[data-more-questions] button');
+  await p.waitForSelector('[data-optional]');
+  check('they continue the count and are marked optional', /04 \/ 09/.test(await p.locator('[data-step-count]').innerText()) && /Skip/.test(await p.locator('button[type=submit]').innerText()), await p.locator('[data-step-count]').innerText());
+  await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  check('a skipped question moves on and stays empty', /05 \/ 09/.test(await p.locator('[data-step-count]').innerText()) && psql(`select coalesce(who_i_become, '') from onboarding_answers where user_id='${U}'`) === '');
+  await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  await p.waitForSelector('button[aria-pressed]');
+  await p.click('button[aria-pressed]:has-text("Sales")');
+  check('an answered one says Continue', /Continue/.test(await p.locator('button[type=submit]').innerText()));
+  await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  check('and is saved', psql(`select skills_to_develop from onboarding_answers where user_id='${U}'`) === 'Sales');
+  for (let i = 0; i < 2; i++) { await p.click('button[type=submit]'); await p.waitForTimeout(800); }
+  await p.waitForSelector('button[aria-pressed]:has-text("Work gets busy")');
+  await p.click('button[aria-pressed]:has-text("Work gets busy")');
+  check('the last one is labelled as pace and builds the plan again', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your pace' && /Build my plan/.test(await p.locator('button[type=submit]').innerText()));
+  await p.waitForTimeout(3000);
+  await p.click('button[type=submit]');
+  await p.waitForSelector('text=Here’s where you begin', { timeout: 60000 });
+  check('the plan is drafted again with the extra answers', psql(`select past_obstacles from onboarding_answers where user_id='${U}'`) === 'Work gets busy');
   check('the draft plan has no pillar colours', (await loud(p)) === 0, await loud(p));
   check('nothing has started before approval', psql(`select count(*) from user_challenges where user_id='${U}'`) === '0');
   await p.screenshot({ path: OUT + '19-review.png', fullPage: true });
@@ -119,8 +133,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   await p2.screenshot({ path: OUT + '19-intro-phone.png' });
   await p2.click('button:has-text("Begin")'); await p2.waitForSelector('textarea');
   const U2 = psql(`select id from auth.users where email='${email2}'`);
-  psql(`insert into onboarding_answers (user_id, who_am_i, who_i_become, financial_freedom, biggest_dreams, current_step) values ('${U2}', 'a', 'b', 'c', 'd', 4)`);
-  await p2.reload(); await p2.waitForSelector('button[aria-pressed]');
+  await p2.waitForSelector('button[aria-pressed]');
   const small = await p2.locator('button[aria-pressed]').evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
   check('the ideas fit a phone and are easy to tap', (await wide(p2)) <= 0 && small >= 35.5, small);
   await p2.screenshot({ path: OUT + '19-ideas-phone.png', fullPage: true });

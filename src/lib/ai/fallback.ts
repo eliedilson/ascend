@@ -101,10 +101,13 @@ export function libraryStarterPlan(answers: Answers, library: Template[], t: T):
   const baseline = Math.min(4, Math.round((rated.wealth + rated.body + rated.spirit + rated.heart) / 4));
   const starting_scores = { ...rated, mind: baseline, freedom: baseline };
 
-  const becoming = answers.who_i_become.trim();
+  // Their words on who they want to become, or, when they skipped that, what they said they want most.
+  const wants = answers.who_i_become.trim() === "";
+  const becoming = (wants ? answers.biggest_dreams : answers.who_i_become).trim();
   // Keep the person's own words; only make sure the draft reads in the first person.
   const alreadyFirstPerson = t.locale === "pt" ? /^(eu|sou|estou|quero|vou|serei|ser|tornar-me|o meu|a minha)(?![\wà-ú])/i : /^(i|i’m|i'm|my|to)\b/i;
-  const firstPerson = alreadyFirstPerson.test(becoming) ? becoming : t("I am becoming {who}", { who: `${becoming.charAt(0).toLowerCase()}${becoming.slice(1)}` });
+  const lower = `${becoming.charAt(0).toLowerCase()}${becoming.slice(1)}`;
+  const firstPerson = alreadyFirstPerson.test(becoming) ? becoming : wants ? t("What I want most: {what}", { what: lower }) : t("I am becoming {who}", { who: lower });
   const mission_statement = (/[.!?]$/.test(firstPerson) ? firstPerson : `${firstPerson}.`).slice(0, 600);
 
   const count = answers.hours_per_week <= 3 ? 3 : 4;

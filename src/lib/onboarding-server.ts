@@ -36,7 +36,7 @@ export async function loadOnboardingContext(): Promise<Loaded> {
   if (error) return fail(500, t("Your answers could not be loaded. Try again."));
 
   const answers = answersSchema.safeParse(row ?? {});
-  if (!answers.success) return fail(400, t("Answer every onboarding question before generating your plan."));
+  if (!answers.success) return fail(400, t("Answer the first three questions before generating your plan."));
 
   if (row?.plan_generated_at && Date.now() - new Date(row.plan_generated_at).getTime() < COOLDOWN_MS) {
     return fail(429, t("Give ASCEND AI a few seconds before asking again."));

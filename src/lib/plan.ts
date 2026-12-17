@@ -75,19 +75,28 @@ export const planSchema = z.object({
 });
 export type Plan = z.infer<typeof planSchema>;
 
+/** A question the person may skip: stored empty, read back as an empty string. */
+const optionalAnswer = z
+  .string()
+  .trim()
+  .max(2000)
+  .nullish()
+  .transform((v) => v ?? "");
+
+/** What a starting plan needs: what the person wants, how things are now and their hours. The rest is optional. */
 export const answersSchema = z.object({
-  who_am_i: z.string().trim().min(1).max(2000),
-  who_i_become: z.string().trim().min(1).max(2000),
-  financial_freedom: z.string().trim().min(1).max(2000),
+  who_am_i: optionalAnswer,
+  who_i_become: optionalAnswer,
+  financial_freedom: optionalAnswer,
   biggest_dreams: z.string().trim().min(1).max(2000),
-  skills_to_develop: z.string().trim().min(1).max(2000),
-  habits_to_build: z.string().trim().min(1).max(2000),
+  skills_to_develop: optionalAnswer,
+  habits_to_build: optionalAnswer,
   rating_body: z.number().int().min(1).max(10),
   rating_spirit: z.number().int().min(1).max(10),
   rating_heart: z.number().int().min(1).max(10),
   rating_finances: z.number().int().min(1).max(10),
   hours_per_week: z.number().int().min(1).max(80),
-  past_obstacles: z.string().trim().min(1).max(2000),
+  past_obstacles: optionalAnswer,
 });
 export type Answers = z.infer<typeof answersSchema>;
 

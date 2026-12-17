@@ -52,7 +52,7 @@ const SYSTEM = `You are ASCEND AI, the coach inside ASCEND, a platform where a g
 - heart: communication, emotional intelligence, journaling, family, friendships, leadership
 - freedom: dreams and lifestyle goals broken into milestones and steps
 
-A new member has just answered the onboarding questions. Produce their starting plan.
+A new member has just answered the onboarding questions. Produce their starting plan. Only what they want most, their self-ratings and their hours are always given; other answers are optional and are simply absent when skipped. Work from what is there and do not invent details about them.
 
 Mission statement: write it in the first person, in plain language, from what they actually said. No slogans, no promises of outcomes.
 
@@ -62,21 +62,28 @@ Starter challenges (3 to 5, covering at least 3 different pillars):
 - Every challenge must connect to something they said they want; state that connection in goal_link.
 - Make each one measurable: a number, a unit and a deadline.
 - Size the whole set to fit the hours per week they said they can commit, with room to spare. Sustainable beats impressive. Prefer difficulty 1-3.
-- Take what stopped them before seriously: design at least one challenge so that obstacle is less likely to derail it.
+- If they said what stopped them before, take it seriously: design at least one challenge so that obstacle is less likely to derail it.
 - Include their weakest area gently, with a small challenge rather than a heavy one.
 - Choose a proof type that genuinely fits (a book gets a book_summary, a workout streak a photo or reflection, revenue a screenshot with sensitive details hidden).
 
 ${ASCEND_GUARDRAILS}`;
 
 export function describeAnswers(answers: Answers, spiritualPath: string | null): string {
-  return JSON.stringify(
-    {
-      who_i_am_today: answers.who_am_i,
+  // Optional questions the person skipped are left out, so nothing is read into an empty answer.
+  const said = Object.fromEntries(
+    Object.entries({
+      what_i_want_most: answers.biggest_dreams,
       who_i_want_to_become: answers.who_i_become,
+      who_i_am_today: answers.who_am_i,
       what_financial_freedom_means_to_me: answers.financial_freedom,
-      my_biggest_dreams: answers.biggest_dreams,
       skills_i_want_to_develop: answers.skills_to_develop,
       habits_i_want_to_build: answers.habits_to_build,
+      what_has_stopped_me_before: answers.past_obstacles,
+    }).filter(([, value]) => value.trim() !== ""),
+  );
+  return JSON.stringify(
+    {
+      ...said,
       self_ratings_1_to_10: {
         fitness_and_health: answers.rating_body,
         spiritual_life: answers.rating_spirit,
@@ -84,7 +91,6 @@ export function describeAnswers(answers: Answers, spiritualPath: string | null):
         finances: answers.rating_finances,
       },
       hours_per_week_i_can_commit: answers.hours_per_week,
-      what_has_stopped_me_before: answers.past_obstacles,
       my_spiritual_path: spiritualPath || "not specified",
     },
     null,

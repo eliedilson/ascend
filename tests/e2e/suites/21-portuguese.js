@@ -93,20 +93,16 @@ async function leftovers(pg, scope = 'body') {
   left = await leftovers(p);
   check('onboarding intro: nothing left in English', left.length === 0, left.join(' ¦ '));
   await p.locator('[data-onboarding-intro] button').last().click();
-  const answers = ['Tenho 26 anos e trabalho em logística.', 'Um fundador disciplinado, presente para a família.', 'Seis meses de despesas guardadas.', 'Abrir uma pequena marca de roupa.'];
-  for (const a of answers) { await p.waitForSelector('textarea'); await p.waitForTimeout(500); left = await leftovers(p); if (left.length) check('onboarding question: nothing left in English', false, left.join(' ¦ ')); await p.fill('textarea', a); await p.click('button[type=submit]'); await p.waitForTimeout(800); }
   await p.waitForSelector('button[aria-pressed]');
   left = await leftovers(p);
   check('onboarding ideas: nothing left in English', left.length === 0, left.join(' ¦ '));
   await p.locator('button[aria-pressed]').first().click();
   const idea = await p.inputValue('textarea');
-  check('a tapped idea goes into the answer in Portuguese', idea.length > 2 && !/Public speaking|Sales/.test(idea), idea);
+  check('a tapped idea goes into the answer in Portuguese', idea.length > 2 && !/Start my own business|Travel more/.test(idea), idea);
   await p.click('button[type=submit]'); await p.waitForTimeout(800);
-  await p.waitForSelector('button[aria-pressed]'); await p.locator('button[aria-pressed]').first().click(); await p.click('button[type=submit]');
   await p.waitForSelector('#rating_body'); left = await leftovers(p); check('onboarding ratings: nothing left in English', left.length === 0, left.join(' ¦ '));
   await p.click('button[type=submit]'); await p.waitForSelector('#hours'); left = await leftovers(p); check('onboarding hours: nothing left in English', left.length === 0, left.join(' ¦ '));
-  await p.click('button[type=submit]'); await p.waitForTimeout(800);
-  await p.waitForSelector('button[aria-pressed]'); await p.locator('button[aria-pressed]').first().click(); await p.click('button[type=submit]');
+  await p.click('button[type=submit]');
   await p.waitForSelector('ul.space-y-3 > li h3', { timeout: 60000 });
   left = await leftovers(p);
   check('the draft plan is Portuguese, challenges included', left.length === 0, left.join(' ¦ '));

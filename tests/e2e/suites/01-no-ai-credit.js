@@ -13,12 +13,11 @@ let fails = 0; const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAI
   await p.goto(B + '/signup'); await p.fill('#email', email); await p.fill('#password', 'correct-horse-9'); await p.click('button[type=submit]');
   await p.waitForURL('**/onboarding');
   await p.click('button:has-text("Begin")');
-  const texts = ['I am 26 and work in logistics.', 'A disciplined founder who is present for his family.', 'Six months of expenses saved.', 'Start a small clothing brand.', 'Sales, design, Spanish.', 'Training three times a week, reading before bed.'];
-  for (const t of texts) { await p.waitForSelector('textarea'); await p.waitForTimeout(700); await p.fill('textarea', t); await p.click('button[type=submit]'); await p.waitForTimeout(900); }
+  // Three quick questions: what you want, how things are, your hours.
+  await p.waitForSelector('textarea'); await p.waitForTimeout(700); await p.fill('textarea', 'Start a small clothing brand.'); await p.click('button[type=submit]'); await p.waitForTimeout(900);
   await p.waitForSelector('#rating_body'); await p.locator('#rating_body').fill('3'); await p.locator('#rating_finances').fill('2');
   await p.click('button[type=submit]'); await p.waitForSelector('#hours'); await p.locator('#hours').fill('6');
-  await p.click('button[type=submit]'); await p.waitForTimeout(900);
-  await p.fill('textarea', 'I quit after two weeks when work gets busy.'); await p.click('button[type=submit]');
+  await p.click('button[type=submit]');
   await p.waitForSelector('text=Here’s where you begin', { timeout: 60000 });
   check('onboarding plan built without AI', await p.locator('text=ASCEND AI is unavailable right now').isVisible());
   console.log('mission:', await p.locator('textarea').first().inputValue());

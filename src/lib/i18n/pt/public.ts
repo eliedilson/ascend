@@ -531,5 +531,26 @@ const publicPages: Messages = {
   "Copy the email address": "Copiar o endereço de email",
   "Copy the phone number": "Copiar o número de telefone",
   "Phone": "Telefone",
+
+  // ── Short onboarding ──
+  "What do you want most?": "O que mais queres?",
+  "Tap what fits, or write it in your own words. No one sees this unless you share it.": "Toca no que se aplica, ou escreve por palavras tuas. Ninguém vê isto a menos que o partilhes.",
+  "Start my own business": "Abrir o meu próprio negócio",
+  "Get fit and healthy": "Ficar em forma e com saúde",
+  "Save money and clear my debts": "Poupar dinheiro e pagar as minhas dívidas",
+  "A better job or career": "Um emprego ou carreira melhor",
+  "Learn a new skill": "Aprender uma nova competência",
+  "Grow spiritually": "Crescer espiritualmente",
+  "Stronger family and friendships": "Família e amizades mais fortes",
+  "Travel more": "Viajar mais",
+  "About a minute. Three quick questions, and nothing starts until you approve it.": "Cerca de um minuto. Três perguntas rápidas, e nada começa até aprovares.",
+  "Answer three quick questions": "Responde a três perguntas rápidas",
+  "What you want, where you are today and how much time you really have. Tap to answer; typing is optional.": "O que queres, onde estás hoje e quanto tempo tens realmente. Toca para responder; escrever é opcional.",
+  "Optional. Skip it if you prefer: your plan works without it.": "Opcional. Salta se preferires: o teu plano funciona sem isto.",
+  "Want a plan that fits you more closely?": "Queres um plano mais à tua medida?",
+  "Answer a few more questions": "Responde a mais algumas perguntas",
+  "(optional, you can skip any of them).": "(opcional, podes saltar qualquer uma).",
+  "Answer the first three questions before generating your plan.": "Responde às três primeiras perguntas antes de gerares o teu plano.",
+  "What I want most: {what}": "O que mais quero: {what}",
 };
 export default publicPages;

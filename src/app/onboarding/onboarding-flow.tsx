@@ -19,19 +19,32 @@ type TextKey = "who_am_i" | "who_i_become" | "financial_freedom" | "biggest_drea
 type RatingKey = "rating_body" | "rating_spirit" | "rating_heart" | "rating_finances";
 
 type Step =
-  | { kind: "text"; section: Section; key: TextKey; question: string; help: string; placeholder: string; ideas?: string[] }
+  | { kind: "text"; optional?: boolean; section: Section; key: TextKey; question: string; help: string; placeholder: string; ideas?: string[] }
   | { kind: "ratings"; section: Section; question: string; help: string }
   | { kind: "hours"; section: Section; question: string; help: string };
 
 type Section = "About you" | "Your direction" | "Your starting line" | "Your pace";
 
+/** The first three are all a starting plan needs. The rest are optional and can be skipped or answered later. */
+const CORE_STEPS = 3;
+
 const STEPS: Step[] = [
-  { kind: "text", section: "About you", key: "who_am_i", question: "Who are you today?", help: "A few honest lines. Where you are in life, what your days look like.", placeholder: "I’m 24, working in retail, and I’ve been meaning to…" },
-  { kind: "text", section: "About you", key: "who_i_become", question: "Who do you want to become?", help: "Describe the person, not just the achievements.", placeholder: "Someone who keeps promises to himself, who…" },
-  { kind: "text", section: "Your direction", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms. It’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
-  { kind: "text", section: "Your direction", key: "biggest_dreams", question: "What are your biggest dreams?", help: "Big and specific is welcome. No one sees this unless you share it.", placeholder: "Start my own business, take my parents to…" },
   {
     kind: "text",
+    section: "Your direction",
+    key: "biggest_dreams",
+    question: "What do you want most?",
+    help: "Tap what fits, or write it in your own words. No one sees this unless you share it.",
+    placeholder: "Start my own business, take my parents to…",
+    ideas: ["Start my own business", "Get fit and healthy", "Save money and clear my debts", "A better job or career", "Learn a new skill", "Grow spiritually", "Stronger family and friendships", "Travel more"],
+  },
+  { kind: "ratings", section: "Your starting line", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering: this is only your starting line." },
+  { kind: "hours", section: "Your pace", question: "How many hours a week can you realistically commit?", help: "ASCEND sizes your challenges to fit. Less than you hope is usually right." },
+  { kind: "text", optional: true, section: "About you", key: "who_i_become", question: "Who do you want to become?", help: "Describe the person, not just the achievements.", placeholder: "Someone who keeps promises to himself, who…" },
+  { kind: "text", optional: true, section: "About you", key: "who_am_i", question: "Who are you today?", help: "A few honest lines. Where you are in life, what your days look like.", placeholder: "I’m 24, working in retail, and I’ve been meaning to…" },
+  {
+    kind: "text",
+    optional: true,
     section: "Your direction",
     key: "skills_to_develop",
     question: "What skills do you want to develop?",
@@ -41,6 +54,7 @@ const STEPS: Step[] = [
   },
   {
     kind: "text",
+    optional: true,
     section: "Your direction",
     key: "habits_to_build",
     question: "What habits do you want to build?",
@@ -48,10 +62,10 @@ const STEPS: Step[] = [
     placeholder: "Training three times a week, reading before bed…",
     ideas: ["Training three times a week", "Reading before bed", "A regular sleep time", "Tracking my spending", "Daily prayer or reflection", "Calling family every week", "Cooking at home"],
   },
-  { kind: "ratings", section: "Your starting line", question: "How are things right now?", help: "Rate each from 1 to 10. Honest beats flattering: this is only your starting line." },
-  { kind: "hours", section: "Your pace", question: "How many hours a week can you realistically commit?", help: "ASCEND sizes your challenges to fit. Less than you hope is usually right." },
+  { kind: "text", optional: true, section: "Your direction", key: "financial_freedom", question: "What does financial freedom mean to you?", help: "In your own terms. It’s different for everyone.", placeholder: "Not worrying about rent. Being able to…" },
   {
     kind: "text",
+    optional: true,
     section: "Your pace",
     key: "past_obstacles",
     question: "What has stopped you before?",
@@ -113,10 +127,14 @@ export function OnboardingFlow({
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initialAnswers));
+  const answered = (q: Step) => q.kind === "text" && typeof initialAnswers[q.key] === "string" && (initialAnswers[q.key] as string).trim() !== "";
+  // The optional questions join the flow when the person asks for them, comes back to edit, or already answered some.
+  const [extended, setExtended] = useState(() => isRedo || (initialAnswers.current_step ?? 0) >= CORE_STEPS || STEPS.slice(CORE_STEPS).some(answered));
+  const steps = extended ? STEPS : STEPS.slice(0, CORE_STEPS);
   const [step, setStep] = useState(() =>
-    isRedo ? 0 : Math.min(STEPS.length - 1, Math.max(0, initialAnswers.current_step ?? 0)),
+    isRedo ? 0 : Math.min(steps.length - 1, Math.max(0, initialAnswers.current_step ?? 0)),
   );
-  const hasAnswers = STEPS.some((q) => q.kind === "text" && typeof initialAnswers[q.key] === "string" && (initialAnswers[q.key] as string).trim() !== "");
+  const hasAnswers = STEPS.some(answered);
   const [stage, setStage] = useState<"intro" | "questions" | "generating" | "review">(
     initialPlan ? "review" : !isRedo && !hasAnswers ? "intro" : "questions",
   );
@@ -130,8 +148,10 @@ export function OnboardingFlow({
     headingRef.current?.focus();
   }, [step, stage]);
 
-  const current = STEPS[step];
-  const canContinue = current.kind !== "text" || draft[current.key].trim().length > 0;
+  const current = steps[Math.min(step, steps.length - 1)];
+  const empty = current.kind === "text" && draft[current.key].trim().length === 0;
+  const skippable = current.kind === "text" && current.optional === true;
+  const canContinue = !empty || skippable;
 
   async function generate() {
     setError(null);
@@ -159,7 +179,7 @@ export function OnboardingFlow({
   function next() {
     if (!canContinue || saving) return;
     setError(null);
-    const isLast = step === STEPS.length - 1;
+    const isLast = step === steps.length - 1;
     const payload: Record<string, string | number> = { current_step: isLast ? step : step + 1 };
     if (current.kind === "text") payload[current.key] = draft[current.key].trim();
     if (current.kind === "ratings") for (const r of RATINGS) payload[r.key] = draft[r.key];
@@ -182,7 +202,7 @@ export function OnboardingFlow({
         <Logo />
         {stage === "questions" ? (
           <span className="tabular-nums text-xs text-ink-faint" aria-live="polite" data-step-count>
-            {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
+            {String(step + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
           </span>
         ) : null}
       </header>
@@ -192,7 +212,7 @@ export function OnboardingFlow({
           <div className="h-full overflow-hidden rounded-full bg-surface-2">
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+              style={{ width: `${((step + 1) / steps.length) * 100}%` }}
             />
           </div>
         </div>
@@ -205,11 +225,11 @@ export function OnboardingFlow({
             <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
               {t("Let’s build your starting plan.")}
             </h1>
-            <p className="mt-3 text-ink-muted">{t("About five minutes. Three parts, and nothing starts until you approve it.")}</p>
+            <p className="mt-3 text-ink-muted">{t("About a minute. Three quick questions, and nothing starts until you approve it.")}</p>
 
             <ol className="mt-8 space-y-3">
               {[
-                { title: t("Answer nine questions"), body: t("Who you are, where you want to go and how much time you really have.") },
+                { title: t("Answer three quick questions"), body: t("What you want, where you are today and how much time you really have. Tap to answer; typing is optional.") },
                 { title: t("ASCEND drafts your plan"), body: t("A mission statement and a few starter challenges sized to your week.") },
                 { title: t("You edit and approve"), body: t("Change, replace or remove anything. Only what you accept begins.") },
               ].map((item, i) => (
@@ -261,13 +281,19 @@ export function OnboardingFlow({
               {t(current.question)}
             </h1>
             <p className="mt-3 text-ink-muted">{t(current.help)}</p>
+            {skippable ? (
+              <p className="mt-2 text-sm text-ink-faint" data-optional="">
+                {t("Optional. Skip it if you prefer: your plan works without it.")}
+              </p>
+            ) : null}
 
-            <div className="mt-8">
+            <div className="mt-8 flex flex-col">
               {current.kind === "text" ? (
                 <Textarea
                   aria-label={t(current.question)}
-                  autoFocus
-                  rows={6}
+                  // With ideas to tap, the keyboard stays down until the person chooses to type.
+                  autoFocus={!current.ideas}
+                  rows={current.ideas ? 3 : 6}
                   maxLength={2000}
                   placeholder={t(current.placeholder)}
                   value={draft[current.key]}
@@ -278,12 +304,12 @@ export function OnboardingFlow({
                       next();
                     }
                   }}
-                  className="min-h-44 text-base"
+                  className={cn("text-base", current.ideas ? "min-h-24" : "min-h-44")}
                 />
               ) : null}
 
               {current.kind === "text" && current.ideas ? (
-                <ul className="mt-3 flex flex-wrap gap-2" aria-label={t("Ideas you can add")}>
+                <ul className="order-first mb-4 flex flex-wrap gap-2" aria-label={t("Ideas you can add")}>
                   {current.ideas.map((idea) => {
                     // The words that go into the answer are the ones on the chip, in the reader's language.
                     const label = t(idea);
@@ -379,7 +405,7 @@ export function OnboardingFlow({
                   <span className="hidden text-xs text-ink-faint sm:inline">{t("Saved as you go · Ctrl / ⌘ + Enter")}</span>
                 ) : null}
                 <Button type="submit" size="lg" disabled={!canContinue || saving}>
-                  {saving ? t("Saving…") : step === STEPS.length - 1 ? t("Build my plan") : t("Continue")}
+                  {saving ? t("Saving…") : step === steps.length - 1 ? t("Build my plan") : skippable && empty ? t("Skip") : t("Continue")}
                   {!saving ? <ArrowRight size={16} aria-hidden /> : null}
                 </Button>
               </div>
@@ -419,6 +445,11 @@ export function OnboardingFlow({
               setStep(0);
               setStage("questions");
             }}
+            onMore={() => {
+              setExtended(true);
+              setStep(CORE_STEPS);
+              setStage("questions");
+            }}
           />
         ) : null}
       </main>
@@ -433,6 +464,7 @@ function Review({
   headingRef,
   onRegenerate,
   onEditAnswers,
+  onMore,
 }: {
   plan: Plan;
   fromLibrary: boolean;
@@ -440,6 +472,7 @@ function Review({
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onRegenerate: () => void;
   onEditAnswers: () => void;
+  onMore: () => void;
 }) {
   const t = useT();
   const [mission, setMission] = useState(plan.mission_statement);
@@ -621,7 +654,15 @@ function Review({
         </div>
       ) : null}
 
-      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="mt-8 text-sm text-ink-muted" data-more-questions="">
+        {t("Want a plan that fits you more closely?")}{" "}
+        <button type="button" onClick={onMore} disabled={busy} className="text-primary hover:underline disabled:opacity-60">
+          {t("Answer a few more questions")}
+        </button>{" "}
+        {t("(optional, you can skip any of them).")}
+      </p>
+
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={onEditAnswers} disabled={busy}>
             {t("Edit my answers")}
