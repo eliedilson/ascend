@@ -2,7 +2,7 @@
 /**
  * Runs the browser tests against a real local copy of ASCEND: a real Postgres with every
  * migration applied, the real auth service, and the app itself. Outside services (AI,
- * Strava, Fitbit, Open Library, email, push) are replaced by small stand-ins in ./mocks.
+ * Strava, Fitbit, Open Library, email, push, WhatsApp) are replaced by small stand-ins in ./mocks.
  *
  *   node tests/e2e/run.js                 every stage
  *   node tests/e2e/run.js core apps       only the named stages
@@ -64,6 +64,14 @@ const BASE_ENV = {
   GUTENBERG_URL: "",
   ARCHIVE_URL: "",
   WIKISOURCE_URL: "",
+  WHATSAPP_TOKEN: "",
+  WHATSAPP_PHONE_ID: "",
+  WHATSAPP_ADMIN_TO: "",
+  WHATSAPP_TEMPLATE: "",
+  WHATSAPP_TEMPLATE_LANG: "",
+  WHATSAPP_API_URL: "",
+  CALLMEBOT_API_KEY: "",
+  CALLMEBOT_URL: "",
 };
 
 const APPS = "http://127.0.0.1:4020";
@@ -92,6 +100,13 @@ const STAGES = {
       WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
     },
     suites: ["24-library"],
+  },
+  // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
+  // WhatsApp goes to a stand-in that remembers what it was sent.
+  premium: {
+    mocks: ["ai", "storage", "whatsapp"],
+    env: { CALLMEBOT_API_KEY: "test-not-a-real-key", WHATSAPP_ADMIN_TO: "351900000000", CALLMEBOT_URL: "http://127.0.0.1:4060" },
+    suites: ["26-premium"],
   },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
   admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls", "20-analytics"] },

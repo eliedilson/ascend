@@ -16,6 +16,10 @@ let fails = 0; const t = (n, ok, r) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
     ['admin_resolve_report', { p_report: rep, p_remove: false }], ['admin_retire_template', { p_id: tpl, p_retire: true }], ['admin_remove_template', { p_id: tpl }],
     ['admin_announce', { p_title: 'Hello all', p_body: 'I am not an admin at all.' }],
     ['admin_save_template', { p_id: null, p_title: 'Fake official', p_description: '', p_pillars: ['mind'], p_difficulty: 1, p_cadence: 'weekly', p_target: 1, p_unit: 'x', p_days: 3, p_proof: 'reflection', p_verification: 'self', p_min_level: 1, p_tag: null }],
+    ['admin_payments', { p_status: 'pending' }], ['admin_decide_payment', { p_id: st.a, p_approve: true, p_reason: null, p_months: null }], ['admin_void_payment', { p_id: st.a, p_reason: 'x' }],
+    ['admin_set_premium', { p_user: st.c, p_until: null, p_reason: 'x' }],
+    ['admin_save_plan', { p_id: null, p_name: 'x', p_months: 1, p_price: 1, p_currency: 'EUR', p_active: true, p_sort: 0 }],
+    ['admin_save_premium_config', { p_enabled: false, p_instructions: 'x', p_whatsapp: null }], ['admin_premium_overview', {}],
   ];
   for (const [fn, args] of calls) { const r = await rest(tc, 'POST', 'rpc/' + fn, args); t('member calls ' + fn, r.status === 403 && r.text.includes('admins only'), r); }
   for (const [fn, args] of calls.slice(0, 3)) { const r = await rest(null, 'POST', 'rpc/' + fn, args); t('signed-out calls ' + fn, r.status === 401 || r.status === 403, r); }
