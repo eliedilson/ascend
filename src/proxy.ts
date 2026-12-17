@@ -82,6 +82,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // pdfjs/ holds the PDF reader's own two script files (public/pdfjs): plain files, the same for everyone.
+  // pdfjs/ holds the PDF reader's own files (public/pdfjs: its two scripts, character tables and fonts): plain files, the same for everyone.
   matcher: ["/((?!_next/static|_next/image|pdfjs/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
