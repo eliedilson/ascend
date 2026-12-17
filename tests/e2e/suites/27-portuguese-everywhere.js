@@ -317,7 +317,7 @@ async function judgeTexts(browser, texts) {
   await part('empty states', async () => {
     const n = nova.page;
     for (const route of ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/dreams', '/coach', '/coach?tab=reports', '/coach?tab=patterns', '/squad', '/community', '/community?tab=people',
-      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/premium', '/profile', '/profile/integrations']) await visit(n, route, `empty ${route}`);
+      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
     await n.goto(B + '/squad'); await settle(n);
     const join = n.locator('form').filter({ has: n.locator('input[name=code], #invite-code, #squad-code') });
     if (await join.count()) { await join.locator('input').first().fill('nao-existe'); await join.locator('button[type=submit]').click(); await settle(n, 900); await scan(n, 'empty /squad: a code that does not exist'); }
@@ -517,7 +517,7 @@ async function judgeTexts(browser, texts) {
       '/community', '/community?tab=people', '/community?tab=people&sort=level', '/community?tab=people&q=marta', '/community?tab=leaderboard', '/community?tab=leaderboard&period=month', '/community?tab=leaderboard&period=all',
       `/community/u/${marta.username}`, `/community/u/${tiago.username}`,
       '/journey', '/journey/body', '/journey/mind', '/journey/wealth', '/journey/spirit', '/journey/heart', '/journey/freedom',
-      '/library', '/library?q=pride', '/library?q=zzzzqqqq', '/notifications', '/premium', '/profile', '/profile/integrations', '/profile/integrations?error=denied&app=strava', '/profile/integrations?connected=strava',
+      '/library', '/library?q=pride', '/library?q=zzzzqqqq', '/notifications', '/premium', '/profile', '/profile/translate', '/profile/integrations', '/profile/integrations?error=denied&app=strava', '/profile/integrations?connected=strava',
       '/onboarding', '/suspended', '/privacy', '/terms', '/contact'];
     for (const route of routes) { await visit(p, route); await celebrate(`${route}: celebration`); }
     await p.screenshot({ path: OUT + '27-last.png', fullPage: true });
@@ -731,7 +731,7 @@ async function judgeTexts(browser, texts) {
       ['/dreams', '/dreams'], [`/dreams/${C.dream}`, '/dreams/[id]'], ['/squad', '/squad'], ['/squad?tab=chat', '/squad?tab=chat'], ['/squad?tab=missions', '/squad?tab=missions'], ['/squad?tab=duels', '/squad?tab=duels'],
       ['/squad?tab=leaderboard', '/squad?tab=leaderboard'], ['/squad?tab=partner', '/squad?tab=partner'], ['/squad?tab=members', '/squad?tab=members'], [`/squad/review/${C.martas}`, '/squad/review/[id]'],
       ['/community', '/community'], ['/community?tab=people', '/community?tab=people'], [`/community/u/${marta.username}`, '/community/u/[username]'], ['/journey', '/journey'], ['/journey/body', '/journey/[pillar]'], ['/journey/spirit', '/journey/[pillar] (with points)'],
-      ['/notifications', '/notifications'], ['/profile', '/profile'], ['/profile/integrations', '/profile/integrations']];
+      ['/notifications', '/notifications'], ['/profile', '/profile'], ['/profile/integrations', '/profile/integrations'], ['/profile/translate', '/profile/translate']];
     let presses = 0;
     for (const [route, name] of pages) presses += await pressEverything(p, route, name);
     presses += await pressEverything(p, '/dashboard', 'the app frame (header and navigation)', { scope: 'header, nav, aside', limit: 20 });

@@ -119,6 +119,8 @@ const STAGES = {
     },
     suites: ["27-portuguese-everywhere"],
   },
+  // A provider that works, for the one feature with no built-in answer: translating a member's saved text.
+  translate: { mocks: ["ai"], suites: ["28-translate-saved"] },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {

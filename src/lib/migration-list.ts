@@ -20,6 +20,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270109000001_gemini_provider.sql", label: "Gemini as an AI provider" },
   { file: "20270110000001_coach_attachments.sql", label: "Attachments for ASCEND AI" },
   { file: "20270111000001_premium.sql", label: "Premium (manual payments)" },
+  { file: "20270112000001_translate_saved.sql", label: "Translating your saved text" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

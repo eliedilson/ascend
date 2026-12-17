@@ -140,6 +140,14 @@ export default async function ProfilePage() {
         <CardHeader title={t("Language")} />
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
         <LanguageSwitch />
+        <div className="mt-5 rounded-[10px] bg-surface-2/60 p-4" data-translate-entry>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {t("Your own challenges, dreams and mission stay in the language they were written in. ASCEND AI can translate them, and you see every change before anything is saved.")}
+          </p>
+          <Link href="/profile/translate" className={buttonClass("secondary", "sm", "mt-3 h-auto min-h-9 whitespace-normal py-1.5 text-left")}>
+            {t.locale === "pt" ? t("Translate my saved text to Portuguese") : t("Translate my saved text to English")}
+          </Link>
+        </div>
       </Card>
 
       <Card className="mt-4 scroll-mt-24" id="appearance">
