@@ -1,8 +1,8 @@
 "use client";
 
-import { MessagesSquare } from "lucide-react";
+import { FileText, Image as ImageIcon, MessagesSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useCoachSidebarSlot } from "@/components/coach-sidebar-slot";
 import { Notice } from "@/components/ui/field";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import { STARTER_QUESTIONS, type CoachMessage, type Conversation } from "@/lib/coach";
 import { deleteConversation } from "./actions";
+import type { PendingAttachment } from "@/lib/coach-attachments";
 import { AnswerTools, Composer } from "./composer";
 import { ConversationList, SIDEBAR_LIST_CLASS, SidebarConversations } from "./conversations";
 
@@ -18,6 +19,8 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
   const t = useT();
   const sidebarSlot = useCoachSidebarSlot();
   const [id, setId] = useState(conversationId);
+  const idRef = useRef(conversationId);
+  const busy = useRef(false);
   const [messages, setMessages] = useState(initial);
   const [list, setList] = useState(conversations);
   const [draft, setDraft] = useState("");
@@ -32,38 +35,47 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
     end.current?.scrollIntoView({ block: "nearest", behavior: messages.length > initial.length ? "smooth" : "auto" });
   }, [messages, sending, initial.length]);
 
-  async function send(text: string) {
-    const message = text.trim();
-    if (!message || sending) return;
-    setError(null);
-    setSending(true);
-    setDraft("");
-    const optimistic: CoachMessage = { id: `pending-${(sequence.current += 1)}`, role: "user", content: message, source: "user", created_at: "" };
-    setMessages((list) => [...list, optimistic]);
-    try {
-      const response = await fetch("/api/coach/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: id, message }) });
-      const data = (await response.json().catch(() => null)) as { conversationId?: string; messages?: CoachMessage[]; error?: string } | null;
-      if (!response.ok || !data?.messages || !data.conversationId) {
+  /** Sends one message. Gives back the coach's answer, or null when it was not sent. */
+  const send = useCallback(
+    async (text: string, attached: PendingAttachment[] = []): Promise<string | null> => {
+      const message = text.trim();
+      if ((!message && !attached.length) || busy.current) return null;
+      busy.current = true;
+      setError(null);
+      setSending(true);
+      setDraft("");
+      const shown = attached.map((a) => ({ kind: a.kind, name: a.name }));
+      const optimistic: CoachMessage = { id: `pending-${(sequence.current += 1)}`, role: "user", content: message || t("Here is what I attached."), source: "user", created_at: "", attachments: shown.length ? shown : null };
+      setMessages((list) => [...list, optimistic]);
+      const undo = (why: string) => {
         setMessages((list) => list.filter((m) => m.id !== optimistic.id));
         setDraft(message);
-        setError(data?.error ?? t("Your message could not be sent. Try again."));
-        return;
+        setError(why);
+        return null;
+      };
+      try {
+        const attachments = attached.map((a) => (a.kind === "image" ? { kind: a.kind, name: a.name, mediaType: a.mediaType, data: a.data } : { kind: a.kind, name: a.name, text: a.text }));
+        const response = await fetch("/api/coach/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: idRef.current, message, ...(attachments.length ? { attachments } : {}) }) });
+        const data = (await response.json().catch(() => null)) as { conversationId?: string; messages?: CoachMessage[]; error?: string } | null;
+        if (!response.ok || !data?.messages || !data.conversationId) return undo(data?.error ?? (response.status === 413 ? t("Those attachments are too large to send together. Remove one and try again.") : t("Your message could not be sent. Try again.")));
+        setMessages((list) => [...list.filter((m) => m.id !== optimistic.id), ...data.messages!]);
+        if (!idRef.current) {
+          // Keep this component mounted: update the address and the list in place.
+          idRef.current = data.conversationId;
+          setId(data.conversationId);
+          setList((all) => [{ id: data.conversationId!, title: (message || shown[0]?.name || "").slice(0, 80), updated_at: new Date().toISOString() }, ...all]);
+          window.history.replaceState(null, "", `/coach?c=${data.conversationId}`);
+        }
+        return data.messages.find((m) => m.role === "assistant")?.content ?? "";
+      } catch {
+        return undo(t("Your message could not be sent. Check your connection and try again."));
+      } finally {
+        busy.current = false;
+        setSending(false);
       }
-      setMessages((list) => [...list.filter((m) => m.id !== optimistic.id), ...data.messages!]);
-      if (!id) {
-        // Keep this component mounted: update the address and the list in place.
-        setId(data.conversationId);
-        setList((all) => [{ id: data.conversationId!, title: message.slice(0, 80), updated_at: new Date().toISOString() }, ...all]);
-        window.history.replaceState(null, "", `/coach?c=${data.conversationId}`);
-      }
-    } catch {
-      setMessages((list) => list.filter((m) => m.id !== optimistic.id));
-      setDraft(message);
-      setError(t("Your message could not be sent. Check your connection and try again."));
-    } finally {
-      setSending(false);
-    }
-  }
+    },
+    [t],
+  );
 
   const remove = (cid: string) =>
     start(async () => {
@@ -119,6 +131,16 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
                 >
                   <span className="sr-only">{m.role === "user" ? t("You: ") : "ASCEND AI: "}</span>
                   {m.content}
+                  {m.attachments?.length ? (
+                    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t("Attached to this message")} data-message-attachments="">
+                      {m.attachments.map((a, i) => (
+                        <li key={i} className="flex max-w-full items-center gap-1.5 rounded-[8px] bg-white/15 px-2 py-1 text-xs">
+                          {a.kind === "image" ? <ImageIcon size={13} aria-hidden /> : <FileText size={13} aria-hidden />}
+                          <span className="max-w-[12rem] truncate">{a.name}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
                 {m.role === "user" ? null : <AnswerTools text={m.content} />}
               </div>

@@ -66,7 +66,6 @@ export default async function JourneyPage() {
                   <Link href={`/journey/${p}`} className="group -mx-2 block rounded-[10px] px-2 py-1 transition-colors hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-primary" data-pillar-link={p}>
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-                      <PillarIcon pillar={p} muted />
                       <span className="truncate group-hover:underline">{t(PILLAR_META[p].label)}</span>
                       <span className="hidden truncate text-xs font-normal text-ink-faint sm:inline">
                         {t(pillarRank(scores[p]).name)}

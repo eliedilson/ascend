@@ -125,7 +125,22 @@ export function periodEnd(kind: "weekly" | "monthly", start: string): string {
 }
 
 // ───────────────────────────── Coach chat ─────────────────────────────
-export type CoachMessage = { id: string; role: "user" | "assistant"; content: string; source: "user" | "ai" | "library"; created_at: string };
+/** What is shown of an attachment afterwards: its name and whether it was a picture or a document. */
+export type AttachmentInfo = { kind: "image" | "text"; name: string };
+export type CoachMessage = { id: string; role: "user" | "assistant"; content: string; source: "user" | "ai" | "library"; created_at: string; attachments?: AttachmentInfo[] | null };
+
+/** Limits for what can be attached to one message to ASCEND AI. */
+export const MAX_ATTACHMENTS = 4;
+export const MAX_ATTACHMENT_TEXT = 20_000;
+/** Base64 characters of one picture after it was made smaller on the device (about 630 KB), so four fit in one request. */
+export const MAX_IMAGE_BASE64 = 850_000;
+
+/** Only the name and kind of each stored attachment: the text of a document stays on the server. */
+export function attachmentInfo(value: unknown): AttachmentInfo[] | null {
+  if (!Array.isArray(value)) return null;
+  const list = value.flatMap((a) => (a && typeof a === "object" && typeof (a as { name?: unknown }).name === "string" && ((a as { kind?: unknown }).kind === "image" || (a as { kind?: unknown }).kind === "text") ? [{ kind: (a as AttachmentInfo).kind, name: (a as AttachmentInfo).name }] : []));
+  return list.length ? list : null;
+}
 export type Conversation = { id: string; title: string; updated_at: string };
 
 export const STARTER_QUESTIONS = [

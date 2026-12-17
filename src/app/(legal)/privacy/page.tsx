@@ -197,6 +197,12 @@ export default async function PrivacyPage() {
         </li>
         <li>
           {t.rich(
+            "<b>Attachments for ASCEND AI</b>: a picture you attach is made smaller on your device and sent to the AI provider for that one answer; ASCEND does not keep it. A document you attach is read on your device, and its text (not the file) is sent to the AI provider and kept with your conversation so that you can ask about it again. It is private to you and deleted when you delete the conversation or your account.",
+            { b },
+          )}
+        </li>
+        <li>
+          {t.rich(
             "<b>Dictation and reading aloud</b>: if you dictate a message to ASCEND AI by voice, or have an answer read aloud, your browser does that, not ASCEND. Depending on the browser, your voice may be sent to its maker (for example Google or Apple) to be turned into text. ASCEND receives only the text you send, never the sound.",
             { b },
           )}

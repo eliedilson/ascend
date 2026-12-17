@@ -111,7 +111,10 @@ function strictSchema(node: unknown): unknown {
   return out;
 }
 
-async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
+/** A picture sent along with a question: base64 data and its type. Used for that one answer and not kept. */
+export type AiImage = { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string };
+
+async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number, images: AiImage[] = []): Promise<z.infer<T>> {
   const response = await fetch(`${(process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
@@ -120,7 +123,7 @@ async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: s
       max_completion_tokens: 16000,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: user },
+        { role: "user", content: images.length ? [{ type: "text", text: user }, ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } }))] : user },
       ],
       response_format: { type: "json_schema", json_schema: { name: "ascend_response", strict: true, schema: strictSchema(z.toJSONSchema(schema)) } },
     }),
@@ -154,7 +157,7 @@ function plainSchema(node: unknown): unknown {
   return out;
 }
 
-async function askGemini<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
+async function askGemini<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number, images: AiImage[] = []): Promise<z.infer<T>> {
   const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   const jsonSchema = plainSchema(z.toJSONSchema(schema));
   const deadline = Date.now() + timeoutMs;
@@ -166,7 +169,7 @@ async function askGemini<T extends z.ZodType>(schema: T, user: string, system: s
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: enforced ? system : `${system}\n\nReturn one JSON object only, matching this JSON Schema exactly:\n${JSON.stringify(jsonSchema)}` }] },
-        contents: [{ role: "user", parts: [{ text: user }] }],
+        contents: [{ role: "user", parts: [...images.map((i) => ({ inlineData: { mimeType: i.mediaType, data: i.data } })), { text: user }] }],
         generationConfig: { maxOutputTokens: 16000, responseMimeType: "application/json", ...(enforced ? { responseJsonSchema: jsonSchema } : {}) },
       }),
       signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
@@ -205,13 +208,13 @@ async function askGemini<T extends z.ZodType>(schema: T, user: string, system: s
  */
 const ANSWER_IN_PORTUGUESE = `Language: write everything you return for the person to read in European Portuguese as written in Portugal (not Brazilian Portuguese), addressing them as "tu", warmly and directly. This covers every text field: titles, descriptions, units, summaries, mission statements, notes, replies, quiz questions and options. Keep ids and fixed option values exactly as specified, in English (pillar ids, cadence, proof_type, verification_level, scenario keys and similar). Use the app's Portuguese words: Desafio (challenge), Sonho (dream), Equipa (squad), Missão (mission), Marco (milestone), Roteiro (roadmap), Prova (proof), Sequência (streak), Nível (level), Pilar (pillar), Construtor de Sonhos (Dream Builder); XP stays XP. When you name a pillar in text, use its Portuguese name: wealth is "Financeiro", body is "Físico", mind is "Intelectual", spirit is "Espiritual", heart is "Social e Emocional", freedom is "Estilo de Vida e Liberdade".`;
 
-async function askAnthropic<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
+async function askAnthropic<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number, images: AiImage[] = []): Promise<z.infer<T>> {
   const response = await anthropic().messages.parse({
     model: AI_MODEL,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(schema) },
     system,
-    messages: [{ role: "user", content: user }],
+    messages: [{ role: "user", content: images.length ? [...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType, data: i.data } })), { type: "text" as const, text: user }] : user }],
   }, { signal: AbortSignal.timeout(timeoutMs), maxRetries: 1 });
 
   if (response.stop_reason === "refusal") {
@@ -240,7 +243,7 @@ export type AskInfo = { provider: AiProvider; failed: { provider: AiProvider; er
  * has a key for, one after another. A refusal or an unusable answer is never retried elsewhere.
  * `fresh` ignores what earlier requests learned, so the admin test always asks for real.
  */
-export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM, options: { fresh?: boolean } = {}): Promise<{ data: z.infer<T>; info: AskInfo }> {
+export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM, options: { fresh?: boolean; images?: AiImage[] } = {}): Promise<{ data: z.infer<T>; info: AskInfo }> {
   // Outside a request (no cookies to read) there is no language to follow: stay with English.
   const locale = await getLocale().catch(() => "en" as const);
   if (locale === "pt") system = `${system}\n\n${ANSWER_IN_PORTUGUESE}`;
@@ -256,7 +259,7 @@ export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, 
     const left = BUDGET_MS - (Date.now() - started);
     if (failed.length && left < SECOND_TRY_NEEDS_MS) break;
     try {
-      const data = provider === "openai" ? await askOpenAi(schema, user, system, left) : provider === "gemini" ? await askGemini(schema, user, system, left) : await askAnthropic(schema, user, system, Math.min(left, 100_000));
+      const data = provider === "openai" ? await askOpenAi(schema, user, system, left, options.images) : provider === "gemini" ? await askGemini(schema, user, system, left, options.images) : await askAnthropic(schema, user, system, Math.min(left, 100_000), options.images);
       resting.delete(provider);
       if (failed.length) console.warn(`[ai] ${failed.map((f) => f.provider).join(", ")} failed, ${provider} answered instead:`, rawAiError(failed[0].error));
       return { data, info: { provider, failed } };
@@ -270,8 +273,8 @@ export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, 
   throw failed[0].error;
 }
 
-export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM): Promise<z.infer<T>> {
-  return (await askWithInfo(schema, user, system)).data;
+export async function ask<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM, options: { images?: AiImage[] } = {}): Promise<z.infer<T>> {
+  return (await askWithInfo(schema, user, system, options)).data;
 }
 
 export function clampChallenge(raw: z.infer<typeof aiChallenge>) {

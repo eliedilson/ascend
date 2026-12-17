@@ -16,6 +16,7 @@ import {
   type NotificationPref,
   type Report,
   type ReportStats,
+  attachmentInfo,
 } from "./coach";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "./data";
 import { daysUntil } from "./dates";
@@ -121,8 +122,11 @@ export async function getMessages(conversationId: string): Promise<CoachMessage[
   const { supabase, user } = await getSession();
   const { data: conversation } = await supabase.from("ai_conversations").select("id").eq("id", conversationId).eq("user_id", user.id).maybeSingle();
   if (!conversation) return null;
-  const { data } = await supabase.from("ai_messages").select("id, role, content, source, created_at").eq("conversation_id", conversationId).order("created_at").limit(200);
-  return (data ?? []) as CoachMessage[];
+  const rows = (columns: string) => supabase.from("ai_messages").select(columns).eq("conversation_id", conversationId).order("created_at").limit(200);
+  // Before the attachments database file is run, the column is not there: read without it.
+  let { data } = await rows("id, role, content, source, created_at, attachments");
+  if (!data) ({ data } = await rows("id, role, content, source, created_at"));
+  return ((data ?? []) as unknown as (CoachMessage & { attachments?: unknown })[]).map((m) => ({ ...m, attachments: attachmentInfo(m.attachments) }));
 }
 
 // ───────────────────────────── Reports ─────────────────────────────
