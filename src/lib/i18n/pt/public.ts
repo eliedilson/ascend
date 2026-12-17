@@ -34,7 +34,7 @@ const publicPages: Messages = {
   Achieve: "Conquista",
   Evolve: "Evolução",
   "Name what you want your life to look like.": "Diz como queres que a tua vida seja.",
-  "Break it into challenges with clear steps and dates.": "Divide-o em desafios com passos e datas claros.",
+  "Break it into challenges with clear steps and dates.": "Divide-o em desafios com passos e datas claras.",
   "Do the work, one day at a time.": "Faz o trabalho, um dia de cada vez.",
   "Add proof. Your squad confirms it.": "Junta a prova. A tua equipa confirma-a.",
   "Earn XP, levels and badges for verified work.": "Ganha XP, níveis e emblemas pelo trabalho verificado.",
