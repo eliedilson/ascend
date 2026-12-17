@@ -14,9 +14,9 @@ http.createServer((req, res) => {
     if (req.url === '/__last') return json(200, last);
     count++;
     let sent = {}; try { sent = JSON.parse(body); } catch {}
-    last = { url: req.url, key: Boolean(req.headers['x-goog-api-key']), keyInUrl: /key=/.test(req.url), enforced: Boolean(sent.generationConfig && sent.generationConfig.responseJsonSchema), system: String(sent.systemInstruction?.parts?.[0]?.text || '').slice(0, 4000) };
+    last = { url: req.url, key: Boolean(req.headers['x-goog-api-key']), keyInUrl: /key=/.test(req.url), enforced: Boolean(sent.generationConfig && sent.generationConfig.responseJsonSchema), system: String(sent.systemInstruction?.parts?.[0]?.text || '').slice(0, 4000), pictures: (sent.contents?.[0]?.parts || []).filter((p) => p.inlineData).map((p) => ({ type: p.inlineData.mimeType, size: String(p.inlineData.data || '').length })), said: (sent.contents?.[0]?.parts || []).filter((p) => typeof p.text === 'string').map((p) => p.text).join('').slice(-6000) };
     if (mode === 'badkey') return json(400, { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } });
     if (mode === 'noschema' && last.enforced) return json(400, { error: { code: 400, message: 'Invalid JSON payload received. Unknown name "responseJsonSchema"', status: 'INVALID_ARGUMENT' } });
-    json(200, { candidates: [{ content: { role: 'model', parts: [{ text: '{"ok":true}' }] }, finishReason: 'STOP' }], usageMetadata: {} });
+    json(200, { candidates: [{ content: { role: 'model', parts: [{ text: '{"ok":true,"reply":"I read what you attached."}' }] }, finishReason: 'STOP' }], usageMetadata: {} });
   });
 }).listen(4012, '127.0.0.1', () => console.log('mock gemini up'));

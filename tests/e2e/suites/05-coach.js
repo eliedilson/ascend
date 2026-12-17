@@ -74,6 +74,63 @@ const stamp = Date.now();
   await page.screenshot({ path: 'p5-chat.png', fullPage: true });
   await page.reload(); await page.waitForSelector('[data-role=assistant]');
   check('history survives reload', (await page.locator('[data-role=assistant]').count()) === 3 && (await page.locator('ul[aria-label="Earlier conversations"] li').count()) === 1);
+  // ── attachments: chosen, shown, removable, refused plainly ──
+  {
+    const sentBefore = await page.locator('[data-role=user]').count();
+    const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#135'; x.fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+    const txt = (name, body) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(body) });
+    await page.setInputFiles('[data-attach-input]', [txt('plan.txt', 'Week one: walk daily.\nWeek two: add strength.'), { name: 'photo.png', mimeType: 'image/png', buffer: png }]);
+    await page.waitForFunction(() => document.querySelectorAll('[data-attachments] [data-attachment]').length === 2 && !document.querySelector('[data-attachment-reading]'));
+    check('a document and a picture show as attachments, the picture with a preview', (await page.locator('[data-attachment=text]').innerText()).includes('plan.txt') && (await page.locator('[data-attachment=image] img').evaluate((i) => i.complete && i.naturalWidth > 0 && i.naturalWidth <= 1568)));
+    check('attachments alone are enough to send', !(await page.locator('button[aria-label="Send message"]').isDisabled()));
+    await page.locator('[data-attachment=image] [data-attachment-remove]').click();
+    check('an attachment can be taken off again', (await page.locator('[data-attachments] [data-attachment]').count()) === 1);
+    await page.setInputFiles('[data-attach-input]', [{ name: 'archive.zip', mimeType: 'application/zip', buffer: Buffer.from('PK not really') }]);
+    await page.waitForFunction(() => /archive\.zip/.test(document.querySelector('[data-voice-note]').textContent));
+    check('a file that cannot be read is refused by name', /“archive\.zip” cannot be attached/.test(await page.locator('[data-voice-note]').innerText()) && (await page.locator('[data-attachments] [data-attachment]').count()) === 1);
+    await page.setInputFiles('[data-attach-input]', [txt('long.txt', 'word '.repeat(9000)), txt('b.txt', 'b'), txt('c.txt', 'c'), txt('d.txt', 'd')]);
+    await page.waitForFunction(() => document.querySelectorAll('[data-attachments] [data-attachment]').length === 4 && !document.querySelector('[data-attachment-reading]'));
+    check('at most four go with one message, and a long document says only its start is read', (await page.locator('[data-attachments] [data-attachment]').count()) === 4 && /up to four/.test(await page.locator('[data-voice-note]').innerText()) && /Only the first part/.test(await page.locator('[data-attachments]').innerText()) && (await page.locator('[data-attach]').isDisabled()));
+    await page.screenshot({ path: process.env.E2E_OUT + '/05-coach-attachments.png' });
+    await page.fill('#coach-message', 'What do you think of my plan?'); await page.keyboard.press('Enter');
+    await page.waitForFunction((n) => document.querySelectorAll('[data-role=assistant]').length > n, await page.locator('[data-role=assistant]').count(), { timeout: 30000 });
+    const bubble = page.locator('[data-role=user]').last();
+    check('the sent message lists what was attached', (await page.locator('[data-role=user]').count()) === sentBefore + 1 && (await bubble.locator('[data-message-attachments] li').count()) === 4 && /plan\.txt/.test(await bubble.innerText()) && (await page.locator('[data-attachments]').count()) === 0);
+    const kept = psql(`select attachments::text from ai_messages where role='user' and attachments is not null order by created_at desc limit 1`);
+    check('document text is kept with the message, cut to its limit', /Week one: walk daily/.test(kept) && kept.length < 30000, String(kept.length));
+    check('with the AI unavailable, the built-in coach says it cannot open attachments', /cannot open attachments right now/.test(await page.locator('[data-role=assistant]').last().innerText()));
+    await page.reload(); await page.waitForSelector('[data-role=assistant]');
+    check('after a reload the attachment names are still on the message, and no document text reached the page', (await page.locator('[data-message-attachments] li').count()) === 4 && !(await page.content()).includes('Week one: walk daily'));
+    const bad = await page.evaluate(async () => { const r = await fetch('/api/coach/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: null, message: 'x', attachments: [{ kind: 'image', name: 'a.svg', mediaType: 'image/svg+xml', data: 'A'.repeat(200) }] }) }); return r.status; });
+    const many = await page.evaluate(async () => { const r = await fetch('/api/coach/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: null, message: 'x', attachments: Array.from({ length: 5 }, (_, i) => ({ kind: 'text', name: i + '.txt', text: 'x' })) }) }); return r.status; });
+    check('the server refuses a picture type it does not take, and a fifth attachment', bad === 400 && many === 400, `${bad} ${many}`);
+  }
+
+  // ── a spoken conversation: listen, send, say the answer, listen again, stop when nothing is heard ──
+  {
+    await page.evaluate(() => {
+      window.__spoken = []; window.__turn = 0;
+      const fake = { cancel() {}, speak(u) { if (u.text) window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } };
+      try { Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); } catch { window.speechSynthesis.speak = fake.speak; window.speechSynthesis.cancel = fake.cancel; }
+      window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { const turn = (window.__turn += 1); setTimeout(() => { if (turn === 1) this.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'what should I focus on this week' } }] }); this.onend && this.onend(); }, 120); } stop() { this.onend && this.onend(); } abort() {} };
+    });
+    const before = await page.locator('[data-role=user]').count();
+    await page.click('[data-talk-start]');
+    check('pressing talk starts listening', (await page.getAttribute('[data-composer]', 'data-talk')) === 'listening' && /Listening/.test(await page.locator('[data-talk-status]').innerText()));
+    await page.waitForFunction((n) => document.querySelectorAll('[data-role=assistant]').length > n, await page.locator('[data-role=assistant]').count(), { timeout: 30000 });
+    check('what was said is sent as a message', (await page.locator('[data-role=user]').count()) === before + 1 && /what should I focus on this week/.test(await page.locator('[data-role=user]').last().innerText()));
+    await page.waitForFunction(() => window.__spoken.length > 0, null, { timeout: 5000 }).catch(() => undefined);
+    const reply = await page.locator('[data-role=assistant]').last().evaluate((e) => e.textContent.replace(/^ASCEND AI: /, ''));
+    const spoken = await page.evaluate(() => window.__spoken.join(' '));
+    check('the answer is said aloud, all of it, in short pieces', spoken.replace(/\s+/g, ' ').trim() === reply.replace(/\s+/g, ' ').trim() && (await page.evaluate(() => window.__spoken.every((p) => p.length <= 400))), spoken.slice(0, 120));
+    await page.waitForFunction(() => !document.querySelector('[data-composer][data-talk]'), null, { timeout: 10000 }).catch(() => undefined);
+    check('after the answer it listens again, and ends by itself when nothing is heard', (await page.locator('[data-composer][data-talk]').count()) === 0 && (await page.evaluate(() => window.__turn)) === 4 && /nothing was heard/.test(await page.locator('[data-voice-note]').innerText()) && (await page.locator('[data-role=user]').count()) === before + 1, String(await page.evaluate(() => window.__turn)));
+    await page.evaluate(() => { window.__turn = 10; });
+    await page.click('[data-talk-start]'); await page.waitForSelector('[data-composer][data-talk]');
+    await page.click('[data-talk-end]');
+    check('the conversation can be ended at any time, back to the message box', (await page.locator('[data-composer][data-talk]').count()) === 0 && (await page.locator('#coach-message').count()) === 1);
+    await page.reload(); await page.waitForSelector('[data-role=assistant]');
+  }
   // the conversations live in the app sidebar, and only while ASCEND AI is open
   await page.waitForSelector('aside.fixed [data-coach-sidebar-slot] ul[aria-label="Earlier conversations"] li');
   check('conversations and the new-conversation button sit in the sidebar', (await page.locator('ul[aria-label="Earlier conversations"]').count()) === 1 && (await page.locator('aside.fixed [data-coach-sidebar-slot] :is(a, button)', { hasText: 'New conversation' }).count()) === 1);
