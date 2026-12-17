@@ -46,7 +46,8 @@ function caller(req) {
     return { role, sub: /^[0-9a-f-]{36}$/.test(claims.sub || '') ? claims.sub : null };
   } catch { return null; }
 }
-const sign = (key, exp) => `${exp}.${crypto.createHmac('sha256', SECRET).update(`${key}:${exp}`).digest('base64url')}`;
+// As long as the real service's signed addresses (a token of several hundred characters), so nothing in the app can rely on them being short.
+const sign = (key, exp) => `${exp}.${crypto.createHmac('sha256', SECRET).update(`${key}:${exp}`).digest('base64url')}.${'p'.repeat(600)}`;
 const signedOk = (key, token) => { const [exp] = String(token || '').split('.'); return Number(exp) * 1000 > Date.now() && sign(key, exp) === token; };
 const visible = (bucket, name, who) => { const r = rows(`select coalesce(json_agg(id), '[]') from storage.objects where bucket_id = :'bucket' and name = :'name'`, { bucket, name }, who); return Array.isArray(r) && r.length > 0; };
 

@@ -62,6 +62,10 @@ const stamp = Date.now();
   check('other pages show no conversations in the sidebar', (await page.locator('[data-coach-sidebar-slot]').count()) === 0 && (await page.locator('aside.fixed', { hasText: 'New conversation' }).count()) === 0);
   await page.click('aside.fixed a[href="/coach"]'); await page.waitForURL('**/coach'); await page.waitForSelector('aside.fixed [data-coach-sidebar-slot] ul[aria-label="Earlier conversations"] li');
   check('coming back by the menu shows them again', (await page.locator('aside.fixed [data-coach-sidebar-slot] ul[aria-label="Earlier conversations"] li').count()) === 1);
+  for (const tab of ['reports', 'patterns']) {
+    await page.goto(B + '/coach?tab=' + tab); await page.waitForSelector('aside.fixed [data-coach-sidebar-slot] ul[aria-label="Earlier conversations"] li');
+    check(`the ${tab} tab keeps the conversations in the sidebar, once`, (await page.locator('ul[aria-label="Earlier conversations"]').count()) === 1 && (await page.locator('aside.fixed [data-coach-sidebar-slot] :is(a, button)', { hasText: 'New conversation' }).count()) === 1);
+  }
   await page.goto(here); await page.waitForSelector('[data-role=assistant]');
   const cid = page.url().split('c=')[1];
   const br = await b.page.goto(B + '/coach?c=' + cid); await b.page.waitForLoadState('networkidle');

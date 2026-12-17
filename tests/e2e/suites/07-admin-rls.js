@@ -11,7 +11,7 @@ let fails = 0; const t = (n, ok, r) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
   const tpl = psql(`select id from challenges where is_template and author_id is null limit 1`);
   const rep = psql(`select id from reports_moderation limit 1`);
   const calls = [
-    ['admin_overview', {}], ['admin_users', {}], ['admin_user', { p_user: st.a }], ['admin_reports', {}], ['admin_templates', {}], ['admin_squads', {}], ['admin_log', {}],
+    ['admin_overview', {}], ['admin_books_count', {}], ['admin_users', {}], ['admin_user', { p_user: st.a }], ['admin_reports', {}], ['admin_templates', {}], ['admin_squads', {}], ['admin_log', {}],
     ['admin_set_suspended', { p_user: st.b, p_suspend: true, p_reason: 'because I can' }], ['admin_set_admin', { p_user: st.c, p_grant: true }],
     ['admin_resolve_report', { p_report: rep, p_remove: false }], ['admin_retire_template', { p_id: tpl, p_retire: true }], ['admin_remove_template', { p_id: tpl }],
     ['admin_announce', { p_title: 'Hello all', p_body: 'I am not an admin at all.' }],
@@ -31,8 +31,8 @@ let fails = 0; const t = (n, ok, r) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
   r = await rest(ta, 'POST', 'rpc/admin_set_suspended', { p_user: st.a, p_suspend: true, p_reason: 'suspending myself' }); t('admin cannot suspend self', r.text.includes('your own account'), r);
   r = await rest(ta, 'POST', 'rpc/admin_set_admin', { p_user: st.a, p_grant: false }); t('admin cannot drop own access', r.text.includes('your own admin access'), r);
   r = await rest(ta, 'POST', 'rpc/admin_set_suspended', { p_user: st.b, p_suspend: true, p_reason: 'x' }); t('suspension needs a real reason', r.text.includes('reason'), r);
-  r = await rest(ta, 'POST', 'rpc/admin_save_template', { ...calls[13][1], p_title: 'Hard but self-checked', p_difficulty: 4 }); t('self-verified hard template refused', r.text.includes('self-verification'), r);
-  r = await rest(ta, 'POST', 'rpc/admin_save_template', { ...calls[13][1], p_title: 'Bad pillar', p_pillars: ['money'] }); t('unknown pillar refused', r.text.includes('pillars are not valid'), r);
+  r = await rest(ta, 'POST', 'rpc/admin_save_template', { ...calls[14][1], p_title: 'Hard but self-checked', p_difficulty: 4 }); t('self-verified hard template refused', r.text.includes('self-verification'), r);
+  r = await rest(ta, 'POST', 'rpc/admin_save_template', { ...calls[14][1], p_title: 'Bad pillar', p_pillars: ['money'] }); t('unknown pillar refused', r.text.includes('pillars are not valid'), r);
   r = await rest(ta, 'POST', 'rpc/admin_users', { p_query: "%' or 1=1 --", p_limit: 100000 }); t('odd search text is just text', r.status === 200 && r.text.includes('"total" : 0') || r.text.includes('"total": 0') || r.text.includes('"total":0'), r);
   r = await rest(ta, 'POST', 'rpc/admin_user', { p_user: st.b }); const full = await (await fetch(`${API}/rest/v1/rpc/admin_user`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + ta, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_user: st.b }) })).text();
   t('account detail carries no private fields', !/money|mission_statement|goals|bio|spiritual|proof|target_value/.test(full), { status: 200, text: Object.keys(JSON.parse(full)).join(',') });

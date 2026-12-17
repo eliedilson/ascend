@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
-import { getOverview, type Overview } from "@/lib/admin-data";
+import { getBooksCount, getOverview, type Overview } from "@/lib/admin-data";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
 function Stat({ label, value, hint, href, tone }: { label: string; value: number | string; hint?: string; href?: string; tone?: "warn" }) {
@@ -83,7 +83,7 @@ const AI_LABELS: Record<string, string> = {
 };
 
 export default async function AdminOverviewPage() {
-  const o = await getOverview();
+  const [o, books] = await Promise.all([getOverview(), getBooksCount()]);
   const c = (k: string) => o.challenges[k] ?? 0;
   const finished = c("completed") + c("failed");
   const aiTotal = Object.values(o.ai_7d).reduce((a, b) => a + b, 0);
@@ -103,6 +103,7 @@ export default async function AdminOverviewPage() {
         <Stat label="Squads" value={o.squads} hint={`${o.in_squads} people in a squad`} href="/admin/squads" />
         <Stat label="Challenges running" value={c("active")} hint={`${c("draft")} drafts`} />
         <Stat label="Completed" value={c("completed")} hint={finished ? `${Math.round((c("completed") / finished) * 100)}% of those finished` : "None finished yet"} />
+        {books ? <Stat label="Books people added" value={books.books} hint={`${books.people} ${books.people === 1 ? "person" : "people"} · ${books.new_7d} this week · titles are never shown`} /> : null}
         <Stat label="Suspended" value={o.suspended} hint={`${o.admins} admin${o.admins === 1 ? "" : "s"}`} href="/admin/users?filter=suspended" />
       </section>
 

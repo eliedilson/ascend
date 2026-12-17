@@ -15,12 +15,14 @@ const bookId = z
   .min(3)
   .max(300)
   .regex(/^(?:(?:gutenberg|archive|openlibrary|wikisource):\S|upload:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$)/);
+// A cover address that is too long to keep (the signed link to a private picture is) is left out; it never stops the place being saved.
 const cover = z
   .string()
-  .trim()
-  .max(500)
   .nullable()
-  .transform((v) => (v && /^https?:\/\/\S+$/.test(v) ? v : null));
+  .transform((v) => {
+    const address = v?.trim() ?? "";
+    return address.length <= 500 && /^https?:\/\/\S+$/.test(address) ? address : null;
+  });
 const position = z
   .object({
     bookId,

@@ -47,6 +47,13 @@ export type Overview = {
 };
 export const getOverview = () => load<Overview>("admin_overview");
 
+/** How many books people have added themselves: counts only, never a title. Null before its database file is run. */
+export async function getBooksCount(): Promise<{ books: number; people: number; new_7d: number } | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_books_count");
+  return error || !data ? null : (data as { books: number; people: number; new_7d: number });
+}
+
 export type Analytics = {
   week_start: string;
   active_7d: number;

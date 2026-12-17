@@ -8,6 +8,7 @@ import { getT } from "@/lib/i18n/server";
 import { getInsights } from "@/lib/insights";
 import { tx } from "@/lib/plan";
 import { Chat } from "./chat";
+import { TabConversations } from "./conversations";
 import { Patterns } from "./patterns";
 import { Reports } from "./reports";
 
@@ -40,6 +41,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         ))}
       </nav>
       {tab === "chat" ? <ChatTab conversationId={conversationId} /> : tab === "patterns" ? <Patterns {...(await getInsights())} /> : <Reports reports={await getReports()} />}
+      {tab === "chat" ? null : <TabConversations conversations={await getConversations()} />}
     </div>
   );
 }
