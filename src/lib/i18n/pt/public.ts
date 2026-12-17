@@ -490,8 +490,8 @@ const publicPages: Messages = {
   "If you connect Strava, Fitbit or Open Library, or sign in with Google, your use of those services is governed by their own terms. ASCEND is not affiliated with or endorsed by them.":
     "Se ligares o Strava, o Fitbit ou a Open Library, ou iniciares sessão com o Google, a tua utilização desses serviços rege-se pelos termos de cada um. A ASCEND não é afiliada a esses serviços nem é apoiada por eles.",
   "6. Price": "6. Preço",
-  "ASCEND is currently free. If paid features are introduced, you will be told the price first and nothing will be charged without your agreement.":
-    "A ASCEND é atualmente gratuita. Se forem introduzidas funcionalidades pagas, dizemos-te primeiro o preço e nada será cobrado sem o teu acordo.",
+  "Challenges, proof, squads, XP and levels are free. Paid extras are optional: you are always told the price first and nothing is charged without your agreement.":
+    "Os desafios, as provas, as equipas, o XP e os níveis são gratuitos. Os extras pagos são opcionais: dizemos-te sempre primeiro o preço e nada é cobrado sem o teu acordo.",
   Premium: "Premium",
   "Premium is optional and is paid for by hand, outside the app, in the way shown on the premium page. You then upload the receipt.":
     "O premium é opcional e é pago à mão, fora da aplicação, da forma indicada na página do premium. Depois envias o comprovativo.",

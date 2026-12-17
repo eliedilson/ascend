@@ -400,7 +400,7 @@ const TEXT_FILE = [{ kind: 'text', name: 'plan.txt', text: 'Week one: walk daily
     // the confirmation
     const p = mira.page;
     await p.goto(B + '/premium/confirmation/' + P2); await p.waitForSelector('[data-confirmation]', { timeout: 20000 });
-    const number = ((await p.locator('[data-confirmation-number]').first().textContent()) || '').trim();
+    const number = ((await p.locator('[data-confirmation-number]').first().getAttribute('data-confirmation-number')) || '').trim();
     check('the confirmation has a number of its own', /^ASC-\d{4}-\d{6}$/.test(number) && number.endsWith('-' + sql(`select lpad(number::text, 6, '0') from premium_payments where id='${P2}'`)) && number.slice(4, 8) === sql(`select extract(year from now())::int`), number);
     const conf = await p.locator('[data-confirmation]').first().innerText();
     check('it names the member, the plan and the amount', conf.includes('Mirabel') && /Monthly/.test(conf) && /9[.,]99/.test(conf), conf.replace(/\n+/g, ' / '));

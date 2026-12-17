@@ -128,7 +128,7 @@ export default async function TermsPage() {
 
       <h2 id="price">{t("6. Price")}</h2>
       <p>
-        {t("ASCEND is currently free. If paid features are introduced, you will be told the price first and nothing will be charged without your agreement.")}
+        {t("Challenges, proof, squads, XP and levels are free. Paid extras are optional: you are always told the price first and nothing is charged without your agreement.")}
       </p>
 
       <h3 id="premium">{t("Premium")}</h3>
