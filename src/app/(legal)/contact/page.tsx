@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Mail, Phone } from "lucide-react";
+import { CopyValue } from "@/components/copy-value";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +25,9 @@ const FIELDS = [
   "Software Engineer",
 ];
 
-const row = "flex items-center gap-3 rounded-[10px] bg-surface-2/60 px-4 py-3.5 text-base text-ink transition-colors hover:bg-surface-2";
+const row = "flex items-center gap-1 rounded-[10px] bg-surface-2/60 pr-2 transition-colors hover:bg-surface-2";
+const link = "flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-base";
+const plain = { color: "var(--text)", textDecoration: "none" } as const;
 const icon = "grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-surface-3 text-ink-muted";
 
 export default async function ContactPage() {
@@ -36,25 +39,31 @@ export default async function ContactPage() {
 
       <h2 id="direct">{t("Direct contact")}</h2>
       <div className="mt-4 grid gap-2" data-contact="">
-        <a href={`mailto:${EMAIL}`} className={row} style={{ color: "var(--text)", textDecoration: "none" }} data-contact-email="">
-          <span className={icon} aria-hidden>
-            <Mail size={17} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-xs text-ink-faint">{t("Email")}</span>
-            <span className="block break-all">{EMAIL}</span>
-          </span>
-        </a>
-        {PHONES.map((phone) => (
-          <a key={phone} href={`tel:${phone.replace(/\s/g, "")}`} className={row} style={{ color: "var(--text)", textDecoration: "none" }} data-contact-phone="">
+        <div className={row}>
+          <a href={`mailto:${EMAIL}?subject=ASCEND`} className={link} style={plain} data-contact-email="">
             <span className={icon} aria-hidden>
-              <Phone size={17} />
+              <Mail size={17} />
             </span>
             <span className="min-w-0">
-              <span className="block text-xs text-ink-faint">{t("Phone")}</span>
-              <span className="block tabular-nums">{phone}</span>
+              <span className="block text-xs text-ink-faint">{t("Email")}</span>
+              <span className="block break-all">{EMAIL}</span>
             </span>
           </a>
+          <CopyValue value={EMAIL} label={t("Copy the email address")} />
+        </div>
+        {PHONES.map((phone) => (
+          <div key={phone} className={row}>
+            <a href={`tel:${phone.replace(/\s/g, "")}`} className={link} style={plain} data-contact-phone="">
+              <span className={icon} aria-hidden>
+                <Phone size={17} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs text-ink-faint">{t("Phone")}</span>
+                <span className="block tabular-nums">{phone}</span>
+              </span>
+            </a>
+            <CopyValue value={phone} label={t("Copy the phone number")} />
+          </div>
         ))}
       </div>
 

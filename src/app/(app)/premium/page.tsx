@@ -156,6 +156,16 @@ export default async function PremiumPage() {
           <EmptyState title={t("No payments yet")} body={t("Receipts you send, and what was decided, are listed here. Only you can see them.")} />
         )}
       </Card>
+
+      <p className="mt-4 text-sm text-ink-muted" data-premium-help="">
+        {t.rich("A question about a payment? <a>Contact us</a>.", {
+          a: (c) => (
+            <Link key="contact" href="/contact" className="text-primary hover:underline">
+              {c}
+            </Link>
+          ),
+        })}
+      </p>
     </div>
   );
 }

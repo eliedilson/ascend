@@ -528,6 +528,8 @@ const publicPages: Messages = {
   "Questions about ASCEND, premium or a partnership? Write or call us.": "Dúvidas sobre a ASCEND, o premium ou uma parceria? Escreve-nos ou liga-nos.",
   "Direct contact": "Contacto directo",
   "Developed by": "Desenvolvido por",
+  "Copy the email address": "Copiar o endereço de email",
+  "Copy the phone number": "Copiar o número de telefone",
   "Phone": "Telefone",
 };
 export default publicPages;

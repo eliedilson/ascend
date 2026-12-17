@@ -138,5 +138,6 @@ const premium: Messages = {
   "Your premium ends tomorrow": "O teu Premium termina amanhã",
   "Your premium ends in {n} days": "O teu Premium termina dentro de {n} dias",
   "It ends on {date} and does not renew by itself. Everything you made stays.": "Termina a {date} e não se renova sozinho. Tudo o que fizeste fica.",
+  "A question about a payment? <a>Contact us</a>.": "Uma dúvida sobre um pagamento? <a>Fala connosco</a>.",
 };
 export default premium;
