@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { requestOrigin } from "@/lib/origin";
+import { arrivalOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 /** Completes OAuth (Google) sign-in and email-confirmation links. */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const origin = requestOrigin(request);
+  const origin = arrivalOrigin(request);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;

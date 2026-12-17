@@ -4,7 +4,32 @@ import { NextResponse, type NextRequest } from "next/server";
 // The last three are the installable app's own files: the browser fetches them without a session.
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/sw.js", "/offline.html", "/manifest.webmanifest", "/robots.txt", "/api/health", "/api/errors", "/privacy", "/terms"];
 
+/**
+ * With two addresses on one site (the hosting one and your own), sign-in must begin on a
+ * single one: the sign-in cookie belongs to a host, and Supabase returns people only to
+ * addresses on its list. So the sign-in pages always open on the configured site address.
+ */
+function signInHome(request: NextRequest): URL | null {
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!site || process.env.VERCEL_ENV === "preview") return null;
+  if (request.method !== "GET" || !["/login", "/signup"].includes(request.nextUrl.pathname)) return null;
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").toLowerCase();
+  let home: URL;
+  try {
+    home = new URL(site);
+  } catch {
+    return null;
+  }
+  if (!host || host === home.host.toLowerCase() || home.protocol !== "https:") return null;
+  if (/^(localhost|127\.|\[::1\])/.test(host)) return null;
+  const target = new URL(request.nextUrl.pathname + request.nextUrl.search, home);
+  return target;
+}
+
 export async function proxy(request: NextRequest) {
+  const home = signInHome(request);
+  if (home) return NextResponse.redirect(home);
+
   // If the app's /auth/callback URL is not in Supabase's redirect allow-list, Supabase
   // sends the browser to the Site URL instead, with the sign-in code (or an error) on
   // the home page. Hand those to the callback route so the sign-in still completes.
