@@ -405,6 +405,8 @@ const publicPages: Messages = {
     "<b>Strava, Fitbit (Google) e Open Library (Internet Archive)</b>: apenas se os ligares; são feitos pedidos para obter deles os teus dados. As pesquisas de livros são enviadas à Open Library.",
   "<b>The Library</b>: what you type in the Library’s search is sent, without your name or account, to Project Gutenberg (through Gutendex), the Internet Archive, Open Library and Wikisource, and the books you open are fetched from them by our server. Cover pictures load in your browser straight from those libraries, which therefore see your internet address, as any website does. The book you are reading and the page you reached are stored so you can continue; only you can see them, and they are deleted with your account.":
     "<b>A Biblioteca</b>: o que escreves na pesquisa da Biblioteca é enviado, sem o teu nome nem a tua conta, ao Project Gutenberg (através do Gutendex), ao Internet Archive, à Open Library e ao Wikisource, e os livros que abres são obtidos junto deles pelo nosso servidor. As imagens das capas são carregadas no teu navegador diretamente dessas bibliotecas, que por isso veem o teu endereço de internet, como qualquer site. O livro que estás a ler e a página a que chegaste ficam guardados para poderes continuar; só tu os vês, e são apagados com a tua conta.",
+  "<b>Payment receipts</b>: if you pay for premium, the receipt you upload is stored privately. Only you and ASCEND’s admins can see it, and it is used only to confirm your payment. It is deleted when you delete your account. When a receipt arrives, a short notice with no personal details may be sent to the operator over WhatsApp.":
+    "<b>Comprovativos de pagamento</b>: se pagares o premium, o comprovativo que envias fica guardado em privado. Só tu e os administradores da ASCEND o podem ver, e serve apenas para confirmar o teu pagamento. É apagado quando apagas a tua conta. Quando chega um comprovativo, pode ser enviado ao operador um aviso curto, sem dados pessoais, por WhatsApp.",
   "<b>GitHub</b>: stores encrypted database backups.": "<b>GitHub</b>: guarda cópias de segurança encriptadas da base de dados.",
   "Some of these companies are outside your country, including in the United States. Where the law requires it, transfers rely on the safeguards those providers offer, such as standard contractual clauses.":
     "Algumas destas empresas estão fora do teu país, incluindo nos Estados Unidos. Quando a lei o exige, as transferências assentam nas garantias que esses fornecedores oferecem, como as cláusulas contratuais-tipo.",
@@ -490,6 +492,14 @@ const publicPages: Messages = {
   "6. Price": "6. Preço",
   "ASCEND is currently free. If paid features are introduced, you will be told the price first and nothing will be charged without your agreement.":
     "A ASCEND é atualmente gratuita. Se forem introduzidas funcionalidades pagas, dizemos-te primeiro o preço e nada será cobrado sem o teu acordo.",
+  Premium: "Premium",
+  "Premium is optional and is paid for by hand, outside the app, in the way shown on the premium page. You then upload the receipt.":
+    "O premium é opcional e é pago à mão, fora da aplicação, da forma indicada na página do premium. Depois envias o comprovativo.",
+  "Premium starts after a person has checked your receipt, which can take a little time. It covers the period stated for the plan you chose and does not renew by itself.":
+    "O premium começa depois de uma pessoa verificar o teu comprovativo, o que pode demorar um pouco. Cobre o período indicado no plano que escolheste e não se renova sozinho.",
+  "Premium never changes your XP, your levels or your rank. Those are earned only by what you do.":
+    "O premium nunca altera o teu XP, os teus níveis nem a tua posição. Esses só se ganham com o que fazes.",
+  "For a refund, write to the operator: <contact></contact>.": "Para um reembolso, escreve ao operador: <contact></contact>.",
   "7. Availability and changes": "7. Disponibilidade e alterações",
   "We work to keep ASCEND running and your data safe, but it is provided “as is”, without a guarantee that it will always be available or free of errors. Features can change or be withdrawn. If ASCEND is ever closed, we will try to give reasonable notice.":
     "Trabalhamos para manter a ASCEND a funcionar e os teus dados seguros, mas ela é disponibilizada “tal como está”, sem garantia de que estará sempre disponível ou sem erros. As funcionalidades podem mudar ou ser retiradas. Se a ASCEND vier a ser encerrada, tentaremos avisar com uma antecedência razoável.",

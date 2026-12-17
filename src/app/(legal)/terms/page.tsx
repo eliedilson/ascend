@@ -131,6 +131,14 @@ export default async function TermsPage() {
         {t("ASCEND is currently free. If paid features are introduced, you will be told the price first and nothing will be charged without your agreement.")}
       </p>
 
+      <h3 id="premium">{t("Premium")}</h3>
+      <ul>
+        <li>{t("Premium is optional and is paid for by hand, outside the app, in the way shown on the premium page. You then upload the receipt.")}</li>
+        <li>{t("Premium starts after a person has checked your receipt, which can take a little time. It covers the period stated for the plan you chose and does not renew by itself.")}</li>
+        <li>{t("Premium never changes your XP, your levels or your rank. Those are earned only by what you do.")}</li>
+        <li>{t.rich("For a refund, write to the operator: <contact></contact>.", { contact })}</li>
+      </ul>
+
       <h2 id="availability">{t("7. Availability and changes")}</h2>
       <p>
         {t(
