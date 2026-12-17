@@ -69,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {welcome ? t("Welcome to ASCEND, {name}.", { name }) : t("Welcome back, {name}.", { name })}
         </h1>
         {profile.mission_statement ? (
-          <p className="mt-3 max-w-2xl border-l-2 border-primary/60 pl-4 leading-relaxed text-ink-muted">{profile.mission_statement}</p>
+          <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">{profile.mission_statement}</p>
         ) : null}
       </div>
 
