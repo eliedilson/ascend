@@ -1,5 +1,6 @@
 import "server-only";
 
+import { challengeText } from "@/lib/challenge-text";
 import { lockedChallengeIds, getSession, type ChallengeRow } from "@/lib/data";
 import { addDays, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
@@ -102,6 +103,8 @@ export async function getToday(all: ChallengeRow[], rhythm: Rhythm): Promise<Tod
   const paused = all.filter((c) => c.status === "active" && rhythm.paused[c.id]).map((row) => ({ row, since: rhythm.paused[row.id].slice(0, 10) }));
   const { supabase, user } = await getSession();
   const t = await getT();
+  // A challenge started from the library carries the library's English title.
+  const titleOf = (row: ChallengeRow) => challengeText(row.challenge, row.challenge.title, t);
   const today = todayIso();
   const start = weekStart(today);
 
@@ -143,16 +146,16 @@ export async function getToday(all: ChallengeRow[], rhythm: Rhythm): Promise<Tod
   for (const row of challenges) {
     if (rhythm.onBreak) break;
     if (row.status === "active" && row.deadline && daysUntil(row.deadline) < 0) {
-      attention.push({ key: `late-${row.id}`, text: t("“{title}” is past the date you set. Nothing closes on its own.", { title: row.challenge.title }), href: `/challenges/${row.id}`, action: t("Decide") });
+      attention.push({ key: `late-${row.id}`, text: t("“{title}” is past the date you set. Nothing closes on its own.", { title: titleOf(row) }), href: `/challenges/${row.id}`, action: t("Decide") });
     } else if (row.status === "active" && row.verification_feedback && !row.verification_requested_at) {
-      attention.push({ key: `back-${row.id}`, text: t("Your squad sent “{title}” back with a note.", { title: row.challenge.title }), href: `/challenges/${row.id}`, action: t("Read it") });
+      attention.push({ key: `back-${row.id}`, text: t("Your squad sent “{title}” back with a note.", { title: titleOf(row) }), href: `/challenges/${row.id}`, action: t("Read it") });
     }
   }
   if (squad) {
     const waiting = (await getFeed(squad, 20)).filter((p) => p.kind === "verification_request" && p.reviewable && p.author_id !== user.id && p.user_challenge_id);
     for (const p of waiting.slice(0, 2)) {
       const who = p.author_id ? (squad.profiles[p.author_id]?.display_name ?? squad.profiles[p.author_id]?.username ?? t("A squad mate")) : t("A squad mate");
-      attention.push({ key: `review-${p.id}`, text: t("{who} is waiting for you to verify “{title}”.", { who, title: p.meta.title ?? t("a challenge") }), href: `/squad/review/${p.user_challenge_id}`, action: t("Review") });
+      attention.push({ key: `review-${p.id}`, text: t("{who} is waiting for you to verify “{title}”.", { who, title: p.meta.title ? t(p.meta.title) : t("a challenge") }), href: `/squad/review/${p.user_challenge_id}`, action: t("Review") });
     }
   }
 
@@ -177,7 +180,10 @@ export async function getToday(all: ChallengeRow[], rhythm: Rhythm): Promise<Tod
     attention: attention.slice(0, 4),
     drafts,
     moments: marks
-      .map((m) => ({ id: m.user_challenge_id, percent: m.percent, title: all.find((c) => c.id === m.user_challenge_id)?.challenge.title ?? "" }))
+      .map((m) => {
+        const row = all.find((c) => c.id === m.user_challenge_id);
+        return { id: m.user_challenge_id, percent: m.percent, title: row ? titleOf(row) : "" };
+      })
       .filter((m) => m.title)
       // one line per challenge: the furthest mark it reached today
       .filter((m, _, list) => !list.some((o) => o.id === m.id && o.percent > m.percent))

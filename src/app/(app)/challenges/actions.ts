@@ -129,6 +129,9 @@ export async function useTemplate(templateId: string): Promise<ActionResult<{ id
   const { supabase, user } = await session();
   if (!user) return { ok: false, error: t(EXPIRED) };
   const { data, error } = await supabase.rpc("use_template", { p_template: templateId });
+  // The level is part of the database's sentence, so it is taken out before the sentence is translated.
+  const level = error?.code === "P0001" ? /^this special mission unlocks at level (\d+)\.?$/i.exec(error.message.trim()) : null;
+  if (level) return { ok: false, error: t("This special mission unlocks at level {n}.", { n: level[1] }) };
   if (error || !data) return { ok: false, error: error ? t(dbMessage(error, "The template could not be added. Try again.")) : t("The template could not be added. Try again.") };
   refresh();
   return { ok: true, id: data as string };

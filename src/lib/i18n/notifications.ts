@@ -23,7 +23,7 @@ const AFTER_NAME = [
   " follows you",
 ];
 
-// "Something: {title}": the part before the title or name.
+// "Something: {title}": the part before the title or name. A title from the ASCEND library is in the dictionary too.
 const BEFORE_TITLE = ["New squad mission: ", "Due today: ", "Due tomorrow: ", "Due in 3 days: ", "You won your duel with "];
 
 const REPORTED_THINGS = ["post", "comment", "message", "mission", "duel", "member", "profile", "template"];
@@ -40,13 +40,13 @@ function title(t: T, text: string): string {
   m = /^Your premium ends in (\d+) days$/.exec(text);
   if (m) return t("Your premium ends in {n} days", { n: m[1] });
   for (const tail of AFTER_NAME) if (text.endsWith(tail) && text.length > tail.length) return t(`{name}${tail}`, { name: text.slice(0, -tail.length) });
-  for (const head of BEFORE_TITLE) if (text.startsWith(head) && text.length > head.length) return t(`${head}{title}`, { title: text.slice(head.length) });
+  for (const head of BEFORE_TITLE) if (text.startsWith(head) && text.length > head.length) return t(`${head}{title}`, { title: t(text.slice(head.length)) });
   return t(text);
 }
 
 function body(t: T, text: string): string {
   let m = /^You finished “(.+)”\. See what to take on next\.$/.exec(text);
-  if (m) return t("You finished “{title}”. See what to take on next.", { title: m[1] });
+  if (m) return t("You finished “{title}”. See what to take on next.", { title: t(m[1]) });
   m = /^A (\w+) was reported\. Review it under Members\.$/.exec(text);
   if (m && REPORTED_THINGS.includes(m[1])) return t(`A ${m[1]} was reported. Review it under Members.`);
   m = /^“(.+)” was removed from the library by ASCEND\. Your own challenge is not affected\.$/.exec(text);

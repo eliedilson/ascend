@@ -128,7 +128,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
         {post.kind === "challenge_completed" ? (
           <SystemLine icon={<Trophy size={16} className="text-ink-muted" aria-hidden />}>
             {t.rich(post.meta.level === "peer" ? "Completed <title></title>, verified by the squad <xp></xp>" : "Completed <title></title> <xp></xp>", {
-              title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span>,
+              title: () => <span key="title" className="font-medium text-ink">“{t(post.meta.title ?? "")}”</span>,
               xp: () => <span key="xp" className="tabular-nums text-ink">+{post.meta.xp} XP</span>,
             })}
           </SystemLine>
@@ -162,7 +162,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
         {post.kind === "verification_request" ? (
           <div>
             <SystemLine icon={<ShieldCheck size={16} className="text-primary" aria-hidden />}>
-              {t.rich("Asked the squad to verify <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span> })}
+              {t.rich("Asked the squad to verify <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{t(post.meta.title ?? "")}”</span> })}
             </SystemLine>
             {post.reviewable && post.user_challenge_id ? (
               <Link href={`/squad/review/${post.user_challenge_id}`} className={buttonClass("primary", "sm", "mt-3")}>

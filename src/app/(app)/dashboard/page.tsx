@@ -9,6 +9,7 @@ import { LifeRadar } from "@/components/life-radar";
 import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { challengeText } from "@/lib/challenge-text";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { getFirstSteps } from "@/lib/first-steps";
@@ -52,9 +53,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : weakestPillar(scores);
   const focusCovered = active.some((c) => c.challenge.pillars.includes(focus));
   const name = profile.display_name || profile.username;
+  // A challenge started from the library carries the library's English title.
+  const titleOf = (row: (typeof challenges)[number]) => challengeText(row.challenge, row.challenge.title, t);
 
   const timeline = [
-    ...completed.map((c) => ({ date: c.completed_at as string, label: t("Completed “{title}”", { title: c.challenge.title }) })),
+    ...completed.map((c) => ({ date: c.completed_at as string, label: t("Completed “{title}”", { title: titleOf(c) }) })),
     ...(profile.onboarding_completed_at
       ? [{ date: profile.onboarding_completed_at, label: t("Wrote your mission and started your first challenges") }]
       : []),
@@ -160,7 +163,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <ul className="divide-y divide-line">
                 {deadlines.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                    <span className="min-w-0 truncate text-sm text-ink">{row.challenge.title}</span>
+                    <span className="min-w-0 truncate text-sm text-ink">{titleOf(row)}</span>
                     <span className="shrink-0 text-xs tabular-nums text-ink-muted">{t.date(row.deadline as string)}</span>
                   </li>
                 ))}
@@ -240,12 +243,17 @@ async function SquadActivity() {
   const posts = (await getFeed(ctx, 4)).slice(0, 4);
   const line = (post: (typeof posts)[number]) => {
     switch (post.kind) {
+      // A title that came from the ASCEND library is shown in the reader's language; any other stays as written.
       case "challenge_completed":
-        return t("completed “{title}”", { title: String(post.meta.title) });
+        return t("completed “{title}”", { title: t(String(post.meta.title)) });
       case "level_up":
         return t("reached Level {n}", { n: String(post.meta.level) });
       case "verification_request":
-        return t("asked the squad to verify “{title}”", { title: String(post.meta.title) });
+        return t("asked the squad to verify “{title}”", { title: t(String(post.meta.title)) });
+      case "badge":
+        return t("earned the badge “{name}”", { name: t(String(post.meta.name)) });
+      case "duel":
+        return post.meta.outcome === "draw" ? t("drew the duel “{title}”", { title: String(post.meta.title) }) : t("won the duel “{title}”", { title: String(post.meta.title) });
       case "mission_completed":
         return t("The squad completed “{title}”", { title: String(post.meta.title) });
       default:

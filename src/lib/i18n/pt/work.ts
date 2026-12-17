@@ -495,6 +495,7 @@ const work: Messages = {
   "The roadmap could not be saved. Try again.": "Não foi possível guardar o roteiro. Tenta novamente.",
   "The suggestions could not be saved. Try again.": "Não foi possível guardar as sugestões. Tenta novamente.",
   "The template could not be added. Try again.": "Não foi possível adicionar o modelo. Tenta novamente.",
+  "This special mission unlocks at level {n}.": "Esta missão especial desbloqueia no nível {n}.",
   "The total is your own estimate. List any costs that continue after you reach the dream and plan for them too.": "O total é a tua própria estimativa. Lista os custos que continuam depois de alcançares o sonho e planeia-os também.",
   "The total is your own estimate. Running costs are rough rules of thumb as a share of the price. Get real quotes where you live.": "O total é a tua própria estimativa. Os custos de manutenção são regras gerais aproximadas, em percentagem do preço. Pede orçamentos reais no sítio onde vives.",
   "These are chained: each step unlocks when the one before it is verified.": "Estão encadeados: cada passo desbloqueia quando o anterior é verificado.",
