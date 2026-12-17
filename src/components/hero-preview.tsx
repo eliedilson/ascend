@@ -66,7 +66,7 @@ export function HeroPreview() {
       >
         <div
           aria-hidden
-          className="relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5"
+          className="phone-trace relative w-[286px] rounded-[38px] border border-line-strong bg-[#05080f] p-2.5"
         >
           <div className="absolute left-1/2 top-4 z-10 h-4 w-20 -translate-x-1/2 rounded-full bg-black" />
           <div className="relative flex h-[578px] flex-col overflow-hidden rounded-[29px] bg-bg">

@@ -1084,3 +1084,42 @@ input[type="range"]::-moz-range-thumb {
     break-inside: avoid;
   }
 }
+
+/* The landing page's phone: one soft light that travels slowly around its outline. */
+@property --phone-trace {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.phone-trace::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--phone-trace),
+    transparent 0deg,
+    transparent 290deg,
+    color-mix(in srgb, var(--primary) 55%, transparent) 330deg,
+    color-mix(in srgb, var(--primary) 70%, white) 352deg,
+    transparent 360deg
+  );
+  /* Only the ring shows: the middle is cut out. */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: phone-trace 7s linear infinite;
+}
+@keyframes phone-trace {
+  to {
+    --phone-trace: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-trace::before {
+    display: none;
+  }
+}
