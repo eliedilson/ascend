@@ -37,6 +37,9 @@ const BASE_ENV = {
   NEXT_PUBLIC_SUPABASE_URL: API,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON,
   NEXT_PUBLIC_SITE_URL: APP,
+  // The suites read English and choose Portuguese through the browser; the live site defaults to Portuguese.
+  ASCEND_DEFAULT_LOCALE: "en",
+  LOCALE_FROM_BROWSER: "1",
   SUPABASE_SERVICE_ROLE_KEY: SERVICE,
   // A provider key that is "set" but has no credit: the app must work on its fallbacks.
   OPENAI_API_KEY: "sk-test-not-a-real-key",
