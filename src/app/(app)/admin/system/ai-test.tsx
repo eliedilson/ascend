@@ -18,20 +18,19 @@ export function AiTest() {
           start(async () => {
             setResult(null);
             const r = await testAi();
-            const name = (p: string) => (p === "openai" ? "OpenAI" : "Anthropic");
             setResult(
               !r.ok
                 ? { ok: false, text: r.error }
                 : r.instead
-                  ? { ok: true, text: `${name(r.provider)} answered in ${(r.ms / 1000).toFixed(1)} s, because ${name(r.provider === "openai" ? "anthropic" : "openai")} failed. Provider said: ${r.instead}` }
-                  : { ok: true, text: `${name(r.provider)} answered in ${(r.ms / 1000).toFixed(1)} s.` },
+                  ? { ok: true, text: `${r.provider} answered in ${(r.ms / 1000).toFixed(1)} s, because ${r.failed.join(" and ")} failed. Provider said: ${r.instead}` }
+                  : { ok: true, text: `${r.provider} answered in ${(r.ms / 1000).toFixed(1)} s.` },
             );
           })
         }
       >
         {pending ? "Asking the AI…" : "Test the AI connection"}
       </Button>
-      <p className="text-xs text-ink-faint">Sends one tiny request. If the chosen provider fails, the other one answers when its key is set; if both fail, people still get the built-in answers.</p>
+      <p className="text-xs text-ink-faint">Sends one tiny request. If the chosen provider fails, another one answers when its key is set; if all fail, people still get the built-in answers.</p>
       {result ? <Notice tone={result.ok ? "success" : "error"}>{result.text}</Notice> : null}
     </div>
   );

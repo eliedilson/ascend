@@ -181,7 +181,7 @@ export default async function PrivacyPage() {
         <li>{t.rich("<b>Vercel</b>: hosting of the website and app.", { b })}</li>
         <li>
           {t.rich(
-            "<b>An AI provider (Anthropic or OpenAI)</b>: when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.",
+            "<b>An AI provider (Anthropic, OpenAI or Google)</b>: when you use the AI coach or ask for AI plans and suggestions, the text needed to answer is sent to the provider: your question and relevant context such as your goals, challenges, progress and, when you ask about money, your savings progress. If no AI provider is configured, built-in answers are used and nothing is sent.",
             { b },
           )}
         </li>

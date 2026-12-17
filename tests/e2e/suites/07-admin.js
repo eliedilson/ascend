@@ -200,7 +200,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   r = await rest(ANON, 'POST', 'rpc/set_ai_provider', { p_provider: 'auto' }); check('nobody signed out can change it', r.status >= 400);
   r = await rest(ANON, 'POST', 'rpc/ai_provider_choice', {}); check('nobody signed out can read it', r.status >= 400);
   r = await rest(tc, 'GET', 'app_settings?select=*'); check('the settings table itself is closed', r.status >= 400 || r.text === '[]', r.status + ' ' + r.text.slice(0, 60));
-  r = await rest(ta, 'POST', 'rpc/set_ai_provider', { p_provider: 'gemini' }); check('an unknown provider is refused', r.status >= 400 && /Anthropic or OpenAI/.test(r.text), r.text.slice(0, 100));
+  r = await rest(ta, 'POST', 'rpc/set_ai_provider', { p_provider: 'mistral' }); check('an unknown provider is refused', r.status >= 400 && /OpenAI or Gemini/.test(r.text), r.text.slice(0, 100));
   r = await rest(ta, 'POST', 'rpc/set_ai_provider', { p_provider: 'anthropic' }); await page.reload(); await page.waitForSelector('[data-ai-provider=anthropic]');
   check('a stored choice whose key is missing is skipped, so the AI keeps working', /answered by OpenAI right now/.test(await page.locator('[data-ai-provider]').innerText()));
   await page.locator('[data-provider-option=auto]').click(); await page.waitForSelector('[data-ai-provider=auto]');

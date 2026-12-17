@@ -20,7 +20,7 @@ const count = async () => (await (await fetch(ANT + '/__count')).json()).count;
   await page.goto(B + '/admin/system');
   const pick = page.locator('[data-ai-provider]');
   check('with both keys, both providers can be picked', !(await pick.locator('[data-provider-option=anthropic]').isDisabled()) && !(await pick.locator('[data-provider-option=openai]').isDisabled()));
-  check('the page says who answers and that the other one backs it up', /answered by Anthropic right now/.test(await pick.innerText()) && /the other one answers instead/.test(await pick.innerText()), await pick.innerText());
+  check('the page says who answers and that the other one backs it up', /answered by Anthropic right now/.test(await pick.innerText()) && /another one with a key answers instead/.test(await pick.innerText()), await pick.innerText());
   let said = await test();
   check('the chosen provider answers when it works', /^Anthropic answered in [\d.]+ s\.$/.test(said.trim()), said);
 

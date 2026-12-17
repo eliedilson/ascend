@@ -2,7 +2,7 @@ import { Check, X } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ACTION_LABELS, getAdminIntegrations, getAdminLog, requireAdmin } from "@/lib/admin-data";
 import { aiChoice } from "@/lib/ai/choice";
-import { aiKeys, aiProvider } from "@/lib/ai/client";
+import { AI_PROVIDER_NAMES, aiKeys, aiProvider } from "@/lib/ai/client";
 import { AiProviderPicker } from "./ai-provider";
 import { AiTest } from "./ai-test";
 import { AnnounceForm } from "./announce-form";
@@ -20,7 +20,7 @@ export default async function AdminSystemPage() {
   const choice = await aiChoice();
   let using: string | null = null;
   try {
-    using = aiProvider(choice) === "openai" ? "OpenAI" : "Anthropic";
+    using = AI_PROVIDER_NAMES[aiProvider(choice)];
   } catch {
     using = null; // no key at all
   }

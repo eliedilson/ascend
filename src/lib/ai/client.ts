@@ -7,52 +7,65 @@ export const AI_MODEL = "claude-opus-5-5";
 
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5.5";
 
+/** Google's alias for its current fast model; GEMINI_MODEL names another. */
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+
 export class AiUnavailableError extends Error {}
 
-/** A failed call to a provider reached over plain HTTP (OpenAI). */
+/** A failed call to a provider reached over plain HTTP (OpenAI, Gemini). */
 export class AiHttpError extends Error {
   constructor(
     public status: number,
     public code: string | null = null,
+    public provider: "OpenAI" | "Gemini" = "OpenAI",
+    detail: string | null = null,
   ) {
-    super(`AI provider responded with ${status}`);
+    super(detail ? detail.slice(0, 300) : `AI provider responded with ${status}`);
   }
 }
 
-export type AiProvider = "anthropic" | "openai";
+export type AiProvider = "anthropic" | "openai" | "gemini";
+
+/** The order providers are used in when nothing was chosen, and tried in when one fails. */
+export const AI_PROVIDERS: AiProvider[] = ["anthropic", "openai", "gemini"];
+
+export const AI_PROVIDER_NAMES: Record<AiProvider, string> = { anthropic: "Anthropic", openai: "OpenAI", gemini: "Gemini" };
 
 export type AiChoice = "auto" | AiProvider;
 
+/** The Gemini key, under either of the names Google's own tools use. */
+export const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+
 /** Which provider keys this server holds. Only whether each is present; never the values. */
 export function aiKeys(): Record<AiProvider, boolean> {
-  return { anthropic: Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN), openai: Boolean(process.env.OPENAI_API_KEY) };
+  return { anthropic: Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN), openai: Boolean(process.env.OPENAI_API_KEY), gemini: Boolean(geminiKey()) };
 }
 
 /**
  * Which provider serves ASCEND AI. An admin's choice (Admin, System) comes first, then
- * AI_PROVIDER; a choice whose key is missing is skipped. Otherwise Anthropic is used
- * when its key is present, then OpenAI.
+ * AI_PROVIDER; a choice whose key is missing is skipped. Otherwise the first provider
+ * with a key is used: Anthropic, then OpenAI, then Gemini.
  */
 export function aiProvider(choice: AiChoice = "auto"): AiProvider {
-  const { anthropic: hasAnthropic, openai: hasOpenAi } = aiKeys();
-  if (choice === "openai" && hasOpenAi) return "openai";
-  if (choice === "anthropic" && hasAnthropic) return "anthropic";
-  const forced = process.env.AI_PROVIDER?.trim().toLowerCase();
-  if (forced === "openai" && hasOpenAi) return "openai";
-  if (forced === "anthropic" && hasAnthropic) return "anthropic";
-  if (hasAnthropic) return "anthropic";
-  if (hasOpenAi) return "openai";
-  throw new AiUnavailableError("ASCEND AI is not configured: add ANTHROPIC_API_KEY or OPENAI_API_KEY on the server.");
+  const keys = aiKeys();
+  const known = (v: string | undefined): AiProvider | null => AI_PROVIDERS.find((p) => p === v) ?? null;
+  const chosen = known(choice);
+  if (chosen && keys[chosen]) return chosen;
+  const forced = known(process.env.AI_PROVIDER?.trim().toLowerCase());
+  if (forced && keys[forced]) return forced;
+  const first = AI_PROVIDERS.find((p) => keys[p]);
+  if (first) return first;
+  throw new AiUnavailableError("ASCEND AI is not configured: add ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY on the server.");
 }
 
 /**
- * The providers to try, in order: the one aiProvider() picks, then the other one when
- * this server also holds its key. Throws AiUnavailableError when no key is set.
+ * The providers to try, in order: the one aiProvider() picks, then every other one this
+ * server also holds a key for. Throws AiUnavailableError when no key is set.
  */
 export function aiProviderOrder(choice: AiChoice = "auto"): AiProvider[] {
   const first = aiProvider(choice);
-  const second: AiProvider = first === "anthropic" ? "openai" : "anthropic";
-  return aiKeys()[second] ? [first, second] : [first];
+  const keys = aiKeys();
+  return [first, ...AI_PROVIDERS.filter((p) => p !== first && keys[p])];
 }
 
 /**
@@ -71,7 +84,7 @@ export function isProviderFailure(error: unknown): boolean {
 
 /** True for failures that will not clear by themselves in the next minute: a rejected key, no credit, no access to the model. */
 export function isLastingFailure(error: unknown): boolean {
-  if (error instanceof AiHttpError) return error.status === 401 || error.status === 403 || error.status === 404 || error.code === "insufficient_quota";
+  if (error instanceof AiHttpError) return error.status === 401 || error.status === 403 || error.status === 404 || error.code === "insufficient_quota" || error.code === "invalid_key";
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError || error instanceof Anthropic.NotFoundError) return true;
   return error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message);
 }
@@ -106,11 +119,14 @@ export function describeAiError(error: unknown): { status: number; message: stri
     return { status: 503, message: error.message };
   }
   if (error instanceof AiHttpError) {
-    if (error.status === 401 || error.status === 403) {
+    if (error.status === 401 || error.status === 403 || error.code === "invalid_key") {
       return { status: 503, message: "ASCEND AI is not configured correctly: the server's API key was rejected." };
     }
     if (error.code === "insufficient_quota") {
       return { status: 503, message: "ASCEND AI is unavailable: the AI provider account has no credits left. Add credits in the provider's billing settings." };
+    }
+    if (error.status === 404) {
+      return { status: 503, message: "ASCEND AI is not configured correctly: the AI model is not available to this API key." };
     }
     if (error.status === 429) {
       return { status: 429, message: "ASCEND AI is busy right now. Wait a moment and try again." };
@@ -144,7 +160,7 @@ export function describeAiError(error: unknown): { status: number; message: stri
 /** The provider's own words about a failure, for server logs and the admin test. Never contains the key. */
 export function rawAiError(error: unknown): string {
   if (error instanceof Anthropic.APIError) return `Anthropic ${error.status ?? "no status"}: ${error.message}`.slice(0, 400);
-  if (error instanceof AiHttpError) return `OpenAI ${error.status}${error.code ? ` (${error.code})` : ""}: ${error.message}`.slice(0, 400);
+  if (error instanceof AiHttpError) return `${error.provider} ${error.status}${error.code ? ` (${error.code})` : ""}: ${error.message}`.slice(0, 400);
   if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 400);
   return "Unknown error";
 }

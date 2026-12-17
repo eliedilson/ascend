@@ -134,7 +134,7 @@ export default async function AdminLaunchPage() {
       ? { state: "ok", label: "Push is set up", note: `${check.push.devices} device${check.push.devices === 1 ? "" : "s"} enabled, ${check.push.sent_7d} pushed in the last 7 days${check.push.pending ? `, ${check.push.pending} waiting` : ""}.` }
       : { state: "optional", label: "Push is not set up", note: "Create a key pair with “npx web-push generate-vapid-keys” and set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Vercel." },
   ];
-  const aiOn = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.OPENAI_API_KEY);
+  const aiOn = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
   const ai: Item[] = [aiOn ? { state: "ok", label: "An AI provider key is present", note: "Use the button to confirm the provider accepts it and the account has credit." } : { state: "optional", label: "No AI provider key", note: "Every AI feature uses its built-in fallback." }];
   const apps: Item[] = [
     has("STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET", "SUPABASE_SERVICE_ROLE_KEY") ? { state: "ok", label: "Strava keys are present", note: "Connect your own Strava from Profile → Connected apps to confirm the address below is registered." } : { state: "optional", label: "Strava is not set up", note: "Follow the steps below." },

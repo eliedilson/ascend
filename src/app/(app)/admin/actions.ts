@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { askWithInfo } from "@/lib/ai/starter-plan";
 import { currentAiOrder } from "@/lib/ai/choice";
-import { aiKeys, describeAiError, rawAiError } from "@/lib/ai/client";
+import { AI_PROVIDER_NAMES, aiKeys, describeAiError, rawAiError } from "@/lib/ai/client";
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
@@ -143,10 +143,10 @@ export async function announce(input: unknown): Promise<AdminResult<{ sent: numb
 
 /** Picks which provider answers ASCEND AI. The keys stay in the server's settings; only the choice is stored. */
 export async function setAiProvider(choice: unknown): Promise<AdminResult> {
-  const parsed = z.enum(["auto", "anthropic", "openai"]).safeParse(choice);
-  if (!parsed.success) return { ok: false, error: "Choose automatic, Anthropic or OpenAI." };
+  const parsed = z.enum(["auto", "anthropic", "openai", "gemini"]).safeParse(choice);
+  if (!parsed.success) return { ok: false, error: "Choose automatic, Anthropic, OpenAI or Gemini." };
   if (parsed.data !== "auto" && !aiKeys()[parsed.data]) {
-    return { ok: false, error: `This server has no ${parsed.data === "openai" ? "OpenAI" : "Anthropic"} key yet. Add it in the hosting settings and redeploy first.` };
+    return { ok: false, error: `This server has no ${AI_PROVIDER_NAMES[parsed.data]} key yet. Add it in the hosting settings and redeploy first.` };
   }
   const result = await call("set_ai_provider", { p_provider: parsed.data }, "The AI provider could not be changed. If the newest database file has not been run yet, run it first.");
   if (!result.ok) return result;
@@ -155,7 +155,7 @@ export async function setAiProvider(choice: unknown): Promise<AdminResult> {
 }
 
 /** Sends one tiny request to the AI provider so an admin can see whether it answers. */
-export async function testAi(): Promise<AdminResult<{ provider: string; ms: number; instead: string | null }>> {
+export async function testAi(): Promise<AdminResult<{ provider: string; ms: number; instead: string | null; failed: string[] }>> {
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_platform_admin");
   if (isAdmin !== true) return { ok: false, error: "Only ASCEND admins can do that." };
@@ -165,14 +165,14 @@ export async function testAi(): Promise<AdminResult<{ provider: string; ms: numb
     // When the chosen provider failed and the other one answered, say so, with the provider's own words.
     const instead = info.failed.length ? rawAiError(info.failed[0].error) : null;
     if (instead) console.error("[admin/test-ai] first provider failed:", instead);
-    return { ok: true, provider: info.provider, ms: Date.now() - started, instead };
+    return { ok: true, provider: AI_PROVIDER_NAMES[info.provider], ms: Date.now() - started, instead, failed: info.failed.map((f) => AI_PROVIDER_NAMES[f.provider]) };
   } catch (error) {
     const { status, message } = describeAiError(error);
     const raw = rawAiError(error);
     console.error("[admin/test-ai]", raw);
     // Admins see the provider's own words: that is what tells a missing credit from a bad key or model.
-    const both = (await currentAiOrder().catch(() => [])).length > 1;
-    return { ok: false, error: `${status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message} Provider said: ${raw}${both ? " The other provider was tried too and also failed." : ""}` };
+    const others = (await currentAiOrder().catch(() => [])).length - 1;
+    return { ok: false, error: `${status === 500 ? "The AI provider answered, but not in the expected form. Try again." : message} Provider said: ${raw}${others === 1 ? " The other provider was tried too and also failed." : others > 1 ? " The other providers were tried too and also failed." : ""}` };
   }
 }
 

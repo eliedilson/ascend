@@ -200,7 +200,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; whi
   t = await d.page.locator('#legal').innerText();
   check('the launch check flags the missing operator details', /do not yet say who runs ASCEND/.test(t) && /LEGAL_OPERATOR_NAME/.test(t) && /LEGAL_CONTACT_EMAIL/.test(t) && /LEGAL_COUNTRY/.test(t), t.slice(0, 200));
   check('the launch check asks for a lawyer’s review', /lawyer/.test(t));
-  check('all 16 database files are reported as run', /All 26 database files have been run/.test(await d.page.locator('#database').innerText()), (await d.page.locator('#database').innerText()).slice(0, 120));
+  check('all 16 database files are reported as run', /All 27 database files have been run/.test(await d.page.locator('#database').innerText()), (await d.page.locator('#database').innerText()).slice(0, 120));
   // a backup, recorded the way the workflow records it
   r = await rpc(b.tok, 'record_job_run', { p_job: 'backup', p_trigger: 'schedule', p_ok: true, p_summary: {} });
   check('members cannot record a backup', r.status >= 400, r.status);
@@ -216,7 +216,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; whi
   // ───────────── legal pages
   const vctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const v = await vctx.newPage();
   v.on('pageerror', e => errors.push('visitor PAGEERROR ' + e.message));
-  for (const [path, title, must] of [['/privacy', 'Privacy policy', ['Supabase', 'Vercel', 'Anthropic or OpenAI', 'Resend', 'Strava', 'Fitbit', 'Open Library', 'private by default', 'Delete account', '90 days', '16 and over', 'not sold']], ['/terms', 'Terms of use', ['at least 16 years old', 'not professional advice', 'financial', 'crisis', 'fake proof', 'currently free', 'Delete account']]]) {
+  for (const [path, title, must] of [['/privacy', 'Privacy policy', ['Supabase', 'Vercel', 'Anthropic, OpenAI or Google', 'Resend', 'Strava', 'Fitbit', 'Open Library', 'private by default', 'Delete account', '90 days', '16 and over', 'not sold']], ['/terms', 'Terms of use', ['at least 16 years old', 'not professional advice', 'financial', 'crisis', 'fake proof', 'currently free', 'Delete account']]]) {
     const resp = await v.goto(B + path);
     t = await v.locator('main').innerText();
     check(`${path} opens for a signed-out visitor`, resp.status() === 200 && (await v.locator('h1').innerText()) === title && new URL(v.url()).pathname === path, v.url());

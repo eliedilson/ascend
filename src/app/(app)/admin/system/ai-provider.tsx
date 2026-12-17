@@ -6,18 +6,19 @@ import { Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { setAiProvider } from "../actions";
 
-type Choice = "auto" | "anthropic" | "openai";
-const NAMES: Record<Choice, string> = { auto: "Automatic", anthropic: "Anthropic", openai: "OpenAI" };
+type Choice = "auto" | "anthropic" | "openai" | "gemini";
+const NAMES: Record<Choice, string> = { auto: "Automatic", anthropic: "Anthropic", openai: "OpenAI", gemini: "Gemini" };
 
 /** Lets an admin pick which provider answers ASCEND AI. A provider without a key cannot be picked. */
-export function AiProviderPicker({ choice, keys, using }: { choice: Choice; keys: { anthropic: boolean; openai: boolean }; using: string | null }) {
+export function AiProviderPicker({ choice, keys, using }: { choice: Choice; keys: { anthropic: boolean; openai: boolean; gemini: boolean }; using: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const options: { id: Choice; note: string; disabled: boolean }[] = [
-    { id: "auto", note: "Anthropic when it has a key, otherwise OpenAI", disabled: false },
+    { id: "auto", note: "The first with a key: Anthropic, OpenAI, Gemini", disabled: false },
     { id: "anthropic", note: keys.anthropic ? "Key set" : "No key on this server", disabled: !keys.anthropic },
     { id: "openai", note: keys.openai ? "Key set" : "No key on this server", disabled: !keys.openai },
+    { id: "gemini", note: keys.gemini ? "Key set" : "No key on this server", disabled: !keys.gemini },
   ];
   return (
     <div className="space-y-3" data-ai-provider={choice}>
@@ -25,10 +26,10 @@ export function AiProviderPicker({ choice, keys, using }: { choice: Choice; keys
         <h3 className="text-sm font-medium text-ink">AI provider</h3>
         <p className="mt-0.5 text-sm text-ink-muted">
           {using ? `ASCEND AI is answered by ${using} right now.` : "No provider key is set, so every AI feature uses its built-in answers."} The change applies to the next request; no redeploy is needed.{" "}
-          {keys.anthropic && keys.openai ? "If that provider fails, the other one answers instead." : "With both keys set, the other provider would answer whenever the chosen one fails."}
+          {[keys.anthropic, keys.openai, keys.gemini].filter(Boolean).length > 1 ? "If that provider fails, another one with a key answers instead." : "With more than one key set, another provider would answer whenever the chosen one fails."}
         </p>
       </div>
-      <div role="radiogroup" aria-label="AI provider" className="grid gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label="AI provider" className="grid gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <button
             key={o.id}

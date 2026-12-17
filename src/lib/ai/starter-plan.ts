@@ -7,7 +7,7 @@ import type { Answers, Plan, PlanChallenge } from "../plan";
 import { getLocale } from "../i18n/server";
 import { PILLARS } from "../pillars";
 import { currentAiOrder } from "./choice";
-import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, OPENAI_MODEL, anthropic, isLastingFailure, isProviderFailure, rawAiError, type AiProvider } from "./client";
+import { AI_MODEL, ASCEND_GUARDRAILS, AiHttpError, GEMINI_MODEL, OPENAI_MODEL, anthropic, geminiKey, isLastingFailure, isProviderFailure, rawAiError, type AiProvider } from "./client";
 
 export class PlanGenerationError extends Error {}
 
@@ -142,6 +142,63 @@ async function askOpenAi<T extends z.ZodType>(schema: T, user: string, system: s
   }
 }
 
+/** Gemini reads standard JSON Schema; the length keywords are left out, as for OpenAI. */
+function plainSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(plainSchema);
+  if (!node || typeof node !== "object") return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "$schema" || key === "minLength" || key === "maxLength") continue;
+    out[key] = plainSchema(value);
+  }
+  return out;
+}
+
+async function askGemini<T extends z.ZodType>(schema: T, user: string, system: string, timeoutMs: number): Promise<z.infer<T>> {
+  const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
+  const jsonSchema = plainSchema(z.toJSONSchema(schema));
+  const deadline = Date.now() + timeoutMs;
+  // First with the schema enforced by the provider. If the provider rejects the request itself
+  // (a schema feature it does not take), once more with the schema written into the instructions.
+  const call = (enforced: boolean) =>
+    fetch(`${base}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: enforced ? system : `${system}\n\nReturn one JSON object only, matching this JSON Schema exactly:\n${JSON.stringify(jsonSchema)}` }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { maxOutputTokens: 16000, responseMimeType: "application/json", ...(enforced ? { responseJsonSchema: jsonSchema } : {}) },
+      }),
+      signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+    });
+  type Failure = { error?: { status?: string; message?: string } } | null;
+  const failureOf = async (response: Response) => {
+    const failure = (await response.json().catch(() => null)) as Failure;
+    const message = failure?.error?.message ?? null;
+    const code = /api key not valid|api_key_invalid/i.test(message ?? "") ? "invalid_key" : (failure?.error?.status ?? null);
+    return new AiHttpError(response.status, code, "Gemini", message);
+  };
+  let response = await call(true);
+  if (response.status === 400) {
+    const failure = await failureOf(response);
+    if (failure.code === "invalid_key") throw failure;
+    response = await call(false);
+  }
+  if (!response.ok) throw await failureOf(response);
+
+  const data = (await response.json()) as { promptFeedback?: { blockReason?: string }; candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+  const candidate = data.candidates?.[0];
+  const reason = candidate?.finishReason;
+  if (data.promptFeedback?.blockReason || (reason && ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(reason))) throw new PlanGenerationError(REFUSED);
+  const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+  if (reason !== "STOP" || !text) throw new PlanGenerationError(INCOMPLETE);
+  try {
+    return schema.parse(JSON.parse(text));
+  } catch {
+    throw new PlanGenerationError(INCOMPLETE);
+  }
+}
+
 /**
  * Added to every prompt for a Portuguese speaker, so that ASCEND AI answers in their language.
  * The prompts themselves stay in English; nothing is added for English speakers.
@@ -179,8 +236,8 @@ const resting: Resting = ((globalThis as { __ascendAiResting?: Resting }).__asce
 export type AskInfo = { provider: AiProvider; failed: { provider: AiProvider; error: unknown }[] };
 
 /**
- * Asks the chosen provider and, when that provider itself fails, the other one this server
- * has a key for. A refusal or an unusable answer is never retried elsewhere.
+ * Asks the chosen provider and, when that provider itself fails, the others this server
+ * has a key for, one after another. A refusal or an unusable answer is never retried elsewhere.
  * `fresh` ignores what earlier requests learned, so the admin test always asks for real.
  */
 export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, system: string = SYSTEM, options: { fresh?: boolean } = {}): Promise<{ data: z.infer<T>; info: AskInfo }> {
@@ -199,7 +256,7 @@ export async function askWithInfo<T extends z.ZodType>(schema: T, user: string, 
     const left = BUDGET_MS - (Date.now() - started);
     if (failed.length && left < SECOND_TRY_NEEDS_MS) break;
     try {
-      const data = provider === "openai" ? await askOpenAi(schema, user, system, left) : await askAnthropic(schema, user, system, Math.min(left, 100_000));
+      const data = provider === "openai" ? await askOpenAi(schema, user, system, left) : provider === "gemini" ? await askGemini(schema, user, system, left) : await askAnthropic(schema, user, system, Math.min(left, 100_000));
       resting.delete(provider);
       if (failed.length) console.warn(`[ai] ${failed.map((f) => f.provider).join(", ")} failed, ${provider} answered instead:`, rawAiError(failed[0].error));
       return { data, info: { provider, failed } };

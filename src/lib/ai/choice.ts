@@ -13,7 +13,7 @@ export async function aiChoice(): Promise<AiChoice> {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("ai_provider_choice");
     if (error) return "auto";
-    return data === "anthropic" || data === "openai" ? data : "auto";
+    return data === "anthropic" || data === "openai" || data === "gemini" ? data : "auto";
   } catch {
     return "auto";
   }
