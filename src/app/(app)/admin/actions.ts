@@ -213,3 +213,112 @@ export async function resolveError(id: string, resolved: boolean): Promise<Admin
   if (!uuid.safeParse(id).success) return NOT_FOUND;
   return done(await call("admin_resolve_error", { p_error: id, p_resolved: resolved }, "The error could not be updated. Try again."));
 }
+
+// ───────────────────────────── Premium (manual payments) ─────────────────────────────
+const reason = z.string().trim().min(3, "Give a reason of at least 3 characters.").max(500, "Keep the reason under 500 characters.");
+
+/** Approves a waiting receipt for the given number of months, or rejects it with a reason the member sees. */
+export async function decidePayment(input: unknown): Promise<AdminResult> {
+  const parsed = z
+    .discriminatedUnion("approve", [
+      z.object({ id: z.uuid(), approve: z.literal(true), months: z.number().int().min(1, "Premium is given for 1 to 36 months.").max(36, "Premium is given for 1 to 36 months.") }),
+      z.object({ id: z.uuid(), approve: z.literal(false), reason }),
+    ])
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message?.startsWith("Invalid") ? "That was not valid." : (parsed.error.issues[0]?.message ?? "That was not valid.") };
+  const d = parsed.data;
+  const result = await call(
+    "admin_decide_payment",
+    d.approve ? { p_id: d.id, p_approve: true, p_reason: null, p_months: d.months } : { p_id: d.id, p_approve: false, p_reason: d.reason, p_months: null },
+    "The payment could not be updated. Try again.",
+  );
+  if (result.ok) revalidatePath("/premium", "layout");
+  return done(result);
+}
+
+/** Takes back an approval. The time it added is removed from the member's premium. */
+export async function voidPayment(id: string, why: string): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const text = reason.safeParse(why);
+  if (!text.success) return { ok: false, error: text.error.issues[0].message };
+  const result = await call("admin_void_payment", { p_id: id, p_reason: text.data }, "The payment could not be voided. Try again.");
+  if (result.ok) revalidatePath("/premium", "layout");
+  return done(result);
+}
+
+export type PremiumMember = { id: string; username: string; display_name: string | null; until: string | null; /** Their premium date is still ahead. */ active: boolean };
+/** Finds one member by their exact username, with their premium date. */
+export async function findPremiumMember(username: string): Promise<AdminResult<{ member: PremiumMember }>> {
+  const name = z.string().trim().min(1).max(60).safeParse(username);
+  if (!name.success) return { ok: false, error: "Type a username." };
+  const result = await call<Omit<PremiumMember, "active"> | null>("admin_premium_member", { p_username: name.data }, "The member could not be looked up. Try again.");
+  if (!result.ok) return result;
+  if (!result.data) return { ok: false, error: "Nobody has that username. Type it exactly, without the @." };
+  return { ok: true, member: { ...result.data, active: !!result.data.until && new Date(result.data.until).getTime() > Date.now() } };
+}
+
+/**
+ * Gives or extends one member's premium until the end of the given day (UTC). An empty
+ * day, or one that has passed, ends it. The member is found by their exact username.
+ */
+export async function setPremium(input: unknown): Promise<AdminResult<{ username: string; until: string | null }>> {
+  const parsed = z
+    .object({ username: z.string().trim().min(1, "Type a username.").max(60), day: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.")]), reason })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message?.startsWith("Invalid") ? "That was not valid." : (parsed.error.issues[0]?.message ?? "That was not valid.") };
+  const d = parsed.data;
+  let until: string | null = null;
+  if (d.day) {
+    const end = new Date(`${d.day}T23:59:59Z`);
+    if (Number.isNaN(end.getTime())) return { ok: false, error: "Pick a date." };
+    if (end.getTime() > Date.now()) until = end.toISOString();
+  }
+  const found = await findPremiumMember(d.username);
+  if (!found.ok) return found;
+  const result = await call("admin_set_premium", { p_user: found.member.id, p_until: until, p_reason: d.reason }, "Premium could not be changed. Try again.");
+  if (!result.ok) return result;
+  revalidatePath("/premium", "layout");
+  return { ok: true, username: found.member.username, until };
+}
+
+const planInput = z.object({
+  id: z.uuid().nullable(),
+  name: z.string().trim().min(1, "Give the plan a name.").max(60, "Keep the name under 60 characters."),
+  months: z.number().int().min(1, "A plan lasts 1 to 36 months.").max(36, "A plan lasts 1 to 36 months."),
+  price: z.number().positive("The price must be greater than zero.").max(9_999_999_999, "That price is too large."),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "Write the currency as three letters, such as EUR."),
+  active: z.boolean(),
+  sort: z.number().int().min(-1000).max(1000),
+});
+
+export async function savePlan(input: unknown): Promise<AdminResult> {
+  const parsed = planInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message?.startsWith("Invalid") ? "Fill in the name, the months, the price and the currency." : (parsed.error.issues[0]?.message ?? "That was not valid.") };
+  const p = parsed.data;
+  const result = await call(
+    "admin_save_plan",
+    { p_id: p.id, p_name: p.name, p_months: p.months, p_price: p.price, p_currency: p.currency, p_active: p.active, p_sort: p.sort },
+    "The plan could not be saved. Try again.",
+  );
+  if (result.ok) revalidatePath("/premium", "layout");
+  return done(result);
+}
+
+export async function savePremiumConfig(input: unknown): Promise<AdminResult> {
+  const parsed = z
+    .object({
+      enabled: z.boolean(),
+      instructions: z.string().trim().max(3000, "Keep the payment instructions under 3,000 characters."),
+      whatsapp: z.string().trim().max(30, "Write the WhatsApp number with its country code, 8 to 15 digits."),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message?.startsWith("Invalid") ? "That was not valid." : (parsed.error.issues[0]?.message ?? "That was not valid.") };
+  const c = parsed.data;
+  const result = await call("admin_save_premium_config", { p_enabled: c.enabled, p_instructions: c.instructions, p_whatsapp: c.whatsapp }, "The settings could not be saved. Try again.");
+  if (result.ok) revalidatePath("/", "layout");
+  return done(result);
+}

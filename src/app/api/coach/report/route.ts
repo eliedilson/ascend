@@ -5,6 +5,8 @@ import { libraryReport, writeReport } from "@/lib/ai/coach";
 import { monthStart, periodEnd, shiftDays, shiftMonths, weekStart, type MonthlyNarrative, type WeeklyNarrative } from "@/lib/coach";
 import { computeReportStats, getSnapshot } from "@/lib/coach-data";
 import { getT } from "@/lib/i18n/server";
+import { getPremium } from "@/lib/premium";
+import { isFree } from "@/lib/premium-limits";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
@@ -34,8 +36,11 @@ export async function POST(request: NextRequest) {
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const { count } = await supabase.from("ai_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
 
+  // Where subscriptions are on, the AI-written commentary is part of premium: a free member
+  // gets the built-in report, the same one everybody gets when the AI is unavailable.
+  const free = isFree(await getPremium());
   let narrative: WeeklyNarrative | MonthlyNarrative | null = null;
-  if ((count ?? 0) < DAILY_LIMIT) {
+  if (!free && (count ?? 0) < DAILY_LIMIT) {
     await supabase.from("ai_requests").insert({ user_id: user.id, kind: "report" });
     try {
       narrative = await writeReport(kind, stats, snapshot, `${start} to ${end}`);
@@ -59,5 +64,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t("The report could not be saved. Try again.") }, { status: 500 });
   }
   revalidatePath("/coach");
-  return NextResponse.json({ ok: true, id: data.id, fallback });
+  return NextResponse.json({ ok: true, id: data.id, fallback, ...(free ? { premium: false } : {}) });
 }

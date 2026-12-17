@@ -12,12 +12,13 @@ import { useT } from "@/lib/i18n/client";
 import { removeUserBook, updateUserBook } from "@/lib/library/actions";
 import { uploadIdOf, type LibraryBook } from "@/lib/library/types";
 import { MAX_UPLOAD_AUTHOR, MAX_UPLOAD_TITLE, MAX_USER_BOOKS } from "@/lib/library/upload/shared";
+import { PREMIUM_USER_BOOKS } from "@/lib/premium-limits";
 
 /**
  * The person's own books: a shelf like the others, a way to add one, and a list to remove
  * them from. Private to the person; nothing here is shown to anyone else.
  */
-export function MyBooks({ books, onOpen, onNear }: { books: LibraryBook[]; onOpen: (book: LibraryBook, cover: HTMLElement) => void; onNear: (book: LibraryBook) => void }) {
+export function MyBooks({ books, onOpen, onNear, limit = MAX_USER_BOOKS }: { books: LibraryBook[]; onOpen: (book: LibraryBook, cover: HTMLElement) => void; onNear: (book: LibraryBook) => void; /** How many books this person may keep: fewer without premium, where subscriptions are on. */ limit?: number }) {
   const t = useT();
   const router = useRouter();
   const section = useRef<HTMLElement>(null);
@@ -171,7 +172,7 @@ export function MyBooks({ books, onOpen, onNear }: { books: LibraryBook[]; onOpe
         <EmptyState title={t("No books of your own yet")} body={t("Add an EPUB, a PDF or a text file and read it here, like any book on the shelves. It stays private to you.")} action={add} />
       )}
 
-      {adding ? <AddBookDialog full={books.length >= MAX_USER_BOOKS} onClose={closeDialog} onAdded={added} /> : null}
+      {adding ? <AddBookDialog full={books.length >= limit} limit={limit} premium={limit < PREMIUM_USER_BOOKS} onClose={closeDialog} onAdded={added} /> : null}
     </section>
   );
 }

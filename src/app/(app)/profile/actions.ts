@@ -105,7 +105,7 @@ export async function setFrame(frame: number): Promise<{ ok: boolean; error?: st
   return { ok: true };
 }
 
-const BUCKETS = ["avatars", "proofs", "dreams", "books"] as const;
+const BUCKETS = ["avatars", "proofs", "dreams", "books", "receipts"] as const;
 
 /**
  * Deletes the signed-in person's account and everything that belongs to it. The service

@@ -4,11 +4,12 @@ import { coachReply, libraryReply, type CoachAttachments, type Turn } from "@/li
 import { attachmentInfo, MAX_ATTACHMENT_TEXT, MAX_ATTACHMENTS, MAX_IMAGE_BASE64 } from "@/lib/coach";
 import { getSnapshot } from "@/lib/coach-data";
 import { getT } from "@/lib/i18n/server";
+import { getPremium } from "@/lib/premium";
+import { FREE_COACH_DAILY, isFree, PREMIUM_COACH_DAILY } from "@/lib/premium-limits";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
 
-const DAILY_LIMIT = 60;
 const name = z
   .string()
   .trim()
@@ -60,6 +61,12 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: t("Sign in to continue.") }, { status: 401 });
 
+  // Where subscriptions are on, attachments are part of premium, and the daily allowance is smaller without it.
+  // Decided here, on the server, whatever the page showed.
+  const free = isFree(await getPremium());
+  if (free && sent.length) return NextResponse.json({ error: t("Attachments are part of premium. Your message was not sent."), premium: true }, { status: 403 });
+  const dailyLimit = free ? FREE_COACH_DAILY : PREMIUM_COACH_DAILY;
+
   let conversationId = parsed.data.conversationId;
   let history: Turn[] = [];
   if (conversationId) {
@@ -94,7 +101,8 @@ export async function POST(request: NextRequest) {
   const { count } = await supabase.from("ai_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
 
   let reply: string | null = null;
-  if ((count ?? 0) < DAILY_LIMIT) {
+  const withinAllowance = (count ?? 0) < dailyLimit;
+  if (withinAllowance) {
     await supabase.from("ai_requests").insert({ user_id: user.id, kind: "coach" });
     try {
       reply = await coachReply(snapshot, history, message, attachments);
@@ -114,5 +122,6 @@ export async function POST(request: NextRequest) {
   if (answerError || !answer) return NextResponse.json({ error: t("The reply could not be saved. Try again.") }, { status: 500 });
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 
-  return NextResponse.json({ conversationId, messages: [{ ...mine, attachments: attachmentInfo(stored) }, answer], fallback });
+  // A free member who has used the day's allowance is told so once, by the page, with a link to premium.
+  return NextResponse.json({ conversationId, messages: [{ ...mine, attachments: attachmentInfo(stored) }, answer], fallback, ...(free && !withinAllowance ? { allowanceUsed: FREE_COACH_DAILY } : {}) });
 }

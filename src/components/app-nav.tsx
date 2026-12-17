@@ -59,6 +59,7 @@ export function BottomTabs() {
   return (
     <nav
       aria-label={t("Main")}
+      data-app-chrome=""
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">

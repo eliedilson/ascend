@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
-import { getBooksCount, getOverview, type Overview } from "@/lib/admin-data";
+import { getBooksCount, getOverview, getPremiumOverview, type Overview } from "@/lib/admin-data";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
 
 function Stat({ label, value, hint, href, tone }: { label: string; value: number | string; hint?: string; href?: string; tone?: "warn" }) {
@@ -83,7 +83,7 @@ const AI_LABELS: Record<string, string> = {
 };
 
 export default async function AdminOverviewPage() {
-  const [o, books] = await Promise.all([getOverview(), getBooksCount()]);
+  const [o, books, premium] = await Promise.all([getOverview(), getBooksCount(), getPremiumOverview()]);
   const c = (k: string) => o.challenges[k] ?? 0;
   const finished = c("completed") + c("failed");
   const aiTotal = Object.values(o.ai_7d).reduce((a, b) => a + b, 0);
@@ -100,6 +100,9 @@ export default async function AdminOverviewPage() {
         <Stat label="New this week" value={o.new_7d} hint={`${o.new_30d} in 30 days`} />
         <Stat label="Active this week" value={o.active_7d} hint="Signed in or did something" />
         <Stat label="Open reports" value={o.reports_open} hint={o.reports_stale ? `${o.reports_stale} older than 3 days` : "None waiting long"} href="/admin/reports" tone="warn" />
+        {premium ? (
+          <Stat label="Receipts to review" value={premium.pending} hint={`${premium.members} with premium · ${premium.ending_14d} ending within 14 days`} href="/admin/payments" tone="warn" />
+        ) : null}
         <Stat label="Squads" value={o.squads} hint={`${o.in_squads} people in a squad`} href="/admin/squads" />
         <Stat label="Challenges running" value={c("active")} hint={`${c("draft")} drafts`} />
         <Stat label="Completed" value={c("completed")} hint={finished ? `${Math.round((c("completed") / finished) * 100)}% of those finished` : "None finished yet"} />

@@ -21,7 +21,7 @@ type Search = { status: "idle" } | { status: "loading" } | { status: "error" } |
 const sourceName = (id: LibrarySource) => LIBRARY_SOURCES.find((s) => s.id === id)?.name ?? id;
 const MIN_QUERY = 2;
 
-export function LibraryView({ shelves, reading, myBooks, initialQuery }: { shelves: Shelf[]; reading: ReadingPosition[]; /** The person's own books, or null where they are not available yet. */ myBooks: LibraryBook[] | null; initialQuery: string }) {
+export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit }: { shelves: Shelf[]; reading: ReadingPosition[]; /** The person's own books, or null where they are not available yet. */ myBooks: LibraryBook[] | null; initialQuery: string; /** How many books of their own this person may keep. */ bookLimit?: number }) {
   const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -242,7 +242,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery }: { shelv
         </section>
       ) : null}
 
-      {myBooks ? <MyBooks books={myBooks} onOpen={open} onNear={near} /> : null}
+      {myBooks ? <MyBooks books={myBooks} onOpen={open} onNear={near} limit={bookLimit} /> : null}
 
       {shelves.length ? (
         shelves.map((shelf) => (

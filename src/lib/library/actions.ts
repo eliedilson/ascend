@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getT } from "@/lib/i18n/server";
+import { getPremium } from "@/lib/premium";
+import { FREE_USER_BOOKS, isFree, PREMIUM_USER_BOOKS } from "@/lib/premium-limits";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_BLOCK_CHARS } from "./parse";
 import { MAX_STORED_BYTES, MAX_STORED_CHAPTERS, MAX_STORED_CHARS, STORED_TITLE } from "./stored-text";
@@ -150,7 +152,7 @@ const bookPaths = (userId: string, id: string) => ({ text: `${userId}/${id}/text
  * placed its text (and cover) in the person's own folder of the private bucket; here the
  * stored text is read back and checked, and the database records the book. Private to them.
  */
-export async function addUserBook(input: NewBookInput): Promise<Result> {
+export async function addUserBook(input: NewBookInput): Promise<Result | { ok: false; error: string; premium: true }> {
   const t = await getT();
   const failed = t("That book could not be added. Try again.");
   try {
@@ -167,6 +169,16 @@ export async function addUserBook(input: NewBookInput): Promise<Result> {
       const { data: existing } = await supabase.from("user_books").select("id").eq("id", book.id).maybeSingle();
       if (!existing) await storage.remove([paths.text, paths.cover]).catch(() => undefined);
     };
+
+    // Where subscriptions are on, a member without premium keeps up to five books of their own.
+    // The books they already have are never touched: only adding one more is refused.
+    if (isFree(await getPremium())) {
+      const { count } = await supabase.from("user_books").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id);
+      if ((count ?? 0) >= FREE_USER_BOOKS) {
+        await discard();
+        return { ok: false, error: t("Without premium you can keep up to {n} books of your own. Premium raises this to {m}.", { n: FREE_USER_BOOKS, m: PREMIUM_USER_BOOKS }), premium: true };
+      }
+    }
 
     const { data: file, error: missing } = await storage.download(paths.text);
     if (missing || !file) return { ok: false, error: failed };

@@ -25,6 +25,14 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
       console.error("[job/daily]", error.message);
       return finish(false, { error: "The reminders could not be generated." });
     }
+    // Premium: the reminders before it ends and the note when it has. Before the premium
+    // database file is run this function does not exist; that is not a failure of the job.
+    await admin.rpc("premium_reminders").then(
+      ({ error: premiumError }) => {
+        if (premiumError && !["PGRST202", "42883"].includes(premiumError.code ?? "")) console.error("[job/daily] premium reminders:", premiumError.message);
+      },
+      () => undefined,
+    );
     // Connected apps: refresh the connections that have not been imported for a while.
     let imported = 0;
     const { data: due } = await admin.rpc("integrations_due", { p_limit: 40 });

@@ -15,6 +15,10 @@ export const NOTIFICATION_TYPES = [
   "announcement",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+/** Notifications about payments and premium dates. They have no setting of their own: always shown in the app, not emailed by default. */
+export const PREMIUM_NOTIFICATION_TYPES = ["premium_receipt", "premium_approved", "premium_rejected", "premium_voided", "premium_changed", "premium_ending", "premium_ended"] as const;
+/** Every kind a notification can be. */
+export type AnyNotificationType = NotificationType | (typeof PREMIUM_NOTIFICATION_TYPES)[number];
 
 export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: string; emailDefault: boolean }> = {
   deadline: { label: "Deadline reminders", hint: "Three days before, one day before and on the day.", emailDefault: true },
@@ -31,7 +35,7 @@ export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: 
 
 export type Notification = {
   id: string;
-  type: NotificationType;
+  type: AnyNotificationType;
   title: string;
   body: string;
   link: string | null;

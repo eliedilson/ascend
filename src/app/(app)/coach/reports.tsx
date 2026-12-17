@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PillarIcon } from "@/components/pillar";
 import { Button } from "@/components/ui/button";
+import { premiumLink } from "@/components/premium/premium-note";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
 import type { MonthlyNarrative, Report, WeeklyNarrative } from "@/lib/coach";
@@ -18,7 +19,7 @@ const OPTIONS = [
   { kind: "monthly", period: "current", label: "This month so far" },
 ] as const;
 
-export function Reports({ reports }: { reports: Report[] }) {
+export function Reports({ reports, free = false }: { reports: Report[]; /** Subscriptions are on and this person has no premium: reports come from the built-in rules. */ free?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function Reports({ reports }: { reports: Report[] }) {
         <ul className="mt-4 space-y-3">
           {reports.map((r) => (
             <li key={r.id}>
-              <ReportCard report={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />
+              <ReportCard report={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} free={free} />
             </li>
           ))}
         </ul>
@@ -79,7 +80,7 @@ export function Reports({ reports }: { reports: Report[] }) {
   );
 }
 
-function ReportCard({ report: r, open, onToggle }: { report: Report; open: boolean; onToggle: () => void }) {
+function ReportCard({ report: r, open, onToggle, free }: { report: Report; open: boolean; onToggle: () => void; free: boolean }) {
   const t = useT();
   const s = r.stats;
   const title =
@@ -100,7 +101,11 @@ function ReportCard({ report: r, open, onToggle }: { report: Report; open: boole
       </button>
       {open ? (
         <div className="border-t border-line px-5 pb-6 pt-5 sm:px-6">
-          {r.source === "library" ? (
+          {r.source === "library" && free ? (
+            <div className="mb-4" data-premium-note-lock="report">
+              <Notice tone="info">{t.rich("This commentary was written from your numbers by ASCEND’s built-in rules. <a>Premium</a> adds the report written by ASCEND AI.", { a: premiumLink })}</Notice>
+            </div>
+          ) : r.source === "library" ? (
             <div className="mb-4">
               <Notice tone="info">{t("ASCEND AI is unavailable right now, so the commentary was written from your numbers by ASCEND’s built-in rules. Rebuild it any time.")}</Notice>
             </div>

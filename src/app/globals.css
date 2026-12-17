@@ -1038,3 +1038,49 @@ input[type="range"]::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .nav-progress > span { width: 100%; animation: none; opacity: 0.7; }
 }
+
+/* ───────── Premium: the payment confirmation, printed ─────────
+ * Only on the page that holds the confirmation ([data-confirmation]). The app's sidebar,
+ * top bar, bottom tabs, install banner and the print button are left out, and the
+ * document prints black on white on one A4 page, whichever theme is on.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  html:has([data-confirmation]) {
+    color-scheme: light !important;
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-2: #ffffff !important;
+    --surface-3: #ffffff !important;
+    --border: #bdbdbd !important;
+    --border-strong: #8a8a8a !important;
+    --text: #000000 !important;
+    --text-muted: #1f1f1f !important;
+    --text-faint: #3a3a3a !important;
+    --primary: #000000 !important;
+    background: #ffffff !important;
+  }
+  html:has([data-confirmation]) body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  html:has([data-confirmation]) :is([data-app-chrome], [data-install-banner], [data-print-hide], [data-nav-progress]) {
+    display: none !important;
+  }
+  html:has([data-confirmation]) [data-app-shell] {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  html:has([data-confirmation]) main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  [data-confirmation] {
+    border: 0 !important;
+    padding: 0 !important;
+    break-inside: avoid;
+  }
+}

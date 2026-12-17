@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUp, AudioLines, Check, Copy, FileText, Mic, Paperclip, Square, Volume2, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, Copy, FileText, Lock, Mic, Paperclip, Square, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { premiumLink } from "@/components/premium/premium-note";
 import { cn } from "@/lib/cn";
 import { MAX_ATTACHMENTS } from "@/lib/coach";
 import { ATTACHMENT_ACCEPT, AttachmentError, readAttachment, releaseAttachment, type AttachmentProblem, type PendingAttachment } from "@/lib/coach-attachments";
@@ -68,8 +69,12 @@ type Send = (text: string, attachments: PendingAttachment[]) => Promise<string |
  * Where a message to ASCEND AI is written: a box that grows with the text, Enter to send
  * (Shift+Enter for a new line), files and pictures attached by button, paste or drop,
  * dictation by voice, and a spoken conversation, where the browser offers them.
+ *
+ * `locked` is for a member without premium where subscriptions are on: the paperclip and
+ * the talk button stay where they are with a small lock, and pressing one shows a short
+ * note with a link to premium instead. (The server refuses attachments from them as well.)
  */
-export function Composer({ value, onChange, onSend, sending, maxLength }: { value: string; onChange: (next: string) => void; onSend: Send; sending: boolean; maxLength: number }) {
+export function Composer({ value, onChange, onSend, sending, maxLength, locked = false }: { value: string; onChange: (next: string) => void; onSend: Send; sending: boolean; maxLength: number; locked?: boolean }) {
   const t = useT();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -78,6 +83,7 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
   const spokenBase = useRef("");
   const [listening, setListening] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [premiumNote, setPremiumNote] = useState<"attach" | "talk" | null>(null);
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [reading, setReading] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -165,6 +171,7 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
   const addFiles = useCallback(
     async (files: File[]) => {
       if (!files.length) return;
+      if (locked) return setPremiumNote("attach");
       setNote(null);
       const room = MAX_ATTACHMENTS - held.current.length;
       if (files.length > room) setNote(t("Attach up to four files to one message."));
@@ -180,7 +187,7 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
         }
       }
     },
-    [problemText, t],
+    [locked, problemText, t],
   );
   const removeAttachment = (id: string) =>
     setAttachments((list) => {
@@ -271,6 +278,7 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
   }, [listenForTurn]);
 
   const startTalk = () => {
+    if (locked) return setPremiumNote("talk");
     if (sending || talking.current) return;
     if (listening) stopListening();
     setNote(null);
@@ -418,9 +426,16 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
               void addFiles(files);
             }}
           />
-          <button type="button" data-attach="" disabled={attachments.length >= MAX_ATTACHMENTS} aria-label={t("Attach a file or picture")} title={t("Attach a file or picture")} onClick={() => picker.current?.click()} className={tool}>
-            <Paperclip size={17} aria-hidden />
-          </button>
+          {locked ? (
+            <button type="button" data-attach="" data-locked="true" aria-label={t("Attach a file or picture (part of premium)")} title={t("Attach a file or picture (part of premium)")} onClick={() => setPremiumNote("attach")} className={cn(tool, "relative")}>
+              <Paperclip size={17} aria-hidden />
+              <Lock size={9} strokeWidth={2.5} className="absolute bottom-1 right-1 text-ink-faint" aria-hidden />
+            </button>
+          ) : (
+            <button type="button" data-attach="" disabled={attachments.length >= MAX_ATTACHMENTS} aria-label={t("Attach a file or picture")} title={t("Attach a file or picture")} onClick={() => picker.current?.click()} className={tool}>
+              <Paperclip size={17} aria-hidden />
+            </button>
+          )}
           {canDictate ? (
             <button type="button" data-voice="" aria-pressed={listening} aria-label={listening ? t("Stop dictating") : t("Dictate by voice")} title={listening ? t("Stop dictating") : t("Dictate by voice")} onClick={listening ? stopListening : startListening} className={cn(tool, listening && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary")}>
               {listening ? <Square size={15} aria-hidden /> : <Mic size={17} aria-hidden />}
@@ -436,7 +451,12 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
               {value.length}/{maxLength}
             </span>
           ) : null}
-          {canTalk ? (
+          {canTalk && locked ? (
+            <button type="button" data-talk-start="" data-locked="true" aria-label={t("Talk with ASCEND AI (part of premium)")} title={t("Talk with ASCEND AI (part of premium)")} onClick={startTalk} className={cn(tool, "relative")}>
+              <AudioLines size={17} aria-hidden />
+              <Lock size={9} strokeWidth={2.5} className="absolute bottom-1 right-1 text-ink-faint" aria-hidden />
+            </button>
+          ) : canTalk ? (
             <button type="button" data-talk-start="" disabled={sending} aria-label={t("Talk with ASCEND AI")} title={t("Talk with ASCEND AI")} onClick={startTalk} className={tool}>
               <AudioLines size={17} aria-hidden />
             </button>
@@ -446,6 +466,13 @@ export function Composer({ value, onChange, onSend, sending, maxLength }: { valu
           </button>
         </div>
       </div>
+      {locked && premiumNote ? (
+        <p className="mt-2 px-1 text-xs leading-relaxed text-ink-muted" role="status" data-premium-note-lock={premiumNote}>
+          {premiumNote === "attach"
+            ? t.rich("Attachments are part of premium. <a>See premium</a>", { a: premiumLink })
+            : t.rich("Spoken conversation is part of premium. Dictating by voice stays free. <a>See premium</a>", { a: premiumLink })}
+        </p>
+      ) : null}
     </form>
   );
 }

@@ -37,6 +37,8 @@ function title(t: T, text: string): string {
   if (m) return t("Your {n}-week streak is at risk", { n: m[1] });
   m = /^Your (\d+)-week streak: one verified challenge keeps it going$/.exec(text);
   if (m) return t("Your {n}-week streak: one verified challenge keeps it going", { n: m[1] });
+  m = /^Your premium ends in (\d+) days$/.exec(text);
+  if (m) return t("Your premium ends in {n} days", { n: m[1] });
   for (const tail of AFTER_NAME) if (text.endsWith(tail) && text.length > tail.length) return t(`{name}${tail}`, { name: text.slice(0, -tail.length) });
   for (const head of BEFORE_TITLE) if (text.startsWith(head) && text.length > head.length) return t(`${head}{title}`, { title: text.slice(head.length) });
   return t(text);
@@ -51,6 +53,18 @@ function body(t: T, text: string): string {
   if (m) return t("“{title}” was removed from the library by ASCEND. Your own challenge is not affected.", { title: m[1] });
   m = /^An ASCEND admin removed your public profile: (.*) Your squad and your own progress are not affected\.$/.exec(text);
   if (m) return t("An ASCEND admin removed your public profile: {reason} Your squad and your own progress are not affected.", { reason: m[1] });
+  // Premium: dates are written by the database as YYYY-MM-DD and shown the reader's way.
+  m = /^Premium is active until (\d{4}-\d{2}-\d{2})\. Your confirmation is ready\.$/.exec(text);
+  if (m) return t("Premium is active until {date}. Your confirmation is ready.", { date: t.date(m[1]) });
+  m = /^Premium is active until (\d{4}-\d{2}-\d{2})\.$/.exec(text);
+  if (m) return t("Premium is active until {date}.", { date: t.date(m[1]) });
+  m = /^It ends on (\d{4}-\d{2}-\d{2}) and does not renew by itself\. Everything you made stays\.$/.exec(text);
+  if (m) return t("It ends on {date} and does not renew by itself. Everything you made stays.", { date: t.date(m[1]) });
+  m = /^Plan: (.+)\. Open Payments in the admin area to review it\.$/.exec(text);
+  if (m) return t("Plan: {plan}. Open Payments in the admin area to review it.", { plan: m[1] });
+  // What an admin wrote as the reason stays as they wrote it.
+  m = /^Reason: ([\s\S]*)$/.exec(text);
+  if (m) return t("Reason: {reason}", { reason: m[1] });
   // Fixed sentences, and badge descriptions, are in the dictionary; anything else comes back unchanged.
   return t(text);
 }
@@ -95,4 +109,20 @@ export const NOTIFICATION_SENTENCES: string[] = [
   "They will see what you share with the community.",
   "Your profile was removed from the community",
   "New comment on your post",
+  // Premium
+  "A payment receipt is waiting for review",
+  "Plan: {plan}. Open Payments in the admin area to review it.",
+  "Your payment was confirmed",
+  "Premium is active until {date}. Your confirmation is ready.",
+  "Your payment receipt was not accepted",
+  "A payment confirmation was withdrawn",
+  "Reason: {reason}",
+  "Your premium was updated",
+  "Premium is active until {date}.",
+  "Your premium has ended",
+  "An ASCEND admin ended it. Everything you made is still here.",
+  "Everything you made is still here, and the free features stay as they are.",
+  "Your premium ends tomorrow",
+  "Your premium ends in {n} days",
+  "It ends on {date} and does not renew by itself. Everything you made stays.",
 ];

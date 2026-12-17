@@ -1,18 +1,18 @@
 "use client";
 
-import { Award, Bell, Megaphone, Lightbulb, CalendarClock, FileText, Flame, Handshake, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { Award, BadgeCheck, Bell, Hourglass, Megaphone, Lightbulb, CalendarClock, FileText, Flame, Handshake, Receipt, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
-import type { Notification, NotificationType } from "@/lib/coach";
+import type { AnyNotificationType, Notification } from "@/lib/coach";
 import { useT } from "@/lib/i18n/client";
 import { translateNotification } from "@/lib/i18n/notifications";
 import type { T } from "@/lib/i18n/translate";
 import { deleteNotification, markNotificationsRead } from "./actions";
 
-const ICONS: Record<NotificationType, LucideIcon> = {
+const ICONS: Record<AnyNotificationType, LucideIcon> = {
   deadline: CalendarClock,
   streak_risk: Flame,
   verification_request: ShieldCheck,
@@ -23,6 +23,13 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   report_ready: FileText,
   achievement: Award,
   announcement: Megaphone,
+  premium_receipt: Receipt,
+  premium_approved: BadgeCheck,
+  premium_rejected: Receipt,
+  premium_voided: Receipt,
+  premium_changed: BadgeCheck,
+  premium_ending: Hourglass,
+  premium_ended: Hourglass,
 };
 
 function when(iso: string, t: T): string {

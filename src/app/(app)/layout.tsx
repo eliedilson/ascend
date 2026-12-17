@@ -36,13 +36,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const name = profile.display_name || profile.username;
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-64" data-app-shell="">
       <NavProgress />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-primary-fill focus:px-3 focus:py-2 focus:text-sm focus:text-white">
         {t("Skip to content")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-bg px-4 py-6 lg:flex">
+      <aside data-app-chrome="" className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-bg px-4 py-6 lg:flex">
         <Link href="/dashboard" className="px-2" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
@@ -62,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
+      <header data-app-chrome="" className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
         <Link href="/dashboard" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>

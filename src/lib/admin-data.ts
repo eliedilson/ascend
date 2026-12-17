@@ -181,7 +181,85 @@ export const ACTION_LABELS: Record<string, string> = {
   ai_provider: "Changed the AI provider",
   community_hide: "Removed a profile from the community",
   community_unhide: "Restored a profile to the community",
+  payment_approved: "Approved a payment",
+  payment_rejected: "Rejected a payment receipt",
+  payment_voided: "Voided a payment",
+  premium_set: "Set premium by hand",
+  premium_ended: "Ended premium by hand",
+  plan_created: "Created a premium plan",
+  plan_edited: "Edited a premium plan",
+  plan_deactivated: "Deactivated a premium plan",
+  premium_on: "Switched subscriptions on",
+  premium_off: "Switched subscriptions off",
+  premium_settings: "Changed the premium settings",
 };
+
+// ───────────────────────────── Premium (manual payments) ─────────────────────────────
+export const PAYMENT_STATUSES = ["pending", "approved", "rejected", "voided"] as const;
+export type AdminPaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export type AdminPayment = {
+  id: string;
+  number: number;
+  user_id: string;
+  plan_name: string;
+  months: number;
+  amount: number;
+  currency: string;
+  reference: string;
+  receipt_path: string;
+  note: string | null;
+  status: AdminPaymentStatus;
+  reason: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  decided_at: string | null;
+  created_at: string;
+  display_name: string | null;
+  username: string | null;
+  decided_by_name: string | null;
+  /** The member's premium end date, if they have one, and whether it is still ahead. */
+  until: string | null;
+  premium_now: boolean;
+  /** A link to the receipt that works for ten minutes, made with the admin's own session. */
+  receipt_url: string | null;
+};
+/** The payments in one state, each with a short-lived link to its receipt. Null before the premium database file is run. */
+export async function getAdminPayments(status: AdminPaymentStatus): Promise<AdminPayment[] | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_payments", { p_status: status });
+  if (error || !Array.isArray(data)) return null;
+  const rows = data as Omit<AdminPayment, "receipt_url" | "premium_now">[];
+  const now = Date.now();
+  const urls = new Map<string, string>();
+  const paths = rows.map((r) => r.receipt_path).filter(Boolean);
+  if (paths.length) {
+    try {
+      const { data: signed } = await supabase.storage.from("receipts").createSignedUrls(paths, 600);
+      for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    } catch {
+      // No link: the page says the receipt could not be opened.
+    }
+  }
+  return rows.map((r) => ({ ...r, amount: Number(r.amount), number: Number(r.number), premium_now: !!r.until && new Date(r.until).getTime() > now, receipt_url: urls.get(r.receipt_path) ?? null }));
+}
+
+export type AdminPlan = { id: string; name: string; months: number; price: number; currency: string; active: boolean; sort: number };
+export type PremiumSettings = { enabled: boolean; instructions: string | null; whatsapp: string | null; updated_at: string | null; plans: AdminPlan[] };
+/** Null before the premium database file is run. */
+export async function getPremiumSettings(): Promise<PremiumSettings | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_premium_settings");
+  if (error || !data) return null;
+  const s = data as PremiumSettings;
+  return { ...s, plans: (s.plans ?? []).map((p) => ({ ...p, price: Number(p.price) })) };
+}
+
+/** Counts for the overview. Null before the premium database file is run. */
+export async function getPremiumOverview(): Promise<{ pending: number; members: number; ending_14d: number } | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_premium_overview");
+  return error || !data ? null : (data as { pending: number; members: number; ending_14d: number });
+}
 
 export function shortDate(iso: string | null): string {
   if (!iso) return "never";

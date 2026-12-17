@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { BookCover } from "@/components/library/book-cover";
+import { premiumLink } from "@/components/premium/premium-note";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -13,7 +14,7 @@ import { MAX_UPLOAD_AUTHOR, MAX_UPLOAD_TITLE, MAX_USER_BOOKS, parseBookFile, Upl
 import { createClient } from "@/lib/supabase/client";
 
 type Step = "pick" | "reading" | "confirm" | "saving";
-type Failure = { message: string; retry: "save" | "pick" };
+type Failure = { message: string; retry: "save" | "pick"; /** Refused because of the limit without premium: a link to premium is shown. */ premium?: boolean };
 
 const ACCEPT = ".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain";
 
@@ -31,7 +32,7 @@ function newId(): string {
  * its text and a cover picture, to the person's private folder. The dialog walks through
  * choosing the file, reading it, checking its name, and putting it on the shelf.
  */
-export function AddBookDialog({ full, onClose, onAdded }: { /** The person already has as many books as they may keep. */ full: boolean; onClose: () => void; onAdded: () => void }) {
+export function AddBookDialog({ full, limit = MAX_USER_BOOKS, premium = false, onClose, onAdded }: { /** The person already has as many books as they may keep. */ full: boolean; /** How many that is, for this person. */ limit?: number; /** The limit is the one without premium: say so, with a link. */ premium?: boolean; onClose: () => void; onAdded: () => void }) {
   const t = useT();
   const heading = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -121,8 +122,8 @@ export function AddBookDialog({ full, onClose, onAdded }: { /** The person alrea
     if (!book || !title.trim()) return;
     setFailure(null);
     setStep("saving");
-    const failed = (message: string) => {
-      setFailure({ message, retry: "save" });
+    const failed = (message: string, premium = false) => {
+      setFailure({ message, retry: "save", premium });
       setStep("confirm");
     };
     try {
@@ -143,7 +144,7 @@ export function AddBookDialog({ full, onClose, onAdded }: { /** The person alrea
         hasCover = !picture.error;
       }
       const result = await addUserBook({ id, title: title.trim(), author: author.trim() || null, language: book.language, format: book.format, cover: hasCover });
-      if (!result.ok) return failed(result.error);
+      if (!result.ok) return failed(result.error, "premium" in result);
       onAdded();
     } catch {
       failed(t("The book could not be uploaded. Check your connection and try again."));
@@ -211,12 +212,23 @@ export function AddBookDialog({ full, onClose, onAdded }: { /** The person alrea
           {failure ? (
             <div data-upload-error="">
               <Notice tone="error">{failure.message}</Notice>
+              {failure.premium ? (
+                <p className="mt-2 text-sm text-ink-muted" data-premium-note-lock="books">
+                  {t.rich("<a>See premium</a>", { a: premiumLink })}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
           {step === "pick" ? (
             full ? (
-              <Notice tone="info">{t("You already have {n} books of your own. Remove one to add another.", { n: MAX_USER_BOOKS })}</Notice>
+              premium ? (
+                <div data-premium-note-lock="books">
+                  <Notice tone="info">{t.rich("Without premium you can keep up to {n} books of your own. <a>Premium</a> raises this to {m}. The books you already have stay.", { a: premiumLink }, { n: limit, m: MAX_USER_BOOKS })}</Notice>
+                </div>
+              ) : (
+                <Notice tone="info">{t("You already have {n} books of your own. Remove one to add another.", { n: limit })}</Notice>
+              )
             ) : (
               <>
                 <div

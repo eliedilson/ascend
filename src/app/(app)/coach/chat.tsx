@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useCoachSidebarSlot } from "@/components/coach-sidebar-slot";
+import { premiumLink } from "@/components/premium/premium-note";
 import { Notice } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import { STARTER_QUESTIONS, type CoachMessage, type Conversation } from "@/lib/coach";
+import { PREMIUM_COACH_DAILY } from "@/lib/premium-limits";
 import { deleteConversation } from "./actions";
 import type { PendingAttachment } from "@/lib/coach-attachments";
 import { AnswerTools, Composer } from "./composer";
 import { ConversationList, SIDEBAR_LIST_CLASS, SidebarConversations } from "./conversations";
 
-export function Chat({ conversationId, conversations, initial }: { conversationId: string | null; conversations: Conversation[]; initial: CoachMessage[] }) {
+export function Chat({ conversationId, conversations, initial, locked = false }: { conversationId: string | null; conversations: Conversation[]; initial: CoachMessage[]; /** Subscriptions are on and this person has no premium. */ locked?: boolean }) {
   const router = useRouter();
   const t = useT();
   const sidebarSlot = useCoachSidebarSlot();
@@ -26,6 +28,8 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server says a free member has used the day's messages with ASCEND AI.
+  const [allowanceUsed, setAllowanceUsed] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const end = useRef<HTMLDivElement>(null);
   const sequence = useRef(0);
@@ -56,9 +60,10 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
       try {
         const attachments = attached.map((a) => (a.kind === "image" ? { kind: a.kind, name: a.name, mediaType: a.mediaType, data: a.data } : { kind: a.kind, name: a.name, text: a.text }));
         const response = await fetch("/api/coach/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: idRef.current, message, ...(attachments.length ? { attachments } : {}) }) });
-        const data = (await response.json().catch(() => null)) as { conversationId?: string; messages?: CoachMessage[]; error?: string } | null;
+        const data = (await response.json().catch(() => null)) as { conversationId?: string; messages?: CoachMessage[]; error?: string; allowanceUsed?: number } | null;
         if (!response.ok || !data?.messages || !data.conversationId) return undo(data?.error ?? (response.status === 413 ? t("Those attachments are too large to send together. Remove one and try again.") : t("Your message could not be sent. Try again.")));
         setMessages((list) => [...list.filter((m) => m.id !== optimistic.id), ...data.messages!]);
+        setAllowanceUsed(typeof data.allowanceUsed === "number" ? data.allowanceUsed : null);
         if (!idRef.current) {
           // Keep this component mounted: update the address and the list in place.
           idRef.current = data.conversationId;
@@ -160,7 +165,13 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
         </div>
 
         <div className="border-t border-line p-3 sm:p-4">
-          {usedBuiltIn ? (
+          {allowanceUsed !== null ? (
+            <div className="mb-3" data-premium-note-lock="allowance">
+              <Notice tone="info">
+                {t.rich("You have used today’s {n} messages with ASCEND AI, so the built-in coach is answering from your data. <a>Premium</a> raises the daily allowance to {m}.", { a: premiumLink }, { n: allowanceUsed, m: PREMIUM_COACH_DAILY })}
+              </Notice>
+            </div>
+          ) : usedBuiltIn ? (
             <div className="mb-3">
               <Notice tone="info">{t("ASCEND AI is unavailable right now, so the built-in coach is answering from your data. It covers focus, progress, money, obstacles, big goals and books.")}</Notice>
             </div>
@@ -170,7 +181,7 @@ export function Chat({ conversationId, conversations, initial }: { conversationI
               <Notice>{error}</Notice>
             </div>
           ) : null}
-          <Composer value={draft} onChange={setDraft} onSend={send} sending={sending} maxLength={2000} />
+          <Composer value={draft} onChange={setDraft} onSend={send} sending={sending} maxLength={2000} locked={locked} />
           <p className="mt-2 text-xs text-ink-faint">{t("ASCEND AI is a coach, not a doctor, lawyer or financial adviser. For those, see a professional.")}</p>
         </div>
       </section>

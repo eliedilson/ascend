@@ -12,7 +12,7 @@ import type { LibraryBlock, LibraryChapter } from "../types";
 
 /** The largest file a person may choose. */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-/** How many books of their own one person may keep. */
+/** How many books of their own one person may keep at most (with premium, or where subscriptions are off). The free limit is in premium-limits.ts. */
 export const MAX_USER_BOOKS = 50;
 export const MAX_UPLOAD_TITLE = 200;
 export const MAX_UPLOAD_AUTHOR = 120;

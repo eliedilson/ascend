@@ -23,6 +23,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { getT } from "@/lib/i18n/server";
 import { getRhythm } from "@/lib/rhythm";
+import { getPremium } from "@/lib/premium";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProfilePage() {
-  const [{ profile, user }, allDreams, prefs, levels, connections, rhythm] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections(), getRhythm()]);
+  const [{ profile, user }, allDreams, prefs, levels, connections, rhythm, premium] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections(), getRhythm(), getPremium()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
   const t = await getT();
 
@@ -103,6 +104,23 @@ export default async function ProfilePage() {
           {connections.length ? t("Manage connected apps") : t("Connect an app")}
         </Link>
       </Card>
+
+      {premium.enabled ? (
+        <Card className="mt-4 scroll-mt-24" id="premium" data-premium-card={premium.member ? "active" : premium.pending ? "waiting" : "none"}>
+          <CardHeader title={t("Premium")} />
+          <p className="-mt-2 text-sm text-ink-muted">
+            {premium.member && premium.until
+              ? t("Premium is active until {date}.", { date: t.date(premium.until) })
+              : premium.pending
+                ? t("A receipt is waiting for review.")
+                : t("Premium is not active.")}{" "}
+            {t("Only you can see this.")}
+          </p>
+          <Link href="/premium" className={buttonClass("secondary", "sm", "mt-4")}>
+            {premium.member ? t("Manage premium") : t("See premium")}
+          </Link>
+        </Card>
+      ) : null}
 
       <Card className="mt-4 scroll-mt-24" id="app">
         <CardHeader title={t("ASCEND on your phone")} />
