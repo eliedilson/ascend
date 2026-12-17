@@ -37,7 +37,7 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors",
+              "flex h-10 items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors",
               active ? "bg-surface-2 text-ink" : "text-ink-muted hover:bg-surface-2/60 hover:text-ink",
             )}
           >

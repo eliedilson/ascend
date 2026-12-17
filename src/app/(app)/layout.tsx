@@ -7,6 +7,7 @@ import { AutoSync } from "@/components/auto-sync";
 import { Avatar } from "@/components/avatar";
 import { Celebration } from "@/components/celebration";
 import { Logo } from "@/components/logo";
+import { NavProgress } from "@/components/nav-progress";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { InstallBanner, PwaSetup } from "@/components/pwa";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh lg:pl-64">
+      <NavProgress />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-primary-fill focus:px-3 focus:py-2 focus:text-sm focus:text-white">
         {t("Skip to content")}
       </a>

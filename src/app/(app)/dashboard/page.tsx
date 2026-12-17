@@ -25,19 +25,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const [{ profile }, scores, levels, challenges, allDreams, { welcome }] = await Promise.all([
+  const [{ profile }, scores, levels, challenges, allDreams, { welcome }, t, rhythm, firstSteps] = await Promise.all([
     getSession(),
     getPillarScores(),
     getLevels(),
     getUserChallenges(),
     getDreams(),
     searchParams,
+    getT(),
+    getRhythm(),
+    getFirstSteps(),
   ]);
 
-  const t = await getT();
-  const rhythm = await getRhythm();
   const today = await getToday(challenges, rhythm);
-  const firstSteps = await getFirstSteps();
   const dreams = allDreams.filter((d) => d.status === "active");
   const state = levelState(levels, profile.level, profile.xp, scores);
   const active = challenges.filter((c) => c.status === "active");
