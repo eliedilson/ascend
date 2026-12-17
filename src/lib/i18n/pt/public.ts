@@ -527,6 +527,7 @@ const publicPages: Messages = {
   "How to reach the team behind ASCEND.": "Como falar com a equipa da ASCEND.",
   "Questions about ASCEND, premium or a partnership? Write or call us.": "Dúvidas sobre a ASCEND, o premium ou uma parceria? Escreve-nos ou liga-nos.",
   "Direct contact": "Contacto directo",
+  "Developed by": "Desenvolvido por",
   "Phone": "Telefone",
 };
 export default publicPages;

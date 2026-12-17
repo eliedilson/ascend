@@ -12,6 +12,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const EMAIL = "comercial@utanhalab.com";
 const PHONES = ["+244 940 903 704", "+244 929 098 998"];
+const DEVELOPER = "Eli Edilson";
+const FIELDS = [
+  "Artificial Intelligence",
+  "Computational Intelligence",
+  "AI Systems Architecture",
+  "Machine Learning",
+  "Emerging Technologies & Scientific Innovation",
+  "Odoo Expert",
+  "Computer Scientist",
+  "Software Engineer",
+];
 
 const row = "flex items-center gap-3 rounded-[10px] bg-surface-2/60 px-4 py-3.5 text-base text-ink transition-colors hover:bg-surface-2";
 const icon = "grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-surface-3 text-ink-muted";
@@ -45,6 +56,16 @@ export default async function ContactPage() {
             </span>
           </a>
         ))}
+      </div>
+
+      <h2 id="developer">{t("Developed by")}</h2>
+      <div className="mt-4 rounded-[10px] bg-surface-2/60 px-4 py-4" data-developer="">
+        <p className="text-base font-medium" style={{ marginTop: 0, color: "var(--text)" }}>
+          {DEVELOPER}
+        </p>
+        <p className="text-sm" style={{ marginTop: "0.375rem" }}>
+          {FIELDS.join(" · ")}
+        </p>
       </div>
     </>
   );
