@@ -5,8 +5,8 @@ import { reportClientError } from "@/lib/report-client-error";
 
 /** The chosen theme, read straight from the cookie: this page stands in for the root layout, which normally does it. */
 function themeFromCookie(): string {
-  if (typeof document === "undefined") return "light";
-  return /(?:^|;\s*)ascend_theme=(light|dark|system)\b/.exec(document.cookie)?.[1] ?? "light";
+  if (typeof document === "undefined") return "dark";
+  return /(?:^|;\s*)ascend_theme=(light|dark|system)\b/.exec(document.cookie)?.[1] ?? "dark";
 }
 
 // The same colours as globals.css, written out: this page must not depend on the app's stylesheet.

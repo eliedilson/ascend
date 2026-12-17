@@ -1,7 +1,7 @@
 export const THEMES = ["light", "dark", "system"] as const;
 export type Theme = (typeof THEMES)[number];
-/** What a first visit sees, until the person chooses. */
-export const DEFAULT_THEME: Theme = "light";
+/** The look ASCEND has always had, kept for anyone who has not chosen. */
+export const DEFAULT_THEME: Theme = "dark";
 export const THEME_COOKIE = "ascend_theme";
 /** English names; shown through t(). */
 export const THEME_NAMES: Record<Theme, string> = { light: "Light", dark: "Dark", system: "System" };
