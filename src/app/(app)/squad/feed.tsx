@@ -96,7 +96,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
     });
 
   return (
-    <li className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
+    <li className="rounded-[14px] border border-line bg-surface p-4 sm:p-5" data-post-kind={post.kind}>
       <div className="flex items-center gap-3">
         <Avatar url={author?.avatar_url ?? null} name={name} size={36} frame={author?.frame} />
         <div className="min-w-0 flex-1">
@@ -149,6 +149,7 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
             })}
           </SystemLine>
         ) : null}
+        {post.kind === "joined" ? <p className="text-sm text-ink-muted">{t("Joined the squad")}</p> : null}
         {post.kind === "mission_completed" ? (
           <SystemLine icon={<Target size={16} className="text-ink-muted" aria-hidden />}>
             {t.rich("The squad completed the mission <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{post.meta.title}”</span> })}

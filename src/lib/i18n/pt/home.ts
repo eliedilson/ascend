@@ -683,7 +683,7 @@ const home: Messages = {
   "Partner requests, a missed check-in or a missed deadline.": "Pedidos de parceria, um check-in falhado ou um prazo falhado.",
   "New AI suggestions": "Novas sugestões da IA",
   "Next steps after you finish a challenge.": "Os próximos passos depois de terminares um desafio.",
-  "New posts, comments on your posts and new missions.": "Novas publicações, comentários nas tuas publicações e novas missões.",
+  "New posts, comments on your posts, new missions and squad invites.": "Novas publicações, comentários nas tuas publicações, novas missões e convites para equipas.",
   "Reports ready": "Relatórios prontos",
   "Your weekly and monthly reports.": "Os teus relatórios semanais e mensais.",
   "Badges and level-ups": "Emblemas e subidas de nível",

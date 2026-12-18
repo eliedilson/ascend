@@ -159,5 +159,17 @@ const db: Messages = {
   "You have sent many reports today; try again tomorrow.": "Enviaste muitas denúncias hoje; tenta novamente amanhã.",
   "You have three duel requests waiting for an answer already.": "Já tens três pedidos de duelo à espera de resposta.",
   "You are the only ASCEND admin; make someone else an admin first.": "És o único administrador da ASCEND; torna primeiro outra pessoa administradora.",
+  // Squad invites
+  "Only admins can invite to this squad.": "Só os administradores podem convidar para esta equipa.",
+  "Write a reason of 10 to 200 characters.": "Escreve um motivo com 10 a 200 caracteres.",
+  "Choose someone else to invite.": "Escolhe outra pessoa para convidar.",
+  "That person is already in your squad.": "Essa pessoa já está na tua equipa.",
+  "That person already has an open invite to your squad.": "Essa pessoa já tem um convite em aberto para a tua equipa.",
+  "Your squad has 5 open invites; wait for an answer or cancel one.": "A tua equipa tem 5 convites em aberto; espera por uma resposta ou cancela um.",
+  "This person isn’t taking invites right now.": "Esta pessoa não está a aceitar convites neste momento.",
+  "This invite is no longer open.": "Este convite já não está em aberto.",
+  "Choose every member or only admins.": "Escolhe todos os membros ou só administradores.",
+  "Choose join, not now or decline.": "Escolhe entrar, agora não ou recusar.",
+  "Choose anyone, people you follow or no one.": "Escolhe qualquer pessoa, pessoas que segues ou ninguém.",
 };
 export default db;

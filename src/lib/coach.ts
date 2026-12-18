@@ -27,7 +27,7 @@ export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: 
   verification_result: { label: "Verification results", hint: "Your squad verified your challenge or sent it back.", emailDefault: false },
   partner: { label: "Accountability partner", hint: "Partner requests, a missed check-in or a missed deadline.", emailDefault: true },
   ai_suggestion: { label: "New AI suggestions", hint: "Next steps after you finish a challenge.", emailDefault: false },
-  squad_activity: { label: "Squad activity", hint: "New posts, comments on your posts and new missions.", emailDefault: false },
+  squad_activity: { label: "Squad activity", hint: "New posts, comments on your posts, new missions and squad invites.", emailDefault: false },
   report_ready: { label: "Reports ready", hint: "Your weekly and monthly reports.", emailDefault: true },
   achievement: { label: "Badges and level-ups", hint: "When you earn a badge or reach a new level.", emailDefault: false },
   announcement: { label: "ASCEND announcements", hint: "Occasional news from the ASCEND team.", emailDefault: false },

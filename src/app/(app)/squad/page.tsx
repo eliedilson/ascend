@@ -8,6 +8,9 @@ import { cn } from "@/lib/cn";
 import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
+import { buttonClass } from "@/components/ui/button";
+import { getInviteOverview } from "@/lib/invite-data";
+import { InvitePanel } from "./invite/invite-panel";
 import { SquadAchievements } from "@/components/squad-achievements";
 import { getSquadAchievements } from "@/lib/season-data";
 import { getDuels, getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
@@ -37,7 +40,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default async function SquadPage({ searchParams }: { searchParams: Promise<{ tab?: string; period?: string }> }) {
-  const [{ user }, ctx, params, t] = await Promise.all([getSession(), getSquad(), searchParams, getT()]);
+  const [{ user }, ctx, params, t, invites] = await Promise.all([getSession(), getSquad(), searchParams, getT(), getInviteOverview()]);
 
   if (!ctx) {
     return (
@@ -53,7 +56,18 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader eyebrow={t("Squad")} title={ctx.squad.name} description={ctx.squad.description || t.n(ctx.members.length, "{n} member", "{n} members")} />
+      <PageHeader
+        eyebrow={t("Squad")}
+        title={ctx.squad.name}
+        description={ctx.squad.description || t.n(ctx.members.length, "{n} member", "{n} members")}
+        action={
+          invites?.squad?.can_invite && tab !== "members" ? (
+            <Link href="/squad/invite" className={buttonClass("secondary", "sm")} data-invite-someone>
+              {t("Invite someone")}
+            </Link>
+          ) : undefined
+        }
+      />
 
       <nav aria-label={t("Squad sections")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((item) => (
@@ -80,6 +94,11 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
       ) : null}
       {tab === "leaderboard" ? <Leaderboard ctx={ctx} me={user.id} period={params.period === "month" || params.period === "all" ? params.period : "week"} /> : null}
       {tab === "partner" ? <PartnerTab ctx={ctx} me={user.id} /> : null}
+      {tab === "members" && invites?.squad ? (
+        <div className="mb-4">
+          <InvitePanel key={invites.squad.policy} squad={invites.squad} sent={invites.sent} team={invites.team} />
+        </div>
+      ) : null}
       {tab === "members" ? (
         <Members
           dreams={await getSquadDreams()}

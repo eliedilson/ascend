@@ -11,6 +11,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { getPublicProfile } from "@/lib/community-data";
 import { getT } from "@/lib/i18n/server";
+import { getInviteOverview } from "@/lib/invite-data";
+import { getSquad } from "@/lib/squad-data";
 import { DREAM_CATEGORY_LABELS, type DreamCategory } from "@/lib/dreams";
 import { tx } from "@/lib/plan";
 import { PILLARS, PILLAR_META, isPillar } from "@/lib/pillars";
@@ -27,6 +29,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const [p, t] = await Promise.all([getPublicProfile(username), getT()]);
   if (!p) notFound();
   const name = p.display_name || p.username;
+  // Offered to a member who may invite to their squad, for someone who is not in it yet.
+  const [invites, squad] = p.is_self ? [null, null] : await Promise.all([getInviteOverview(), getSquad()]);
+  const canInvite = Boolean(invites?.squad?.can_invite && squad && !squad.members.some((m) => m.user_id === p.id));
 
   return (
     <div className="space-y-6">
@@ -70,7 +75,14 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               {t("Edit profile")}
             </Link>
           ) : (
-            <FollowButton userId={p.id} following={p.following} name={name} />
+            <div className="flex flex-wrap items-start justify-end gap-2">
+              {canInvite ? (
+                <Link href={`/squad/invite?to=${p.username}`} className={buttonClass("secondary", "sm")} data-invite-to-squad>
+                  {t("Invite to my squad")}
+                </Link>
+              ) : null}
+              <FollowButton userId={p.id} following={p.following} name={name} />
+            </div>
           )}
         </div>
         {p.mission_statement ? <p className="mt-5 whitespace-pre-wrap break-words leading-relaxed text-ink">{p.mission_statement}</p> : null}

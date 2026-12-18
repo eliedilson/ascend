@@ -21,6 +21,8 @@ const AFTER_NAME = [
   " accepted your duel",
   " won your duel",
   " follows you",
+  " invited you to their squad",
+  " joined your squad",
 ];
 
 // "Something: {title}": the part before the title or name. A title from the ASCEND library is in the dictionary too.
@@ -112,6 +114,8 @@ export const NOTIFICATION_SENTENCES: string[] = [
   "They will see what you share with the community.",
   "Your profile was removed from the community",
   "New comment on your post",
+  "Read what they wrote and answer whenever you like.",
+  "They accepted your invite.",
   // Premium
   "A payment receipt is waiting for review",
   "Plan: {plan}. Open Payments in the admin area to review it.",

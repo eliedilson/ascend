@@ -45,7 +45,7 @@ export type FeedComment = { id: string; post_id: string; author_id: string | nul
 export type FeedPost = {
   id: string;
   author_id: string | null;
-  kind: "update" | "challenge_completed" | "level_up" | "verification_request" | "mission_completed" | "badge" | "duel";
+  kind: "update" | "challenge_completed" | "level_up" | "verification_request" | "mission_completed" | "badge" | "duel" | "joined";
   body: string;
   user_challenge_id: string | null;
   meta: { title?: string; pillars?: string[]; pillar?: string; xp?: number; level?: number | string; name?: string; description?: string; outcome?: string; other?: string };
