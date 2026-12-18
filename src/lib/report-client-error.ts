@@ -7,6 +7,16 @@ export function reportClientError(error: unknown, digest?: string) {
     const message =
       typeof e?.message === "string" && e.message ? e.message : String(error);
     if (!message || sent.has(message) || sent.size >= 5) return;
+    // A new version went live while this page was open: its buttons point at code the server no longer has.
+    // Loading the page again fetches the new version; answers already saved are kept. Once a minute at most, so it cannot loop.
+    if (/Server Action .* was not found on the server|ChunkLoadError|Loading chunk \S+ failed|Failed to load chunk/i.test(message)) {
+      const last = Number(window.sessionStorage.getItem("ascend_reloaded_at") ?? 0);
+      if (Date.now() - last > 60_000) {
+        window.sessionStorage.setItem("ascend_reloaded_at", String(Date.now()));
+        window.location.reload();
+        return;
+      }
+    }
     // Noise from browser extensions and cancelled navigations is not ours to fix.
     if (
       /^(Script error\.?|ResizeObserver loop|AbortError|Load failed|Failed to fetch|NetworkError)/i.test(
