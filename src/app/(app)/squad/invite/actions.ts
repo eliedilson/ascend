@@ -64,7 +64,7 @@ export async function setInvitePolicy(policy: string): Promise<InviteResult> {
   if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
   const { error } = await supabase.rpc("set_squad_invite_policy", { p_policy: policy });
   if (error) return { ok: false, error: sentence(t, error, t("That could not be saved. Try again.")) };
-  revalidatePath("/squad");
+  // No refresh here: it would redraw the card and wipe the "Saved." the admin is waiting for. The page is read fresh on the next visit.
   return { ok: true };
 }
 

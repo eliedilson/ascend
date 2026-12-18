@@ -85,7 +85,7 @@ export async function setInvitesFrom(from: string): Promise<Result> {
   if (!parsed.success) return { ok: false, error: failed };
   const error = await run(t, "set_invites_from", { p_from: parsed.data }, failed);
   if (error) return { ok: false, error };
-  revalidatePath("/profile");
+  // No refresh here: it would redraw the card and wipe the "Saved." the person is waiting for.
   return { ok: true };
 }
 
