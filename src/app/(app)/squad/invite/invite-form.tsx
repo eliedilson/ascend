@@ -213,7 +213,10 @@ export function InviteForm({ known, preselected, missing }: { known: InviteCandi
             rows={3}
             maxLength={MAX}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setError(null);
+            }}
             aria-describedby="invite-reason-hint"
             className="min-h-24!"
           />
@@ -234,6 +237,7 @@ export function InviteForm({ known, preselected, missing }: { known: InviteCandi
                   data-starter
                   onClick={() => {
                     setReason(t(s));
+                    setError(null);
                     focusReason();
                   }}
                   className="w-full rounded-[10px] bg-surface-2/60 px-3.5 py-2.5 text-left text-sm leading-relaxed text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
