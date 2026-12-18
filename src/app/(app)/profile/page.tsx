@@ -24,6 +24,8 @@ import { ThemeSwitch } from "@/components/theme-switch";
 import { getT } from "@/lib/i18n/server";
 import { getRhythm } from "@/lib/rhythm";
 import { getPremium } from "@/lib/premium";
+import { getInviteSettings } from "@/lib/invite-data";
+import { InviteSettingsCard } from "./invite-settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -31,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProfilePage() {
-  const [{ profile, user }, allDreams, prefs, levels, connections, rhythm, premium] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections(), getRhythm(), getPremium()]);
+  const [{ profile, user }, allDreams, prefs, levels, connections, rhythm, premium, inviteSettings] = await Promise.all([getSession(), getDreams(), getNotificationPrefs(), getLevels(), getConnections(), getRhythm(), getPremium(), getInviteSettings()]);
   const dreams = allDreams.filter((d) => d.status !== "archived");
   const t = await getT();
 
@@ -135,6 +137,8 @@ export default async function ProfilePage() {
         <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}</p>
         <NotificationSettings initial={prefs} />
       </Card>
+
+      {inviteSettings?.from ? <InviteSettingsCard settings={inviteSettings} /> : null}
 
       <Card className="mt-4 scroll-mt-24" id="language">
         <CardHeader title={t("Language")} />

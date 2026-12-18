@@ -9,7 +9,9 @@ import { getSession } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { buttonClass } from "@/components/ui/button";
-import { getInviteOverview } from "@/lib/invite-data";
+import { getInviteOverview, getSquadWelcome } from "@/lib/invite-data";
+import { ReceivedInvites } from "./invites/received-list";
+import { SquadWelcomeCard } from "./invites/welcome";
 import { InvitePanel } from "./invite/invite-panel";
 import { SquadAchievements } from "@/components/squad-achievements";
 import { getSquadAchievements } from "@/lib/season-data";
@@ -46,6 +48,11 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
     return (
       <div>
         <PageHeader eyebrow={t("Community")} title={t("Squad")} description={t("A private group of friends who hold each other accountable. You’re not in one yet.")} />
+        {invites?.received.length ? (
+          <div className="mb-6">
+            <ReceivedInvites invites={invites.received} />
+          </div>
+        ) : null}
         <NoSquad />
       </div>
     );
@@ -53,6 +60,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
 
   const tab: Tab = TABS.some((x) => x.id === params.tab) ? (params.tab as Tab) : "feed";
   const isAdmin = ctx.role === "admin";
+  const welcome = tab === "feed" ? await getSquadWelcome() : null;
 
   return (
     <div>
@@ -68,6 +76,12 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
           ) : undefined
         }
       />
+
+      {invites?.received.length ? (
+        <div className="mb-6">
+          <ReceivedInvites invites={invites.received} />
+        </div>
+      ) : null}
 
       <nav aria-label={t("Squad sections")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((item) => (
@@ -85,6 +99,11 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
         ))}
       </nav>
 
+      {welcome ? (
+        <div className="mb-4">
+          <SquadWelcomeCard welcome={welcome} />
+        </div>
+      ) : null}
       {tab === "feed" ? <Feed posts={await getFeed(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "chat" ? <Chat squadId={ctx.squad.id} initial={await getMessages(ctx)} profiles={ctx.profiles} blocked={ctx.blocked} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "missions" ? <SquadAchievements items={await getSquadAchievements()} /> : null}

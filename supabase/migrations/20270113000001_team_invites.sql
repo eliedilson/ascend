@@ -283,7 +283,8 @@ begin
     select jsonb_build_object(
       'state', 'open', 'id', i.id, 'reason', i.reason, 'created_at', i.created_at, 'later', i.later_at is not null,
       'inviter', (select jsonb_build_object('id', p.id, 'name', coalesce(nullif(btrim(p.display_name), ''), p.username), 'username', p.username,
-                         'avatar_url', p.avatar_url, 'frame', p.frame, 'level', p.level)
+                         'avatar_url', p.avatar_url, 'frame', p.frame, 'level', p.level,
+                         'is_public', public.is_public_member(p.id) and public.can_see_member(p.id))
                   from public.profiles p where p.id = i.inviter_id),
       'my_squad', (select s.name from public.squads s where s.id = v_mine),
       'squad', jsonb_build_object(

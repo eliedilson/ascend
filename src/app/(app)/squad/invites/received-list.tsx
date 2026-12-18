@@ -31,8 +31,8 @@ export function ReceivedInvites({ invites }: { invites: ReceivedInvite[] }) {
             <div className="flex items-start gap-3">
               <Avatar url={invite.inviter_avatar} name={invite.inviter_name} size={invite.later ? 32 : 40} frame={invite.inviter_frame} />
               <div className="min-w-0 flex-1">
-                <p className={invite.later ? "break-words text-sm text-ink-muted" : "break-words text-sm font-medium text-ink"} data-user-content>
-                  {t("{name} invited you to {squad}", { name: invite.inviter_name, squad: invite.squad_name })}
+                <p className={invite.later ? "break-words text-sm text-ink-muted" : "break-words text-sm font-medium text-ink"}>
+                  {t.rich("<name></name> invited you to <squad></squad>", { name: () => <span key="name" data-user-content>{invite.inviter_name}</span>, squad: () => <span key="squad" data-user-content>{invite.squad_name}</span> })}
                 </p>
                 <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-ink-muted" data-user-content>
                   “{invite.reason}”
@@ -95,8 +95,8 @@ export function InviteAnswers({ id, inviterName, mySquad, full }: { id: string; 
     <div>
       {mySquad ? (
         <div className="rounded-[10px] bg-surface-2/60 p-4" data-already-in-squad>
-          <p className="break-words text-sm leading-relaxed text-ink" data-user-content>
-            {t("You’re in {name} now. A person can be in one squad at a time, so to join this one you would first need to leave your current squad.", { name: mySquad })}
+          <p className="break-words text-sm leading-relaxed text-ink">
+            {t.rich("You’re in <name></name> now. A person can be in one squad at a time, so to join this one you would first need to leave your current squad.", { name: () => <span key="name" data-user-content>{mySquad}</span> })}
           </p>
           <Link href="/squad?tab=members" className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
             {t("Go to my squad")}
@@ -145,8 +145,8 @@ export function InviteAnswers({ id, inviterName, mySquad, full }: { id: string; 
           <h3 id="decline-confirm-title" className="text-sm font-medium text-ink">
             {t("Decline this invite?")}
           </h3>
-          <p className="mt-1.5 break-words text-sm leading-relaxed text-ink-muted" data-user-content>
-            {t("{name} is not notified that you declined.", { name: inviterName })}
+          <p className="mt-1.5 break-words text-sm leading-relaxed text-ink-muted">
+            {t.rich("<name></name> is not notified that you declined.", { name: () => <span key="name" data-user-content>{inviterName}</span> })}
           </p>
           <div className="mt-3 flex items-start gap-3">
             <input
@@ -162,8 +162,8 @@ export function InviteAnswers({ id, inviterName, mySquad, full }: { id: string; 
               <label htmlFor="invite-mute" className="cursor-pointer text-sm text-ink">
                 {t("Don’t invite me again")}
               </label>
-              <p id="invite-mute-hint" className="mt-0.5 break-words text-sm leading-relaxed text-ink-faint" data-user-content>
-                {t("{name} won’t be able to invite you to a squad again. You can undo this in your profile.", { name: inviterName })}
+              <p id="invite-mute-hint" className="mt-0.5 break-words text-sm leading-relaxed text-ink-faint">
+                {t.rich("<name></name> won’t be able to invite you to a squad again. You can undo this in your profile.", { name: () => <span key="name" data-user-content>{inviterName}</span> })}
               </p>
             </div>
           </div>

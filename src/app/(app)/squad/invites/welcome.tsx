@@ -37,11 +37,11 @@ export function SquadWelcomeCard({ welcome }: { welcome: SquadWelcome }) {
 
   return (
     <Card data-squad-welcome>
-      <h2 className="break-words text-base font-semibold tracking-tight text-ink" data-user-content>
-        {t("Welcome to {squad}", { squad: welcome.squad_name })}
+      <h2 className="break-words text-base font-semibold tracking-tight text-ink">
+        {t.rich("Welcome to <squad></squad>", { squad: () => <span key="squad" data-user-content>{welcome.squad_name}</span> })}
       </h2>
-      <p className="mt-1.5 break-words text-sm leading-relaxed text-ink-muted" data-user-content>
-        {t("You joined through {name}’s invite.", { name: welcome.inviter_name })}
+      <p className="mt-1.5 break-words text-sm leading-relaxed text-ink-muted">
+        {t.rich("You joined through <name></name>’s invite.", { name: () => <span key="name" data-user-content>{welcome.inviter_name}</span> })}
       </p>
 
       {hasChallenges ? (

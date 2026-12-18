@@ -65,7 +65,8 @@ export type InviteDetail =
       reason: string;
       created_at: string;
       later: boolean;
-      inviter: { id: string; name: string; username: string; avatar_url: string | null; frame: number; level: number };
+      /** is_public: the inviter has a public profile that can be opened. */
+      inviter: { id: string; name: string; username: string; avatar_url: string | null; frame: number; level: number; is_public: boolean };
       /** The name of the squad the caller is in now, if any: they can be in one at a time. */
       my_squad: string | null;
       squad: {
@@ -104,10 +105,17 @@ export const getInviteOverview = cache(() => load<InviteOverview>("my_squad_invi
 /** People the caller could invite: with no text, those they follow and who follow them. */
 export const getInviteCandidates = (query = "") => load<InviteCandidate[]>("squad_invite_candidates", { p_query: query });
 
-/** One invite sent to the caller, with the squad's summary. Null: not theirs, or not found. */
-export async function getInviteDetail(id: string): Promise<InviteDetail | null> {
+/** One invite sent to the caller, with the squad's summary. Null: not theirs, or not found. "not_ready": not available on this site yet. */
+export async function getInviteDetail(id: string): Promise<InviteDetail | "not_ready" | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  return load<InviteDetail>("squad_invite_detail", { p_invite: id });
+  const { supabase } = await getSession();
+  const { data, error } = await supabase.rpc("squad_invite_detail", { p_invite: id });
+  if (error) {
+    if (INVITES_NOT_READY.includes(error.code ?? "")) return "not_ready";
+    console.error("[invites] squad_invite_detail:", error.message);
+    return null;
+  }
+  return (data ?? null) as InviteDetail | null;
 }
 
 export const getInviteSettings = () => load<InviteSettings>("my_invite_settings");
