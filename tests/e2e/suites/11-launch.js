@@ -204,7 +204,7 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   await page.click('[data-send-reminder]'); await page.waitForSelector('[data-reminder-done]');
   check('the single reminder is sent and counted', (await sentTo(n3.email)).length >= 1 && row(n3.id) === '1 false');
   await page.reload(); await page.waitForSelector('[data-onboarding-reminder]');
-  check('the page then says why another cannot go yet', /1 of 2 reminders sent/.test(await page.locator('[data-reminder-count]').innerText()) && /less than a week ago/.test(await page.locator('[data-reminder-why]').innerText()));
+  check('the page then says why another cannot go yet', /1 of 2 reminders sent/.test(await page.locator('[data-reminder-count]').innerText()) && /at least a week apart, so the second and last one can go from \d{1,2} \w{3} \d{4}\./.test(await page.locator('[data-reminder-why]').innerText()));
   await page.goto(B + '/admin/users/' + n2.id); await page.waitForSelector('[data-onboarding-reminder]');
   check('for someone who stopped, the page says so and offers no button', /asked not to be reminded/.test(await page.locator('[data-reminder-why]').innerText()) && (await page.locator('[data-send-reminder]').count()) === 0);
   await page.goto(B + '/admin/users/' + m.id); await page.waitForLoadState('networkidle');

@@ -90,7 +90,7 @@ export function OnboardingReminderOne({ id, name, state, emailReady }: { id: str
     : state.sent_count >= 2
       ? "Both reminders have been sent. No more will go out."
       : !state.can_send && state.last_sent_at
-        ? "A reminder went out less than a week ago."
+        ? `Reminders are sent at least a week apart, so the second and last one can go from ${day(new Date(new Date(state.last_sent_at).getTime() + 7 * 86_400_000).toISOString())}.`
         : !state.can_send
           ? "This account cannot be emailed (suspended, or no email address)."
           : null;
