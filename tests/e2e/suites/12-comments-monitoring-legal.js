@@ -200,7 +200,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; whi
   t = await d.page.locator('#legal').innerText();
   check('the launch check flags the missing operator details', /do not yet say who runs ASCEND/.test(t) && /LEGAL_OPERATOR_NAME/.test(t) && /LEGAL_CONTACT_EMAIL/.test(t) && /LEGAL_COUNTRY/.test(t), t.slice(0, 200));
   check('the launch check asks for a lawyer’s review', /lawyer/.test(t));
-  check('all 16 database files are reported as run', /All 32 database files have been run/.test(await d.page.locator('#database').innerText()), (await d.page.locator('#database').innerText()).slice(0, 120));
+  check('all 16 database files are reported as run', /All 33 database files have been run/.test(await d.page.locator('#database').innerText()), (await d.page.locator('#database').innerText()).slice(0, 120));
   // a backup, recorded the way the workflow records it
   r = await rpc(b.tok, 'record_job_run', { p_job: 'backup', p_trigger: 'schedule', p_ok: true, p_summary: {} });
   check('members cannot record a backup', r.status >= 400, r.status);

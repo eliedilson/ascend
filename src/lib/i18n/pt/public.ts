@@ -556,7 +556,6 @@ const publicPages: Messages = {
   "Hi {name},": "Olá {name},",
   "You created your ASCEND account but stopped before your plan was made.": "Criaste a tua conta ASCEND, mas paraste antes de o teu plano ficar pronto.",
   "Three short questions is all it takes: what you want most, where you stand today, and how much time you have. Then you get a first plan with challenges made for you.": "Bastam três perguntas curtas: o que mais queres, onde estás hoje e quanto tempo tens. Depois recebes um primeiro plano com desafios feitos para ti.",
-  "Finish setting up: {url}": "Termina a configuração: {url}",
   "Finish setting up": "Terminar a configuração",
   "We send this at most twice. Stop these reminders: {url}": "Enviamos isto no máximo duas vezes. Parar estes lembretes: {url}",
   "We send this at most twice. <a>Stop these reminders</a>.": "Enviamos isto no máximo duas vezes. <a>Parar estes lembretes</a>.",

@@ -8,7 +8,7 @@ import { AI_PROVIDER_NAMES, aiKeys, describeAiError, rawAiError } from "@/lib/ai
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
-import { emailConfigured, sendOnboardingReminder, sendTestEmail } from "@/lib/email";
+import { emailConfigured, sendOnboardingReminder, sendTestEmail, type ReminderWording } from "@/lib/email";
 import { isLocale } from "@/lib/i18n/config";
 import { runDailyJob } from "@/lib/jobs";
 import { siteOrigin } from "@/lib/origin";
@@ -342,12 +342,44 @@ export async function sendOnboardingReminders(userId?: string): Promise<AdminRes
   const people = (data ?? []) as { user_id: string; email: string; locale: string; name: string; stop_token: string }[];
   if (!people.length) return { ok: false, error: userId ? "This person cannot be reminded right now." : "Nobody can be reminded right now." };
   const origin = await siteOrigin();
+  // The wording an admin saved, per language. Before that database file is run there is none, and the built-in text is used.
+  const { data: saved } = await admin.rpc("email_template_overrides", { p_key: "onboarding_reminder" });
+  const wording = new Map(((saved ?? []) as ({ locale: string } & ReminderWording)[]).map((w) => [w.locale, w]));
   const sent: string[] = [];
   for (const p of people) {
-    if (await sendOnboardingReminder(p.email, { name: p.name, stopToken: p.stop_token }, origin, isLocale(p.locale) ? p.locale : "pt")) sent.push(p.user_id);
+    const locale = isLocale(p.locale) ? p.locale : "pt";
+    if (await sendOnboardingReminder(p.email, { name: p.name, stopToken: p.stop_token }, origin, locale, wording.get(locale) ?? null)) sent.push(p.user_id);
   }
   if (sent.length) await admin.rpc("mark_onboarding_reminders", { p_admin: user.id, p_ids: sent });
   revalidatePath("/admin", "layout");
   if (!sent.length) return { ok: false, error: "The email provider refused every message. Check the email settings on the System page." };
   return { ok: true, sent: sent.length, failed: people.length - sent.length };
+}
+
+const wordingSchema = z.object({
+  locale: z.enum(["en", "pt"]),
+  subject: z.string().trim().min(5, "Write a subject of 5 to 120 characters.").max(120, "Write a subject of 5 to 120 characters."),
+  greeting: z.string().trim().min(2, "Write a greeting of 2 to 80 characters.").max(80, "Write a greeting of 2 to 80 characters."),
+  body: z.string().trim().min(20, "Write a message of 20 to 1200 characters.").max(1200, "Write a message of 20 to 1200 characters."),
+  button: z.string().trim().min(2, "Write a button text of 2 to 40 characters.").max(40, "Write a button text of 2 to 40 characters."),
+});
+
+/** Saves an admin's own wording for the onboarding reminder in one language. */
+export async function saveReminderWording(input: { locale: string; subject: string; greeting: string; body: string; button: string }): Promise<AdminResult> {
+  const parsed = wordingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the text and try again." };
+  const w = parsed.data;
+  return done(
+    await call(
+      "admin_save_email_template",
+      { p_key: "onboarding_reminder", p_locale: w.locale, p_subject: w.subject, p_greeting: w.greeting, p_body: w.body, p_button: w.button },
+      "The email could not be saved. Try again.",
+    ),
+  );
+}
+
+/** Goes back to the built-in wording for one language. */
+export async function resetReminderWording(locale: string): Promise<AdminResult> {
+  if (locale !== "en" && locale !== "pt") return NOT_FOUND;
+  return done(await call("admin_reset_email_template", { p_key: "onboarding_reminder", p_locale: locale }, "The email could not be reset. Try again."));
 }

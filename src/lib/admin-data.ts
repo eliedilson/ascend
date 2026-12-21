@@ -167,6 +167,8 @@ export const getAdminIntegrations = () => load<AdminIntegrations>("admin_integra
 
 export const ACTION_LABELS: Record<string, string> = {
   onboarding_reminder: "Sent an onboarding reminder",
+  email_edited: "Edited an email",
+  email_reset: "Reset an email to the built-in text",
   suspend: "Suspended an account",
   unsuspend: "Lifted a suspension",
   grant_admin: "Gave admin access",
@@ -324,3 +326,7 @@ export type ReminderOverview = { waiting: number; can_send: number; reminded: nu
 export type ReminderState = { onboarded: boolean; sent_count: number; last_sent_at: string | null; stopped: boolean; can_send: boolean };
 export const getReminderOverview = () => loadOrNull<ReminderOverview>("admin_onboarding_reminders", {});
 export const getReminderState = (userId: string) => loadOrNull<ReminderState>("admin_onboarding_reminders", { p_user: userId });
+
+/** The wording admins saved for emails. Null until the database file for it has been run. */
+export type SavedWording = { key: string; locale: string; subject: string; greeting: string; body: string; button: string; updated_at: string };
+export const getEmailTemplates = () => loadOrNull<SavedWording[]>("admin_email_templates", {});

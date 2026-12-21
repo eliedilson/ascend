@@ -60,7 +60,7 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   // ── admin: the launch page
   await page.goto(B + '/admin/launch'); await page.waitForSelector('[data-verdict]');
   t = await page.locator('main').innerText();
-  check('all sixteen database files are reported as run', /All 32 database files have been run/.test(t));
+  check('all sixteen database files are reported as run', /All 33 database files have been run/.test(t));
   check('content, storage, table protection, request check and admin count are reported', /10 levels/.test(t) && /File storage is ready/.test(t) && /Every table is protected/.test(t) && /Suspended accounts are locked out of every request/.test(t) && /1 admin account/.test(t));
   check('a schedule that never ran is flagged, not hidden', /The schedule has not run yet/.test(t));
   check('the local site address is called out as not launch-ready', /developer machine|does not use https/.test(t), t.match(/site address[^\n]*/i));
@@ -230,6 +230,39 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   check('the plain-text version is there as well', /Finish setting up: http.*\/onboarding/.test(await tpl('onboarding-reminder').locator('[data-email-text]').innerText()));
   check('looking at previews sends nothing', (await (await fetch(MAIL + '/calls')).json()).length === before);
   await page.screenshot({ path: OUT + '11-email-previews.png', fullPage: true });
+
+  // ───────────── editing the reminder text
+  const fill = async (o) => { for (const [k, v] of Object.entries(o)) await page.fill('#email-' + k, v); };
+  await page.click('[data-email-edit-open]'); await page.waitForSelector('#email-subject');
+  check('the edit form starts from the current text', (await page.inputValue('#email-subject')) === 'Your ASCEND plan is three questions away' && (await page.inputValue('#email-greeting')) === 'Hi {name},' && /Three short questions/.test(await page.inputValue('#email-body')) && (await page.inputValue('#email-button')) === 'Finish setting up');
+  await fill({ body: 'Too short' }); await page.click('[data-email-save]'); await page.waitForSelector('[data-email-edit] [role=alert]');
+  check('a message that is too short is refused with a reason', /message of 20 to 1200/.test(await page.locator('[data-email-edit] [role=alert]').innerText()) && psql(`select count(*) from email_templates`) === '0');
+  await fill({ subject: 'Your plan is waiting, {name}', greeting: 'Hello {name}!', body: 'We kept your place <b>safe</b>.\n\nCome back when you have two minutes.', button: 'Make my plan' });
+  await page.click('[data-email-save]'); await page.waitForSelector('[data-email-saved]');
+  await page.waitForFunction(() => /Your plan is waiting, Anna/.test(document.querySelector('[data-email-template="onboarding-reminder"] [data-email-subject]')?.textContent || ''));
+  t = await inFrame('onboarding-reminder').innerText();
+  check('after saving, the preview shows the new text with the name filled in', /Hello Anna!/.test(t) && /Come back when you have two minutes\./.test(t) && /Make my plan/.test(t) && (await page.locator('[data-email-edited]').count()) === 1, t);
+  check('what was typed is shown as text, never as HTML', /<b>safe<\/b>/.test(t) && (await inFrame('onboarding-reminder').locator('b').count()) === 0);
+  check('the line that stops reminders is still there', /Stop these reminders/.test(t) && (await inFrame('onboarding-reminder').locator('a[href*="/reminders/stop?t="]').count()) === 1);
+  check('the change is in the admin log', psql(`select detail from admin_actions where action='email_edited' order by created_at desc limit 1`) === 'Onboarding reminder, en: Your plan is waiting, {name}');
+  await page.click('[data-email-lang=pt]'); await page.waitForURL('**lang=pt');
+  check('the other language keeps its own text', /três perguntas/.test(await tpl('onboarding-reminder').locator('[data-email-subject]').innerText()) && (await page.locator('[data-email-edited]').count()) === 0);
+  // A real send uses it: one English speaker and one Portuguese speaker who have not been reminded.
+  const e1 = await newcomer('e1', 'en-US', 0), e2 = await newcomer('e2', 'pt-PT', 0);
+  const mailTo = async (email) => (await (await fetch(MAIL + '/calls')).json()).map((x) => x.body).filter((b) => b.to && b.to[0] === email);
+  await page.goto(B + '/admin/users/' + e1.id); await page.click('[data-send-reminder]'); await page.waitForSelector('[data-reminder-done]');
+  await page.goto(B + '/admin/users/' + e2.id); await page.click('[data-send-reminder]'); await page.waitForSelector('[data-reminder-done]');
+  const s1 = (await mailTo(e1.email))[0], s2 = (await mailTo(e2.email))[0];
+  check('a reminder that is sent uses the edited text', !!s1 && s1.subject === 'Your plan is waiting, E1' && /Hello E1!/.test(s1.text) && /Make my plan: http.*\/onboarding/.test(s1.text) && /&lt;b&gt;safe&lt;\/b&gt;/.test(s1.html) && !/<b>safe/.test(s1.html) && /\/reminders\/stop\?t=/.test(s1.html), s1 && s1.subject);
+  check('and only in the language that was edited', !!s2 && /três perguntas/.test(s2.subject) && /Olá E2,/.test(s2.text), s2 && s2.subject);
+  r = await rpc(m.tok, 'admin_save_email_template', { p_key: 'onboarding_reminder', p_locale: 'pt', p_subject: 'Hacked subject', p_greeting: 'Hi', p_body: 'A long enough message for the check.', p_button: 'Go' });
+  const x2 = await rpc(m.tok, 'admin_reset_email_template', { p_key: 'onboarding_reminder', p_locale: 'en' }); const x3 = await rpc(m.tok, 'admin_email_templates'); const x4 = await rpc(m.tok, 'email_template_overrides', { p_key: 'onboarding_reminder' }); const x5 = await rest(m.tok, 'GET', 'email_templates?select=*');
+  check('a member cannot read, change or reset the email text', [r, x2, x3, x4].every((x) => x.status >= 400) && (x5.status >= 400 || x5.json.length === 0) && psql(`select count(*) from email_templates`) === '1', [r, x2, x3, x4, x5].map((x) => x.status).join());
+  await page.goto(B + '/admin/emails?lang=en'); await page.waitForSelector('[data-email-reset]');
+  await page.locator('[data-email-template="onboarding-reminder"]').screenshot({ path: OUT + '11-email-edit.png' });
+  await page.click('[data-email-reset]'); await page.waitForSelector('[data-email-saved]');
+  await page.waitForFunction(() => /three questions away/.test(document.querySelector('[data-email-template="onboarding-reminder"] [data-email-subject]')?.textContent || ''));
+  check('going back restores the original text', /Hi Anna,/.test(await inFrame('onboarding-reminder').innerText()) && (await page.locator('[data-email-edited]').count()) === 0 && psql(`select count(*) from email_templates`) === '0');
   await m.page.goto(B + '/admin/emails'); await m.page.waitForLoadState('networkidle');
   check('a member cannot open the email previews', (await m.page.locator('[data-email-template]').count()) === 0);
 
