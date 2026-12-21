@@ -127,7 +127,7 @@ const publicPages: Messages = {
   // ───────── Sign in and sign up
   "Welcome back": "Que bom ver-te de novo",
   "Sign in to return to Mission Control.": "Inicia sessão para voltares ao Centro de Missão.",
-  "Create your account. Onboarding takes about five minutes.": "Cria a tua conta. A configuração inicial demora cerca de cinco minutos.",
+  "Create your account. Setting up takes a few seconds.": "Cria a tua conta. A configuração inicial demora apenas alguns segundos.",
   "Opening Google…": "A abrir o Google…",
   "Continue with Google": "Continuar com o Google",
   "or with email": "ou com email",
@@ -163,8 +163,6 @@ const publicPages: Messages = {
   // ───────── Onboarding
   Onboarding: "Configuração inicial",
   "Your onboarding answers could not be loaded.": "Não foi possível carregar as tuas respostas iniciais.",
-  "About five minutes. Three parts, and nothing starts until you approve it.":
-    "Cerca de cinco minutos. Três partes, e nada começa sem a tua aprovação.",
   "Who you are, where you want to go and how much time you really have.": "Quem és, para onde queres ir e quanto tempo tens realmente.",
   "Welcome to ASCEND": "Boas-vindas à ASCEND",
   "Answer three quick questions": "Responde a três perguntas rápidas",

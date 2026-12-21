@@ -78,7 +78,7 @@ export function AuthForm({ mode, next, initialError }: { mode: "login" | "signup
     <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">{isLogin ? t("Welcome back") : t("Create your account")}</h1>
       <p className="mt-2 text-sm text-ink-muted">
-        {isLogin ? t("Sign in to return to Mission Control.") : t("Create your account. Onboarding takes about five minutes.")}
+        {isLogin ? t("Sign in to return to Mission Control.") : t("Create your account. Setting up takes a few seconds.")}
       </p>
 
       <div className="mt-7 space-y-4">
