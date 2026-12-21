@@ -278,7 +278,7 @@ export function OnboardingFlow({
             </section>
 
             {/* On a phone the page is longer than the screen, so the way forward stays in reach while reading. */}
-            <div className="sticky bottom-0 -mx-5 mt-auto flex justify-end -mb-10 bg-bg/95 px-5 pb-6 pt-4 backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:backdrop-blur-none" data-intro-begin>
+            <div className="sticky bottom-0 -mx-5 mt-auto flex justify-end -mb-10 bg-bg px-5 pb-6 pt-4 sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10" data-intro-begin>
               <Button size="lg" className="w-full sm:w-auto" onClick={() => setStage("questions")}>
                 {t("Begin")}
                 <ArrowRight size={16} aria-hidden />
