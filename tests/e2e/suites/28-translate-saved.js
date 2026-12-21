@@ -273,7 +273,7 @@ const PT = {
   psql(`update challenges set description = 'Averyveryverylongwordwithoutanyspacesinitthatcouldpushthepagesideways_${'x'.repeat(80)} and then some ordinary words.' where id = '${C.run.ch}'`);
   await aiWords({ ...PT, [psql(`select description from challenges where id='${C.run.ch}'`)]: `Umapalavramuitocompridasemespaçosquepodiaempurrarapágina_${'x'.repeat(90)} e depois algumas palavras normais.` });
   const sideways = () => phone.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  await phone.page.goto(B + '/profile');
+  await phone.page.goto(B + '/profile'); await phone.page.waitForSelector('[data-translate-entry] a');
   check('phone: the Language card does not scroll sideways', (await sideways()) <= 0 && await phone.page.locator('[data-translate-entry] a').isVisible(), await sideways());
   await phone.page.goto(B + '/profile/translate');
   check('phone: the page does not scroll sideways', (await sideways()) <= 0, await sideways());
