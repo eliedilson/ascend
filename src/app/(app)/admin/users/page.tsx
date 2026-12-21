@@ -3,7 +3,9 @@ import { Avatar } from "@/components/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
-import { getUsers, shortDate, USER_FILTERS, USERS_PAGE, type UserFilter } from "@/lib/admin-data";
+import { getReminderOverview, getUsers, shortDate, USER_FILTERS, USERS_PAGE, type UserFilter } from "@/lib/admin-data";
+import { emailConfigured } from "@/lib/email";
+import { OnboardingReminders } from "./onboarding-reminders";
 
 const FILTER_LABELS: Record<UserFilter, string> = {
   all: "Everyone",
@@ -18,7 +20,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const q = (params.q ?? "").trim().slice(0, 80);
   const filter = (USER_FILTERS as readonly string[]).includes(params.filter ?? "") ? (params.filter as UserFilter) : "all";
   const page = Math.max(1, Math.min(10_000, Number.parseInt(params.page ?? "1", 10) || 1));
-  const { total, rows } = await getUsers(q, filter, page);
+  const [{ total, rows }, reminders] = await Promise.all([getUsers(q, filter, page), getReminderOverview()]);
   const pages = Math.max(1, Math.ceil(total / USERS_PAGE));
   const link = (p: number) => `/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(filter !== "all" ? { filter } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
 
@@ -28,6 +30,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Users</h1>
         <p className="mt-2 text-ink-muted">Find an account by name, username or email.</p>
       </div>
+
+      {reminders ? <OnboardingReminders overview={reminders} emailReady={emailConfigured()} /> : null}
 
       <form method="get" className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]" role="search">
         <div>

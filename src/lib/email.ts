@@ -77,3 +77,41 @@ export async function sendAlertEmail(to: string[], subject: string, text: string
   }).catch(() => null);
   return !!response?.ok;
 }
+
+/**
+ * One calm email to someone who created an account and stopped before their plan was made.
+ * It says how little is left, and carries a link that stops further reminders without signing in.
+ */
+export async function sendOnboardingReminder(to: string, person: { name: string; stopToken: string }, origin: string, locale: Locale = "pt"): Promise<boolean> {
+  const t = tFor(locale);
+  const subject = t("Your ASCEND plan is three questions away");
+  const hello = t("Hi {name},", { name: person.name });
+  const lines = [
+    t("You created your ASCEND account but stopped before your plan was made."),
+    t("Three short questions is all it takes: what you want most, where you stand today, and how much time you have. Then you get a first plan with challenges made for you."),
+  ];
+  const url = `${origin}/onboarding`;
+  const stop = `${origin}/reminders/stop?t=${person.stopToken}`;
+  const footer = t("We send this at most twice. <a>Stop these reminders</a>.");
+  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM,
+      to: [to],
+      subject,
+      text: `${hello}\n\n${lines.join("\n\n")}\n\n${t("Finish setting up: {url}", { url })}\n\n${t("We send this at most twice. Stop these reminders: {url}", { url: stop })}`,
+      html:
+        `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0b1220">` +
+        `<p style="font-size:12px;letter-spacing:.18em;color:#2f7bff;margin:0 0 16px">ASCEND</p>` +
+        `<h1 style="font-size:20px;margin:0 0 12px">${escape(subject)}</h1>` +
+        `<p style="font-size:15px;line-height:1.5;color:#3b4660;margin:0 0 12px">${escape(hello)}</p>` +
+        lines.map((l) => `<p style="font-size:15px;line-height:1.5;color:#3b4660;margin:0 0 12px">${escape(l)}</p>`).join("") +
+        `<p style="margin:20px 0 28px"><a href="${escape(url)}" style="display:inline-block;background:#2a6fe8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px">${escape(t("Finish setting up"))}</a></p>` +
+        `<p style="font-size:12px;color:#7a859c;margin:0">${escape(footer).replace("&lt;a&gt;", `<a href="${escape(stop)}" style="color:#7a859c">`).replace("&lt;/a&gt;", "</a>")}</p>` +
+        `</div>`,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  return !!response?.ok;
+}

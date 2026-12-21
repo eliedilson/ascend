@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // The last three are the installable app's own files: the browser fetches them without a session.
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/sw.js", "/offline.html", "/manifest.webmanifest", "/robots.txt", "/api/health", "/api/errors", "/privacy", "/terms", "/contact"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/sw.js", "/offline.html", "/manifest.webmanifest", "/robots.txt", "/api/health", "/api/errors", "/privacy", "/terms", "/contact", "/reminders/stop"];
 
 /**
  * With two addresses on one site (the hosting one and your own), sign-in must begin on a

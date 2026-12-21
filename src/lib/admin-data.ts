@@ -166,6 +166,7 @@ export type AdminIntegrations = { connections: Record<string, number>; needs_rec
 export const getAdminIntegrations = () => load<AdminIntegrations>("admin_integrations");
 
 export const ACTION_LABELS: Record<string, string> = {
+  onboarding_reminder: "Sent an onboarding reminder",
   suspend: "Suspended an account",
   unsuspend: "Lifted a suspension",
   grant_admin: "Gave admin access",
@@ -312,3 +313,14 @@ export async function getLaunchCheck(): Promise<LaunchCheck | null> {
   const { data, error } = await supabase.rpc("admin_launch_check");
   return error ? null : (data as LaunchCheck);
 }
+
+/** Onboarding reminder emails. Null until the database file for them has been run. */
+async function loadOrNull<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc(fn, args);
+  return error ? null : (data as T | null);
+}
+export type ReminderOverview = { waiting: number; can_send: number; reminded: number; finished_after: number; stopped: number; last_sent_at: string | null };
+export type ReminderState = { onboarded: boolean; sent_count: number; last_sent_at: string | null; stopped: boolean; can_send: boolean };
+export const getReminderOverview = () => loadOrNull<ReminderOverview>("admin_onboarding_reminders", {});
+export const getReminderState = (userId: string) => loadOrNull<ReminderState>("admin_onboarding_reminders", { p_user: userId });

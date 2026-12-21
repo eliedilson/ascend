@@ -60,7 +60,7 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   // ── admin: the launch page
   await page.goto(B + '/admin/launch'); await page.waitForSelector('[data-verdict]');
   t = await page.locator('main').innerText();
-  check('all sixteen database files are reported as run', /All 31 database files have been run/.test(t));
+  check('all sixteen database files are reported as run', /All 32 database files have been run/.test(t));
   check('content, storage, table protection, request check and admin count are reported', /10 levels/.test(t) && /File storage is ready/.test(t) && /Every table is protected/.test(t) && /Suspended accounts are locked out of every request/.test(t) && /1 admin account/.test(t));
   check('a schedule that never ran is flagged, not hidden', /The schedule has not run yet/.test(t));
   check('the local site address is called out as not launch-ready', /developer machine|does not use https/.test(t), t.match(/site address[^\n]*/i));
@@ -128,6 +128,91 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   await mp.goto(B + '/admin/launch'); await mp.waitForSelector('[data-verdict]');
   const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check('no sideways scroll on a phone', over <= 0, over);
   await mp.screenshot({ path: OUT + '03-mobile.png' });
+
+  // ───────────── reminding people to finish onboarding
+  async function newcomer(tag, locale, daysOld) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale });
+    const pg = await ctx.newPage(); const email = `p11${tag}_${stamp}@example.com`;
+    await pg.goto(B + '/signup'); await pg.fill('#email', email); await pg.fill('#password', 'correct-horse-9'); await pg.click('button[type=submit]');
+    await pg.waitForURL('**/onboarding');
+    const id = psql(`select id from auth.users where email='${email}'`);
+    psql(`update profiles set locale='${locale.slice(0, 2)}', display_name='${tag.toUpperCase()}', created_at = now() - interval '${daysOld} days' where id='${id}'`);
+    await ctx.close();
+    return { id, email };
+  }
+  const n1 = await newcomer('n1', 'pt-PT', 3), n2 = await newcomer('n2', 'en-US', 3), n3 = await newcomer('n3', 'en-US', 0), n4 = await newcomer('n4', 'en-US', 5);
+  psql(`update profiles set suspended_at = now() where id='${n4.id}'`);
+  const sentTo = async (email) => (await (await fetch(MAIL + '/calls')).json()).map((x) => x.body).filter((b) => b.to && b.to[0] === email && /three questions|três perguntas/.test(b.subject || ''));
+  const row = (id) => psql(`select sent_count || ' ' || (stopped_at is not null) from onboarding_reminders where user_id='${id}'`);
+  await fetch(MAIL + '/mode/ok');
+
+  r = await rpc(m.tok, 'admin_onboarding_reminders'); const rb = await rpc(m.tok, 'onboarding_reminder_batch', {}); const rm = await rpc(m.tok, 'mark_onboarding_reminders', { p_admin: m.id, p_ids: [n1.id] }); const ra = await rpc(null, 'admin_onboarding_reminders');
+  check('a member or a visitor cannot read, list or record onboarding reminders', [r, rb, rm, ra].every((x) => x.status >= 400), [r, rb, rm, ra].map((x) => x.status).join());
+  r = await rest(m.tok, 'GET', 'onboarding_reminders?select=*'); check('the reminder table is closed to members', r.status >= 400 || r.json.length === 0, r.status);
+  r = await rpc(a.tok, 'admin_onboarding_reminders');
+  check('the admin sees who is waiting and who can be emailed now', r.status === 200 && r.json.waiting === 3 && r.json.can_send === 2, r.text);
+
+  await page.goto(B + '/admin/users'); await page.waitForSelector('[data-onboarding-reminders]');
+  t = await page.locator('[data-onboarding-reminders]').innerText();
+  check('the Users page offers the reminder, with the numbers and the limits', /3 people/.test(await page.locator('[data-reminders-waiting]').innerText()) && /2 people/.test(await page.locator('[data-reminders-can-send]').innerText()) && /at most two reminders/.test(t), t);
+  await page.click('[data-send-reminders]'); await page.waitForSelector('[data-confirm-reminders]');
+  check('sending asks once more, naming how many', /Send to 2 people/.test(await page.locator('[data-confirm-reminders]').innerText()) && (await sentTo(n1.email)).length === 0);
+  await page.click('[data-confirm-reminders]'); await page.waitForSelector('[data-reminders-done]');
+  check('the admin is told how many went out', /2 reminders sent/.test(await page.locator('[data-reminders-done]').innerText()), await page.locator('[data-reminders-done]').innerText());
+  const m1 = await sentTo(n1.email), m2 = await sentTo(n2.email);
+  check('each waiting person got one email', m1.length === 1 && m2.length === 1);
+  check('a Portuguese speaker’s reminder is in Portuguese', !!m1[0] && /três perguntas/.test(m1[0].subject) && /Olá N1,/.test(m1[0].text) && /Terminar a configuração/.test(m1[0].html) && /Parar estes lembretes/.test(m1[0].html), m1[0] && m1[0].subject);
+  check('an English speaker’s reminder is in English', !!m2[0] && m2[0].subject === 'Your ASCEND plan is three questions away' && /Hi N2,/.test(m2[0].text) && /Finish setting up/.test(m2[0].html), m2[0] && m2[0].subject);
+  check('it links to onboarding and to a way to stop', !!m2[0] && /\/onboarding/.test(m2[0].html) && /\/reminders\/stop\?t=[0-9a-f-]{36}/.test(m2[0].html) && /\/reminders\/stop\?t=/.test(m2[0].text));
+  check('it uses no pressure: no countdown, no "last chance"', !!m2[0] && !/last chance|hurry|expires|only \d+ (hours|days) left|don.t miss/i.test(m2[0].text));
+  check('nobody else was emailed: not the day-old account, the suspended one, or finished members', (await sentTo(n3.email)).length + (await sentTo(n4.email)).length + (await sentTo(a.email)).length + (await sentTo(m.email)).length === 0);
+  check('each send is counted', row(n1.id) === '1 false' && row(n2.id) === '1 false');
+  check('the send is in the admin log', psql(`select detail from admin_actions where action='onboarding_reminder' order by created_at desc limit 1`) === 'Sent 2 onboarding reminder emails.');
+  await page.reload(); await page.waitForSelector('[data-onboarding-reminders]');
+  check('nobody can be reminded twice in a week', /0 people/.test(await page.locator('[data-reminders-can-send]').innerText()) && await page.locator('[data-send-reminders]').isDisabled());
+  await page.locator('[data-onboarding-reminders]').screenshot({ path: OUT + '11-reminders.png' });
+
+  // the stop link, without signing in
+  const stopUrl = (m2[0].html.match(/href="([^"]*\/reminders\/stop\?t=[^"]+)"/) || [])[1].replace(/&amp;/g, '&');
+  const anon = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' }); const sp = await anon.newPage();
+  await sp.goto(stopUrl); await sp.waitForSelector('[data-stop-reminders]');
+  check('the stop page opens without signing in', new URL(sp.url()).pathname === '/reminders/stop' && /Stop reminder emails/.test(await sp.locator('h1').innerText()));
+  check('opening the link alone changes nothing (mail scanners open links)', row(n2.id) === '1 false');
+  await sp.click('[data-stop-reminders]'); await sp.waitForSelector('[data-reminders-stopped]');
+  check('one press stops the reminders', row(n2.id) === '1 true');
+  await sp.goto(B + '/reminders/stop?t=00000000-0000-4000-8000-000000000000'); await sp.click('[data-stop-reminders]'); await sp.waitForSelector('[data-stop-failed]');
+  check('an unknown link stops nothing and says so', psql(`select count(*) from onboarding_reminders where stopped_at is not null`) === '1');
+  await anon.close();
+
+  // a week later: the second and last one
+  psql(`update onboarding_reminders set last_sent_at = now() - interval '8 days'`);
+  r = await rpc(a.tok, 'admin_onboarding_reminders');
+  check('a week later only the person who did not stop can be reminded', r.json.can_send === 1 && r.json.stopped === 1, r.text);
+  await page.reload(); await page.click('[data-send-reminders]'); await page.click('[data-confirm-reminders]'); await page.waitForSelector('[data-reminders-done]');
+  check('the second reminder goes out, and not to the person who stopped', (await sentTo(n1.email)).length === 2 && (await sentTo(n2.email)).length === 1 && row(n1.id) === '2 false');
+  psql(`update onboarding_reminders set last_sent_at = now() - interval '30 days'`);
+  r = await rpc(a.tok, 'admin_onboarding_reminders');
+  check('after two reminders a person is never emailed again', r.json.can_send === 0, r.text);
+
+  // one person, from their page
+  await page.goto(B + '/admin/users/' + n3.id); await page.waitForSelector('[data-onboarding-reminder]');
+  check('a new account can be reminded from its own page', /No reminder sent yet/.test(await page.locator('[data-reminder-count]').innerText()) && await page.locator('[data-send-reminder]').isVisible());
+  await fetch(MAIL + '/mode/refuse');
+  await page.click('[data-send-reminder]'); await page.waitForSelector('[data-onboarding-reminder] [role=alert], [data-onboarding-reminder] :text("refused")');
+  check('when the email provider refuses, nothing is counted', (row(n3.id) || '0 false') === '0 false' && (await page.locator('[data-reminder-done]').count()) === 0);
+  await fetch(MAIL + '/mode/ok');
+  await page.click('[data-send-reminder]'); await page.waitForSelector('[data-reminder-done]');
+  check('the single reminder is sent and counted', (await sentTo(n3.email)).length >= 1 && row(n3.id) === '1 false');
+  await page.reload(); await page.waitForSelector('[data-onboarding-reminder]');
+  check('the page then says why another cannot go yet', /1 of 2 reminders sent/.test(await page.locator('[data-reminder-count]').innerText()) && /less than a week ago/.test(await page.locator('[data-reminder-why]').innerText()));
+  await page.goto(B + '/admin/users/' + n2.id); await page.waitForSelector('[data-onboarding-reminder]');
+  check('for someone who stopped, the page says so and offers no button', /asked not to be reminded/.test(await page.locator('[data-reminder-why]').innerText()) && (await page.locator('[data-send-reminder]').count()) === 0);
+  await page.goto(B + '/admin/users/' + m.id); await page.waitForLoadState('networkidle');
+  check('a member who finished onboarding has no reminder box', (await page.locator('[data-onboarding-reminder]').count()) === 0);
+  psql(`update profiles set onboarding_completed_at = now() where id='${n1.id}'`);
+  r = await rpc(a.tok, 'admin_onboarding_reminders');
+  check('someone who finishes after a reminder is counted as such', r.json.finished_after === 1 && r.json.waiting === 2, r.text);
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   await browser.close();

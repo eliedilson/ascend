@@ -8,7 +8,8 @@ import { AI_PROVIDER_NAMES, aiKeys, describeAiError, rawAiError } from "@/lib/ai
 import { CHALLENGE_TAGS } from "@/lib/challenge-schema";
 import { PILLARS } from "@/lib/pillars";
 import { CADENCES, PROOF_TYPES } from "@/lib/plan";
-import { sendTestEmail } from "@/lib/email";
+import { emailConfigured, sendOnboardingReminder, sendTestEmail } from "@/lib/email";
+import { isLocale } from "@/lib/i18n/config";
 import { runDailyJob } from "@/lib/jobs";
 import { siteOrigin } from "@/lib/origin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -321,4 +322,32 @@ export async function savePremiumConfig(input: unknown): Promise<AdminResult> {
   const result = await call("admin_save_premium_config", { p_enabled: c.enabled, p_instructions: c.instructions, p_whatsapp: c.whatsapp }, "The settings could not be saved. Try again.");
   if (result.ok) revalidatePath("/", "layout");
   return done(result);
+}
+
+/**
+ * Emails people who have not finished their first questions: everyone who can be reminded now,
+ * or one person. The database decides who that is (at most two reminders each, a week apart).
+ */
+export async function sendOnboardingReminders(userId?: string): Promise<AdminResult<{ sent: number; failed: number }>> {
+  const user = await adminSession();
+  if (!user) return { ok: false, error: "Only ASCEND admins can do that." };
+  if (userId !== undefined && !uuid.safeParse(userId).success) return NOT_FOUND;
+  if (!emailConfigured()) return { ok: false, error: "Email is not set up: RESEND_API_KEY or EMAIL_FROM is missing on the server." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY is not set on the server, so reminders cannot be sent." };
+  const { data, error } = await admin.rpc("onboarding_reminder_batch", { p_user: userId ?? null, p_limit: 100 });
+  if (error) {
+    return { ok: false, error: ["PGRST202", "42883"].includes(error.code ?? "") ? "Run the onboarding reminders database file first." : "The list of people could not be read. Try again." };
+  }
+  const people = (data ?? []) as { user_id: string; email: string; locale: string; name: string; stop_token: string }[];
+  if (!people.length) return { ok: false, error: userId ? "This person cannot be reminded right now." : "Nobody can be reminded right now." };
+  const origin = await siteOrigin();
+  const sent: string[] = [];
+  for (const p of people) {
+    if (await sendOnboardingReminder(p.email, { name: p.name, stopToken: p.stop_token }, origin, isLocale(p.locale) ? p.locale : "pt")) sent.push(p.user_id);
+  }
+  if (sent.length) await admin.rpc("mark_onboarding_reminders", { p_admin: user.id, p_ids: sent });
+  revalidatePath("/admin", "layout");
+  if (!sent.length) return { ok: false, error: "The email provider refused every message. Check the email settings on the System page." };
+  return { ok: true, sent: sent.length, failed: people.length - sent.length };
 }
