@@ -79,8 +79,8 @@ export default async function AdminEmailsPage({ searchParams }: { searchParams: 
             data-email-frame
           />
           {id !== "onboarding-reminder" ? null : saved ? (
-            // The key makes the form start again from the saved text after a save, a reset or a change of language.
-            <EditReminder key={`${lang}:${own?.updated_at ?? "original"}`} locale={lang} language={LANGUAGES[lang]} current={wording} edited={!!own} />
+            // The key makes the form start again when the language changes. After a save it stays, so its "Saved" message does too.
+            <EditReminder key={lang} locale={lang} language={LANGUAGES[lang]} current={wording} edited={!!own} />
           ) : (
             <p className="mt-4 text-sm text-ink-muted" data-email-edit-unavailable>
               To edit this text, run the database file 20270115000001_email_templates.sql first.
