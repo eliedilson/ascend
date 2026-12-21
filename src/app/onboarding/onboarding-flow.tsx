@@ -221,43 +221,65 @@ export function OnboardingFlow({
       <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-10 pt-10 sm:pt-16">
         {stage === "intro" ? (
           <div className="rise-in flex flex-1 flex-col" data-onboarding-intro>
-            <p className="eyebrow">{t("Before you begin")}</p>
+            <p className="eyebrow">{t("Welcome to ASCEND")}</p>
             <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink outline-none sm:text-4xl">
-              {t("Let’s build your starting plan.")}
+              {t("Become everything you are capable of becoming.")}
             </h1>
-            <p className="mt-3 text-ink-muted">{t("About a minute. Three quick questions, and nothing starts until you approve it.")}</p>
+            <p className="mt-3 text-lg leading-relaxed text-ink-muted" data-purpose>
+              {t("ASCEND helps you turn what you want from life into small challenges you really do, and shows you how far you have come.")}
+            </p>
 
-            <ol className="mt-8 space-y-3">
-              {[
-                { title: t("Answer three quick questions"), body: t("What you want, where you are today and how much time you really have. Tap to answer; typing is optional.") },
-                { title: t("ASCEND drafts your plan"), body: t("A mission statement and a few starter challenges sized to your week.") },
-                { title: t("You edit and approve"), body: t("Change, replace or remove anything. Only what you accept begins.") },
-              ].map((item, i) => (
-                <li key={item.title} className="flex gap-4 rounded-[14px] border border-line bg-surface p-4">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2 tabular-nums text-xs text-ink-muted" aria-hidden>
-                    {i + 1}
-                  </span>
-                  <span>
+            <section className="mt-8" aria-labelledby="purpose-heading">
+              <h2 id="purpose-heading" className="text-sm font-medium text-ink-faint">
+                {t("What ASCEND is for")}
+              </h2>
+              <ul className="mt-3 space-y-2" data-purpose-points>
+                {[
+                  { title: t("A plan made from your dreams"), body: t("You say what you want. ASCEND turns it into challenges with clear steps and dates.") },
+                  { title: t("Real progress, with proof"), body: t("You do each challenge in real life and show that you did it. That is how you earn XP and move up a level.") },
+                  { title: t("With people who push you forward"), body: t("Join a team of friends who keep each other going, or go at your own pace.") },
+                ].map((item) => (
+                  <li key={item.title} className="rounded-[10px] bg-surface-2/60 p-4">
                     <span className="block text-sm font-medium text-ink">{item.title}</span>
-                    <span className="mt-0.5 block text-sm text-ink-muted">{item.body}</span>
-                  </span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-ink-muted">{item.body}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="mt-6" aria-labelledby="areas-heading">
+              <h2 id="areas-heading" className="text-sm font-medium text-ink-faint">
+                {t("You grow in six areas of life")}
+              </h2>
+              <ul className="mt-3 flex flex-wrap gap-2" data-purpose-areas>
+                {PILLARS.map((p) => (
+                  <li key={p}>
+                    <PillarChip pillar={p} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="mt-8 border-t border-line pt-6" aria-labelledby="start-heading" data-intro-start>
+              <h2 id="start-heading" className="text-base font-medium text-ink">
+                {t("First, your starting plan")}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t("Three quick questions, about a minute. ASCEND drafts your plan and nothing starts until you approve it.")}</p>
+              <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                <li className="flex items-start gap-2">
+                  <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
+                  {t("Your answers are private. Nobody else sees them, and you can change them later.")}
                 </li>
-              ))}
-            </ol>
+                <li className="flex items-start gap-2">
+                  <Check size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
+                  {t("Each answer saves as you go, so you can stop and come back.")}
+                </li>
+              </ul>
+            </section>
 
-            <ul className="mt-6 space-y-2 text-sm text-ink-muted">
-              <li className="flex items-start gap-2">
-                <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-                {t("Your answers are private. Nobody else sees them, and you can change them later.")}
-              </li>
-              <li className="flex items-start gap-2">
-                <Check size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
-                {t("Each answer saves as you go, so you can stop and come back.")}
-              </li>
-            </ul>
-
-            <div className="mt-auto flex justify-end pt-10">
-              <Button size="lg" onClick={() => setStage("questions")}>
+            {/* On a phone the page is longer than the screen, so the way forward stays in reach while reading. */}
+            <div className="sticky bottom-0 -mx-5 mt-auto flex justify-end -mb-10 bg-bg/95 px-5 pb-6 pt-4 backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:backdrop-blur-none" data-intro-begin>
+              <Button size="lg" className="w-full sm:w-auto" onClick={() => setStage("questions")}>
                 {t("Begin")}
                 <ArrowRight size={16} aria-hidden />
               </Button>

@@ -163,16 +163,25 @@ const publicPages: Messages = {
   // ───────── Onboarding
   Onboarding: "Configuração inicial",
   "Your onboarding answers could not be loaded.": "Não foi possível carregar as tuas respostas iniciais.",
-  "Before you begin": "Antes de começares",
-  "Let’s build your starting plan.": "Vamos construir o teu plano de partida.",
   "About five minutes. Three parts, and nothing starts until you approve it.":
     "Cerca de cinco minutos. Três partes, e nada começa sem a tua aprovação.",
   "Who you are, where you want to go and how much time you really have.": "Quem és, para onde queres ir e quanto tempo tens realmente.",
-  "ASCEND drafts your plan": "A ASCEND prepara o teu plano",
-  "A mission statement and a few starter challenges sized to your week.":
-    "Uma declaração de missão e alguns desafios iniciais à medida da tua semana.",
-  "You edit and approve": "Tu editas e aprovas",
-  "Change, replace or remove anything. Only what you accept begins.": "Altera, substitui ou remove o que quiseres. Só começa o que aceitares.",
+  "Welcome to ASCEND": "Boas-vindas à ASCEND",
+  "Answer three quick questions": "Responde a três perguntas rápidas",
+  "ASCEND helps you turn what you want from life into small challenges you really do, and shows you how far you have come.":
+    "A ASCEND ajuda-te a transformar o que queres da vida em pequenos desafios que cumpres de verdade, e mostra-te o caminho que já fizeste.",
+  "What ASCEND is for": "Para que serve a ASCEND",
+  "A plan made from your dreams": "Um plano feito dos teus sonhos",
+  "You say what you want. ASCEND turns it into challenges with clear steps and dates.": "Dizes o que queres. A ASCEND transforma-o em desafios com passos e datas claras.",
+  "Real progress, with proof": "Progresso real, com provas",
+  "You do each challenge in real life and show that you did it. That is how you earn XP and move up a level.":
+    "Cumpres cada desafio na vida real e mostras que o fizeste. É assim que ganhas XP e sobes de nível.",
+  "With people who push you forward": "Com gente que te puxa para a frente",
+  "Join a team of friends who keep each other going, or go at your own pace.": "Junta-te a uma equipa de amigos que se apoiam uns aos outros, ou segue ao teu ritmo.",
+  "You grow in six areas of life": "Cresces em seis áreas da vida",
+  "First, your starting plan": "Primeiro, o teu plano de partida",
+  "Three quick questions, about a minute. ASCEND drafts your plan and nothing starts until you approve it.":
+    "Três perguntas rápidas, cerca de um minuto. A ASCEND prepara o teu plano e nada começa até o aprovares.",
   "Your answers are private. Nobody else sees them, and you can change them later.":
     "As tuas respostas são privadas. Mais ninguém as vê, e podes alterá-las mais tarde.",
   "Each answer saves as you go, so you can stop and come back.": "Cada resposta é guardada à medida que avanças, por isso podes parar e voltar.",
@@ -543,9 +552,6 @@ const publicPages: Messages = {
   "Grow spiritually": "Crescer espiritualmente",
   "Stronger family and friendships": "Família e amizades mais fortes",
   "Travel more": "Viajar mais",
-  "About a minute. Three quick questions, and nothing starts until you approve it.": "Cerca de um minuto. Três perguntas rápidas, e nada começa até aprovares.",
-  "Answer three quick questions": "Responde a três perguntas rápidas",
-  "What you want, where you are today and how much time you really have. Tap to answer; typing is optional.": "O que queres, onde estás hoje e quanto tempo tens realmente. Toca para responder; escrever é opcional.",
   "Optional. Skip it if you prefer: your plan works without it.": "Opcional. Salta se preferires: o teu plano funciona sem isto.",
   "Want a plan that fits you more closely?": "Queres um plano mais à tua medida?",
   "Answer a few more questions": "Responde a mais algumas perguntas",

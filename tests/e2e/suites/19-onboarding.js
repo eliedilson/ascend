@@ -32,10 +32,11 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   // ───────────── intro
   await p.waitForSelector('[data-onboarding-intro]');
   const intro = await p.locator('main').innerText();
-  check('a new person sees the intro first', /Let’s build your starting plan/.test(intro) && /three quick questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
+  check('the intro says what ASCEND is for before asking anything', /Become everything you are capable of becoming/.test(await p.locator('[data-onboarding-intro] h1').innerText()) && /turn what you want from life into small challenges/.test(await p.locator('[data-purpose]').innerText()) && (await p.locator('[data-purpose-points] li').count()) === 3 && (await p.locator('[data-purpose-areas] li').count()) === 6);
+  check('a new person sees the intro first', /your starting plan/.test(intro) && /three quick questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
   check('the intro makes clear nothing starts without approval', /nothing starts until you approve/i.test(intro));
   check('no question counter on the intro', (await p.locator('[data-step-count]').count()) === 0);
-  await p.screenshot({ path: OUT + '19-intro.png' });
+  await p.screenshot({ path: OUT + '19-intro.png', fullPage: true });
   await p.click('button:has-text("Begin")');
   await p.waitForSelector('textarea');
   check('the first question follows, labelled by section, and there are only three', (await p.locator('[data-section]').innerText()).toLowerCase() === 'your direction' && /01 \/ 03/.test(await p.locator('[data-step-count]').innerText()), await p.locator('[data-step-count]').innerText());
@@ -130,6 +131,9 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   await p2.goto(B + '/signup'); await p2.fill('#email', email2); await p2.fill('#password', 'correct-horse-9'); await p2.click('button[type=submit]'); await p2.waitForURL('**/onboarding');
   await p2.waitForSelector('[data-onboarding-intro]');
   check('the intro fits a phone', (await wide(p2)) <= 0, await wide(p2));
+  await p2.waitForTimeout(700);
+  const vh = p2.viewportSize().height; const bb = await p2.locator('[data-intro-begin] button').boundingBox();
+  check('on a phone the Begin button is in reach without scrolling', !!bb && bb.y >= 0 && bb.y + bb.height <= vh, JSON.stringify(bb));
   await p2.screenshot({ path: OUT + '19-intro-phone.png' });
   await p2.click('button:has-text("Begin")'); await p2.waitForSelector('textarea');
   const U2 = psql(`select id from auth.users where email='${email2}'`);

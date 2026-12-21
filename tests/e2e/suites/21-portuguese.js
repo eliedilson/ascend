@@ -92,6 +92,7 @@ async function leftovers(pg, scope = 'body') {
   await p.waitForSelector('[data-onboarding-intro]');
   left = await leftovers(p);
   check('onboarding intro: nothing left in English', left.length === 0, left.join(' ¦ '));
+  await p.screenshot({ path: process.env.E2E_OUT + '/21-intro-pt.png', fullPage: true });
   await p.locator('[data-onboarding-intro] button').last().click();
   await p.waitForSelector('button[aria-pressed]');
   left = await leftovers(p);
