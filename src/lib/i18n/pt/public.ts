@@ -178,8 +178,8 @@ const publicPages: Messages = {
   "Join a team of friends who keep each other going, or go at your own pace.": "Junta-te a uma equipa de amigos que se apoiam uns aos outros, ou segue ao teu ritmo.",
   "You grow in six areas of life": "Cresces em seis áreas da vida",
   "First, your starting plan": "Primeiro, o teu plano de partida",
-  "Three quick questions, about a minute. ASCEND drafts your plan and nothing starts until you approve it.":
-    "Três perguntas rápidas, cerca de um minuto. A ASCEND prepara o teu plano e nada começa até o aprovares.",
+  "Three quick questions, a few seconds. ASCEND drafts your plan and nothing starts until you approve it.":
+    "Três perguntas rápidas, apenas alguns segundos. A ASCEND prepara o teu plano e nada começa até o aprovares.",
   "Your answers are private. Nobody else sees them, and you can change them later.":
     "As tuas respostas são privadas. Mais ninguém as vê, e podes alterá-las mais tarde.",
   "Each answer saves as you go, so you can stop and come back.": "Cada resposta é guardada à medida que avanças, por isso podes parar e voltar.",

@@ -264,7 +264,7 @@ export function OnboardingFlow({
               <h2 id="start-heading" className="text-base font-medium text-ink">
                 {t("First, your starting plan")}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t("Three quick questions, about a minute. ASCEND drafts your plan and nothing starts until you approve it.")}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t("Three quick questions, a few seconds. ASCEND drafts your plan and nothing starts until you approve it.")}</p>
               <ul className="mt-3 space-y-2 text-sm text-ink-muted">
                 <li className="flex items-start gap-2">
                   <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" aria-hidden />
