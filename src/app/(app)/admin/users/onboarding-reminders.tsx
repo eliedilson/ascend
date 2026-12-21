@@ -56,9 +56,10 @@ export function OnboardingReminders({ overview, emailReady }: { overview: Remind
       ) : null}
       {!emailReady ? (
         <p className="mt-3 text-sm text-ink-muted" data-reminders-no-email>
-          Email is not set up yet (RESEND_API_KEY and EMAIL_FROM), so nothing can be sent.
+          The button is off because email is not set up on the server. Add RESEND_API_KEY and EMAIL_FROM in the hosting settings, redeploy, and it will work.
         </p>
-      ) : confirm ? (
+      ) : null}
+      {emailReady && confirm ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button size="sm" disabled={pending} onClick={send} data-confirm-reminders>
             {pending ? "Sending…" : `Send to ${people(overview.can_send)}`}
@@ -68,7 +69,7 @@ export function OnboardingReminders({ overview, emailReady }: { overview: Remind
           </Button>
         </div>
       ) : (
-        <Button size="sm" variant="secondary" className="mt-3" disabled={overview.can_send === 0} onClick={() => setConfirm(true)} data-send-reminders>
+        <Button size="sm" variant="secondary" className="mt-3" disabled={!emailReady || overview.can_send === 0} onClick={() => setConfirm(true)} data-send-reminders>
           Send reminder emails
         </Button>
       )}
@@ -114,14 +115,12 @@ export function OnboardingReminderOne({ id, name, state, emailReady }: { id: str
         <p className="mt-2 text-sm text-ink-faint" data-reminder-why>
           {why}
         </p>
-      ) : !emailReady ? (
-        <p className="mt-2 text-sm text-ink-faint">Email is not set up yet, so nothing can be sent.</p>
       ) : (
         <Button
           size="sm"
           variant="secondary"
           className="mt-3"
-          disabled={pending}
+          disabled={pending || !emailReady}
           data-send-reminder
           onClick={() =>
             start(async () => {
@@ -137,6 +136,11 @@ export function OnboardingReminderOne({ id, name, state, emailReady }: { id: str
           {pending ? "Sending…" : "Send a reminder email"}
         </Button>
       )}
+      {!why && !emailReady ? (
+        <p className="mt-2 text-sm text-ink-faint" data-reminder-no-email>
+          The button is off because email is not set up on the server. Add RESEND_API_KEY and EMAIL_FROM in the hosting settings, redeploy, and it will work.
+        </p>
+      ) : null}
     </div>
   );
 }
