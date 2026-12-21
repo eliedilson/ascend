@@ -10,25 +10,28 @@ export function emailConfigured(): boolean {
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
 
-/** Sends one notification email through Resend, in the recipient's language. Returns false when the provider refuses it. */
-export async function sendNotificationEmail(
-  to: string,
-  raw: { title: string; body: string; link: string | null },
-  origin: string,
-  locale: Locale = "en",
-): Promise<boolean> {
+export type EmailContent = { subject: string; text: string; html: string };
+
+/** Hands one finished email to Resend. False when the provider refuses it or cannot be reached. */
+async function deliver(to: string, mail: EmailContent): Promise<boolean> {
+  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject: mail.subject, text: mail.text, html: mail.html }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  return !!response?.ok;
+}
+
+/** A notification as an email, in the recipient's language. Also what the admin's preview shows. */
+export function notificationEmail(raw: { title: string; body: string; link: string | null }, origin: string, locale: Locale = "en"): EmailContent {
   const t = tFor(locale);
   const said = translateNotification(t, raw.title, raw.body);
   const n = { title: said.title, body: said.body ?? "", link: raw.link };
   const footer = t("You can turn these emails off in your <a>notification settings</a>.");
   const url = n.link ? `${origin}${n.link}` : origin;
   const settings = `${origin}/profile#notifications`;
-  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM,
-      to: [to],
+  return {
       subject: n.title,
       text: `${n.title}\n\n${n.body ? `${n.body}\n\n` : ""}${t("Open ASCEND: {url}", { url })}\n\n${t("You can turn these emails off in your settings: {url}", { url: settings })}`,
       html:
@@ -39,10 +42,17 @@ export async function sendNotificationEmail(
         `<p style="margin:0 0 28px"><a href="${escape(url)}" style="display:inline-block;background:#2a6fe8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px">${escape(t("Open ASCEND"))}</a></p>` +
         `<p style="font-size:12px;color:#7a859c;margin:0">${escape(footer).replace("&lt;a&gt;", `<a href="${escape(settings)}" style="color:#7a859c">`).replace("&lt;/a&gt;", "</a>")}</p>` +
         `</div>`,
-    }),
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => null);
-  return !!response?.ok;
+  };
+}
+
+/** Sends one notification email through Resend, in the recipient's language. Returns false when the provider refuses it. */
+export async function sendNotificationEmail(
+  to: string,
+  raw: { title: string; body: string; link: string | null },
+  origin: string,
+  locale: Locale = "en",
+): Promise<boolean> {
+  return deliver(to, notificationEmail(raw, origin, locale));
 }
 
 /** Sends one plain message and reports what the email provider answered, for the admin's launch check. */
@@ -83,6 +93,11 @@ export async function sendAlertEmail(to: string[], subject: string, text: string
  * It says how little is left, and carries a link that stops further reminders without signing in.
  */
 export async function sendOnboardingReminder(to: string, person: { name: string; stopToken: string }, origin: string, locale: Locale = "pt"): Promise<boolean> {
+  return deliver(to, onboardingReminderEmail(person, origin, locale));
+}
+
+/** The onboarding reminder itself. Also what the admin's preview shows. */
+export function onboardingReminderEmail(person: { name: string; stopToken: string }, origin: string, locale: Locale = "pt"): EmailContent {
   const t = tFor(locale);
   const subject = t("Your ASCEND plan is three questions away");
   const hello = t("Hi {name},", { name: person.name });
@@ -93,12 +108,7 @@ export async function sendOnboardingReminder(to: string, person: { name: string;
   const url = `${origin}/onboarding`;
   const stop = `${origin}/reminders/stop?t=${person.stopToken}`;
   const footer = t("We send this at most twice. <a>Stop these reminders</a>.");
-  const response = await fetch(`${(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/$/, "")}/emails`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM,
-      to: [to],
+  return {
       subject,
       text: `${hello}\n\n${lines.join("\n\n")}\n\n${t("Finish setting up: {url}", { url })}\n\n${t("We send this at most twice. Stop these reminders: {url}", { url: stop })}`,
       html:
@@ -110,8 +120,5 @@ export async function sendOnboardingReminder(to: string, person: { name: string;
         `<p style="margin:20px 0 28px"><a href="${escape(url)}" style="display:inline-block;background:#2a6fe8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px">${escape(t("Finish setting up"))}</a></p>` +
         `<p style="font-size:12px;color:#7a859c;margin:0">${escape(footer).replace("&lt;a&gt;", `<a href="${escape(stop)}" style="color:#7a859c">`).replace("&lt;/a&gt;", "</a>")}</p>` +
         `</div>`,
-    }),
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => null);
-  return !!response?.ok;
+  };
 }

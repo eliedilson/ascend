@@ -213,6 +213,26 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   r = await rpc(a.tok, 'admin_onboarding_reminders');
   check('someone who finishes after a reminder is counted as such', r.json.finished_after === 1 && r.json.waiting === 2, r.text);
 
+
+  // ───────────── email previews
+  await page.goto(B + '/admin/users'); await page.waitForSelector('[data-preview-reminder]');
+  await page.click('[data-preview-reminder]'); await page.waitForURL('**/admin/emails**'); await page.waitForSelector('[data-email-template="onboarding-reminder"] [data-email-frame]');
+  const tpl = (id) => page.locator(`[data-email-template="${id}"]`);
+  const inFrame = (id) => page.frameLocator(`[data-email-template="${id}"] iframe`).locator('body');
+  const before = (await (await fetch(MAIL + '/calls')).json()).length;
+  check('the reminder box links to a preview of the email, in Portuguese first', /três perguntas/.test(await tpl('onboarding-reminder').locator('[data-email-subject]').innerText()) && /Olá Ana,/.test(await inFrame('onboarding-reminder').innerText()) && /Terminar a configuração/.test(await inFrame('onboarding-reminder').innerText()));
+  check('the preview shows who the email comes from', /hello@ascend\.example/.test(await tpl('onboarding-reminder').locator('[data-email-from]').innerText()));
+  check('a notification email is previewed too', /Termina amanhã: Run 5 km/.test(await tpl('notification').locator('[data-email-subject]').innerText()) && /Abrir a ASCEND/.test(await inFrame('notification').innerText()));
+  check('the preview is sandboxed: it cannot run scripts or act on the admin page', (await page.locator('[data-email-frame]').first().getAttribute('sandbox')) === '');
+  await page.click('[data-email-lang=en]'); await page.waitForURL('**lang=en');
+  check('the same emails can be read in English', (await tpl('onboarding-reminder').locator('[data-email-subject]').innerText()) === 'Your ASCEND plan is three questions away' && /Hi Anna,/.test(await inFrame('onboarding-reminder').innerText()) && /Due tomorrow: Run 5 km/.test(await tpl('notification').locator('[data-email-subject]').innerText()));
+  await tpl('onboarding-reminder').locator('summary').click();
+  check('the plain-text version is there as well', /Finish setting up: http.*\/onboarding/.test(await tpl('onboarding-reminder').locator('[data-email-text]').innerText()));
+  check('looking at previews sends nothing', (await (await fetch(MAIL + '/calls')).json()).length === before);
+  await page.screenshot({ path: OUT + '11-email-previews.png', fullPage: true });
+  await m.page.goto(B + '/admin/emails'); await m.page.waitForLoadState('networkidle');
+  check('a member cannot open the email previews', (await m.page.locator('[data-email-template]').count()) === 0);
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   await browser.close();

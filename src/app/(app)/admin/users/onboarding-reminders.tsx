@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,11 @@ export function OnboardingReminders({ overview, emailReady }: { overview: Remind
       <p className="mt-1 text-sm text-ink-faint" data-reminders-history>
         {overview.last_sent_at ? `Last sent ${day(overview.last_sent_at)}. ` : ""}
         {overview.reminded} reminded and still waiting · {overview.finished_after} finished after a reminder · {overview.stopped} asked not to be reminded
+      </p>
+      <p className="mt-1 text-sm">
+        <Link href="/admin/emails#onboarding-reminder" className="text-primary hover:underline" data-preview-reminder>
+          See the email they receive
+        </Link>
       </p>
       {error ? (
         <div className="mt-3">
