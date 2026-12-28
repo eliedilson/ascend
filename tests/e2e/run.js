@@ -85,7 +85,7 @@ const STAGES = {
   // The app as most people meet it: no optional service set up.
   core: {
     mocks: ["ai"],
-    suites: ["landing-preview", "landing-layout", "landing-install", "06-levels-duels", "09-community", "12-comments-monitoring-legal", "13-today"],
+    suites: ["landing-preview", "landing-layout", "landing-install", "32-splash", "06-levels-duels", "09-community", "12-comments-monitoring-legal", "13-today"],
   },
   early: { mocks: ["ai"], suites: ["01-no-ai-credit", "04-dreams", "05-coach", "19-onboarding", "21-portuguese", "22-theme"] },
   // Engagement: rhythm (pause, breaks, quiet hours) and everything built on progression.

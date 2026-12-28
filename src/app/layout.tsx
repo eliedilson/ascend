@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ErrorReporter } from "@/components/error-reporter";
+import { Splash } from "@/components/splash";
 import { I18nProvider } from "@/lib/i18n/client";
 import { messagesFor } from "@/lib/i18n/messages";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale === "pt" ? "pt-PT" : "en"} data-theme={theme} className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh">
+        <Splash />
         <ErrorReporter />
         <I18nProvider locale={locale} messages={messagesFor(locale)}>
           <ThemeProvider theme={theme}>{children}</ThemeProvider>
