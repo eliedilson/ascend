@@ -137,7 +137,7 @@ const STAGES = {
     suites: ["31-reading-link", "33-programmes"],
   },
   // Lighter proof: photos and voice notes go to file storage, and the scheduled job deletes old recordings.
-  proof: { mocks: ["ai", "storage"], env: { CRON_SECRET: "test-cron-secret" }, suites: ["34-light-proof", "35-voice-proof"] },
+  proof: { mocks: ["ai", "storage"], env: { CRON_SECRET: "test-cron-secret" }, suites: ["34-light-proof", "35-voice-proof", "37-week-recap"] },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {

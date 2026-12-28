@@ -61,6 +61,10 @@ export default async function JourneyPage() {
 
         <div className="min-w-0 space-y-4">
           <LevelCard muted state={state} xp={profile.xp} scores={scores} />
+          <Link href="/recap" className="flex items-center justify-between gap-3 rounded-[10px] bg-surface-2/60 px-4 py-3 text-sm" data-recap-link>
+            <span className="text-ink-muted">{t("Your week in ASCEND: what you verified, and a card to share.")}</span>
+            <span className="shrink-0 font-medium text-primary">{t("See my week")}</span>
+          </Link>
           <Card>
             <CardHeader title={t("Pillars")} />
             <ul className="space-y-3.5">

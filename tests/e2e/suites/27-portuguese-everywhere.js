@@ -318,7 +318,7 @@ async function judgeTexts(browser, texts) {
   await part('empty states', async () => {
     const n = nova.page;
     for (const route of ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/dreams', '/coach', '/coach?tab=reports', '/coach?tab=patterns', '/squad', '/community', '/community?tab=people',
-      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/challenges?tab=programmes', '/programmes/know_your_money', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
+      '/community?tab=leaderboard', '/journey', '/journey/body', '/recap', '/notifications', '/library', '/challenges?tab=programmes', '/programmes/know_your_money', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
     await n.goto(B + '/squad'); await settle(n);
     const join = n.locator('form').filter({ has: n.locator('input[name=code], #invite-code, #squad-code') });
     if (await join.count()) { await join.locator('input').first().fill('nao-existe'); await join.locator('button[type=submit]').click(); await settle(n, 900); await scan(n, 'empty /squad: a code that does not exist'); }

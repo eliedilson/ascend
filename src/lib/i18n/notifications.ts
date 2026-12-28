@@ -78,6 +78,8 @@ function body(t: T, text: string): string {
     const month = `${m[2]}-${String(MONTHS.indexOf(m[1]) + 1).padStart(2, "0")}`;
     return t("Your report for {month} is ready: what came in, what went out and where it went.", { month: monthLabel(month, t.intl).toLowerCase() });
   }
+  m = /^(\d+) challenges verified this week\. See your week, and share it if you like\.$/.exec(text);
+  if (m) return t("{n} challenges verified this week. See your week, and share it if you like.", { n: m[1] });
   // What an admin wrote as the reason stays as they wrote it.
   m = /^Reason: ([\s\S]*)$/.exec(text);
   if (m) return t("Reason: {reason}", { reason: m[1] });
@@ -105,6 +107,7 @@ export const NOTIFICATION_SENTENCES: string[] = [
   ...BEFORE_TITLE.map((head) => `${head}{title}`),
   ...REPORTED_THINGS.map((thing) => `A ${thing} was reported. Review it under Members.`),
   "You finished “{title}”. See what to take on next.",
+  "{n} challenges verified this week. See your week, and share it if you like.",
   "“{title}” was removed from the library by ASCEND. Your own challenge is not affected.",
   "An ASCEND admin removed your public profile: {reason} Your squad and your own progress are not affected.",
   "Earned through verified work across every pillar.",

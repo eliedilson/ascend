@@ -52,6 +52,14 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
       },
       () => undefined,
     );
+    // Your week in ASCEND: once, on Sunday evening in Luanda (or Monday morning if that run was missed).
+    // Before its database file is run this function does not exist either.
+    await admin.rpc("recap_notices").then(
+      ({ error: recapError }) => {
+        if (recapError && !["PGRST202", "42883"].includes(recapError.code ?? "")) console.error("[job/daily] recap notices:", recapError.message);
+      },
+      () => undefined,
+    );
     // Voice notes given as proof are deleted 30 days after their challenge is closed, as people were told.
     // The file goes first; only then does the proof forget where it was.
     await removeOldVoiceNotes(admin).catch((e) => console.error("[job/daily] voice notes:", e instanceof Error ? e.message : e));
