@@ -1,13 +1,15 @@
 "use client";
 
-import { ExternalLink, FileText, Trash2 } from "lucide-react";
+import { Camera, ExternalLink, FileText, ImagePlus, Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { FILE_PROOF_TYPES, SELECTABLE_PROOF_TYPES, proofSchema } from "@/lib/challenge-schema";
 import type { Proof } from "@/lib/data";
 import { useT } from "@/lib/i18n/client";
 import { PROOF_LABELS } from "@/lib/plan";
+import { shrinkPhoto } from "@/lib/proof-photo";
+import type { ProofMedia } from "@/lib/squad-data";
 import { createClient } from "@/lib/supabase/client";
 import { addProof, deleteProof, proofFileUrl } from "../actions";
 import { BookQuiz } from "./book-quiz";
@@ -17,7 +19,7 @@ const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "pn
 type Kind = (typeof SELECTABLE_PROOF_TYPES)[number];
 const isFileKind = (k: string): k is (typeof FILE_PROOF_TYPES)[number] => (FILE_PROOF_TYPES as readonly string[]).includes(k);
 
-export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id: string; userId: string; defaultKind: string; proofs: Proof[]; editable: boolean }) {
+export function ProofSection({ id, userId, defaultKind, proofs, editable, media = {} }: { id: string; userId: string; defaultKind: string; proofs: Proof[]; editable: boolean; media?: ProofMedia }) {
   const t = useT();
   const [kind, setKind] = useState<Kind>((SELECTABLE_PROOF_TYPES as readonly string[]).includes(defaultKind) ? (defaultKind as Kind) : "reflection");
   const [body, setBody] = useState("");
@@ -27,6 +29,31 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [added, setAdded] = useState<string | null>(null);
+  const [quickError, setQuickError] = useState<string | null>(null);
+
+  /** A photo straight from the camera or the gallery: made small here, sent, and it is proof. */
+  function addPhoto(input: HTMLInputElement) {
+    const chosen = input.files?.[0];
+    input.value = "";
+    if (!chosen) return;
+    setQuickError(null);
+    setAdded(null);
+    start(async () => {
+      const photo = await shrinkPhoto(chosen);
+      if (!photo) return setQuickError(t("That photo could not be read. Try another one."));
+      const path = `${userId}/${id}/${Date.now()}.jpg`;
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage.from("proofs").upload(path, await photo.arrayBuffer(), { contentType: "image/jpeg" });
+      if (uploadError) return setQuickError(t("The file could not be uploaded. Check your connection and try again."));
+      const result = await addProof(id, { kind: "photo", file_path: path, file_name: "photo.jpg" });
+      if (!result.ok) {
+        await supabase.storage.from("proofs").remove([path]);
+        return setQuickError(result.error);
+      }
+      setAdded(t("Photo added as proof."));
+    });
+  }
 
   const reset = () => {
     setBody("");
@@ -75,7 +102,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
       {proofs.length ? (
         <ul className={editable ? "mb-5 space-y-3" : "space-y-3"} aria-label={t("Submitted proof")}>
           {proofs.map((p) => (
-            <ProofItem key={p.id} id={id} proof={p} editable={editable} />
+            <ProofItem key={p.id} id={id} proof={p} editable={editable} file={media[p.id]} />
           ))}
         </ul>
       ) : !editable ? (
@@ -83,7 +110,38 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
       ) : null}
 
       {editable ? (
+        <div className="mb-5" data-quick-proof>
+          <div className="flex flex-wrap gap-2">
+            <label className={buttonClass("primary", "md", `cursor-pointer pointer-fine:hidden ${pending ? "pointer-events-none opacity-60" : ""}`)}>
+              <Camera size={16} aria-hidden /> {t("Take a photo")}
+              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={pending} onChange={(e) => addPhoto(e.currentTarget)} data-proof-camera />
+            </label>
+            <label className={buttonClass("secondary", "md", `cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`)}>
+              <ImagePlus size={16} aria-hidden /> {t("Choose a photo")}
+              <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => addPhoto(e.currentTarget)} data-proof-photo-input />
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-ink-faint">{t("A photo is proof enough. It is made smaller on your phone before it is sent, and only you and the squad mates who confirm it can see it.")}</p>
+          {quickError ? (
+            <div className="mt-3" data-quick-error>
+              <Notice>{quickError}</Notice>
+            </div>
+          ) : null}
+          {pending ? (
+            <p className="mt-2 text-sm text-ink-muted" role="status">
+              {t("Sending…")}
+            </p>
+          ) : added ? (
+            <p className="mt-2 text-sm text-success" role="status" data-proof-added>
+              {added}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {editable ? (
         <form onSubmit={submit} noValidate className="space-y-4">
+          <p className="text-sm font-medium text-ink">{t("Or prove it another way")}</p>
           <Field label={t("Type of proof")} htmlFor="proof-kind">
             <Select
               id="proof-kind"
@@ -147,7 +205,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable }: { id
   );
 }
 
-function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable: boolean }) {
+function ProofItem({ id, proof, editable, file }: { id: string; proof: Proof; editable: boolean; file?: ProofMedia[string] }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -193,7 +251,14 @@ function ProofItem({ id, proof, editable }: { id: string; proof: Proof; editable
           <span className="truncate">{safeLink}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />
         </a>
       ) : null}
-      {proof.file_path ? (
+      {file?.type === "image" ? (
+        <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-2 block" aria-label={t("Open the photo")}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}
+          <img src={file.url} alt={t("Photo proof")} loading="lazy" className="max-h-72 w-full rounded-[8px] bg-surface-3 object-contain" data-proof-photo />
+        </a>
+      ) : null}
+      {file?.type === "audio" ? <audio controls preload="metadata" src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
+      {proof.file_path && (!file || file.type === "file") ? (
         <button
           type="button"
           disabled={pending}

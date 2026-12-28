@@ -19,6 +19,16 @@ export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number], string> = {
   link: "Deliverable link",
 };
 
+/** How many squad mates must confirm a squad-verified challenge: one, or two when it is hard. */
+export const approvalsNeeded = (difficulty: number): number => (difficulty >= 4 ? 2 : 1);
+
+/** What a stored proof file is, from its name. */
+export function mediaType(path: string): "image" | "audio" | "file" {
+  if (/\.(jpe?g|png|webp)$/i.test(path)) return "image";
+  if (/\.(webm|m4a|mp4|ogg|mp3)$/i.test(path)) return "audio";
+  return "file";
+}
+
 export const DIFFICULTY_LABELS = ["", "Gentle", "Steady", "Demanding", "Hard", "Extreme"] as const;
 export const BASE_XP: Record<number, number> = { 1: 50, 2: 100, 3: 200, 4: 400, 5: 800 };
 

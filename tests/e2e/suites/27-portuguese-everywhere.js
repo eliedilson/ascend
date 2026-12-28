@@ -358,7 +358,7 @@ async function judgeTexts(browser, texts) {
     // custom ones: one written by the member, one with peer verification
     psql(`insert into challenges (creator_id, title, description, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level, source)
             values ('${U}', 'Correr 5 km sem parar', 'Três corridas por semana até conseguir.', '{body}', 2, 'weekly', 12, 'corridas', 28, 'photo', 'proof', 'user'),
-                   ('${U}', 'Poupar 300 euros', 'Pôr de lado todas as semanas.', '{wealth}', 3, 'monthly', 300, 'euros', 30, 'screenshot', 'peer', 'user'),
+                   ('${U}', 'Poupar 300 euros', 'Pôr de lado todas as semanas.', '{wealth}', 4, 'monthly', 300, 'euros', 30, 'screenshot', 'peer', 'user'),
                    ('${U}', 'Meditar dez minutos', 'Todas as manhãs, antes do trabalho.', '{spirit}', 3, 'daily', 5, 'sessões', 14, 'reflection', 'peer', 'user'),
                    ('${U}', 'Ligar aos meus pais', 'Uma chamada sem pressa por semana.', '{heart}', 1, 'weekly', 4, 'chamadas', 28, 'reflection', 'self', 'ai');`);
     const own = (title, status = 'active') => psql(`insert into user_challenges (user_id, challenge_id, status, visibility, start_date, deadline, goal_link) select '${U}', id, '${status}', 'squad', ${status === 'draft' ? 'null, null' : 'current_date - 3, current_date - 3 + duration_days'}, 'Quero ter mais energia para os meus filhos.' from challenges where creator_id='${U}' and title='${title}' returning id`).split('\n')[0];

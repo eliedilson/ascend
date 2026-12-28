@@ -134,7 +134,7 @@ const STAGES = {
       OPENLIBRARY_URL: "http://127.0.0.1:4040/ol",
       WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
     },
-    suites: ["31-reading-link", "33-programmes"],
+    suites: ["31-reading-link", "33-programmes", "34-light-proof"],
   },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.

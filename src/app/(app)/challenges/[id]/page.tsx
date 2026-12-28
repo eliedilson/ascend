@@ -18,7 +18,8 @@ import { readingCountsAs } from "@/lib/reading";
 import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { getProgrammeOfChallenge } from "@/lib/programme-data";
-import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, tx } from "@/lib/plan";
+import { DIFFICULTY_LABELS, PROOF_LABELS, approvalsNeeded, daysLabel, tx } from "@/lib/plan";
+import { signProofFiles } from "@/lib/squad-data";
 import { PauseToggle } from "@/components/rhythm-controls";
 import { MOMENT_TEXT } from "@/lib/moment-text";
 import { getMoments } from "@/lib/records";
@@ -68,13 +69,16 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const reading = row.status !== "draft" && !duel ? readingCountsAs(c.tag, c.unit) : null;
   const books = reading ? await getChallengeBooks(row.id, c.pillars, t.locale) : { ready: false, chosen: [], suggested: [] };
   const hasProof = proofs.length > 0;
-  const canComplete = active && reached && (self || hasProof) && (!peer || squadSize >= 3);
+  const needed = approvalsNeeded(c.difficulty);
+  const canComplete = active && reached && (self || hasProof) && (!peer || squadSize >= needed + 1);
   const completeHint = !active || canComplete
     ? null
     : !reached
       ? t("Log {amount} more {unit} to complete this challenge.", { amount: t.num(target - progress), unit })
-      : peer && squadSize < 3
-        ? t("Peer verification needs a squad with at least two other members. Join or grow your squad, or edit a new challenge to use proof instead.")
+      : peer && squadSize < needed + 1
+        ? needed > 1
+          ? t("Peer verification needs a squad with at least two other members. Join or grow your squad, or edit a new challenge to use proof instead.")
+          : t("Squad verification needs a squad with at least one other member. Join or grow your squad, or edit a new challenge to use proof instead.")
         : t("Submit your proof below to complete this challenge.");
   const editable = active && !requested;
   const extendBase = row.deadline && row.deadline > today ? row.deadline : today;
@@ -146,7 +150,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
         {active && requested ? (
           <Notice tone="info">
-            {t("With your squad for verification: {approvals} of 2 approvals so far. Progress and proof are locked until they decide.", { approvals })}
+            {needed > 1
+              ? t("With your squad for verification: {approvals} of 2 approvals so far. Progress and proof are locked until they decide.", { approvals })
+              : t("With your squad: one squad mate confirms it. Progress and proof are locked until they answer.")}
           </Notice>
         ) : null}
         {active && !requested && row.verification_feedback ? (
@@ -183,7 +189,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               {verification.level === "self"
                 ? t("self-verified on {date}", { date: t.date(verification.verified_at) })
                 : verification.level === "peer"
-                  ? t("verified by two squad mates on {date}", { date: t.date(verification.verified_at) })
+                  ? t("verified by your squad on {date}", { date: t.date(verification.verified_at) })
                   : t("verified with proof on {date}", { date: t.date(verification.verified_at) })}
             </p>
           </Card>
@@ -264,6 +270,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 lockedBy={lockedBy}
                 canComplete={canComplete}
                 peer={peer}
+                needed={needed}
                 requested={requested}
                 completeHint={completeHint}
                 canExtend={active && !row.extended_at}
@@ -314,7 +321,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 title={self ? t("Proof (optional)") : t("Proof · {kind}", { kind: t(PROOF_LABELS[c.proof_type as keyof typeof PROOF_LABELS] ?? "required") })}
               />
               {active && !self ? <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Proof is what turns effort into verified progress and full XP.")}</p> : null}
-              <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} />
+              <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} media={await signProofFiles(proofs)} />
             </Card>
           </>
         ) : null}

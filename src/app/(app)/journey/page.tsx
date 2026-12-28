@@ -20,6 +20,7 @@ import { getSkillSummary } from "@/lib/pillar-journey";
 import { pillarRank } from "@/lib/pillar-rank";
 import { RECORD_LABEL, getRecords, recordUnit } from "@/lib/records";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
+import { getProofPictures } from "@/lib/squad-data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -39,7 +40,7 @@ function timelineLabel(label: string, t: T): string {
 }
 
 export default async function JourneyPage() {
-  const [{ profile }, scores, levels, badges, analytics, skills] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics(), getSkillSummary(PILLARS)]);
+  const [{ profile }, scores, levels, badges, analytics, skills, pictures] = await Promise.all([getSession(), getPillarScores(), getLevels(), getBadges(), getJourneyAnalytics(), getSkillSummary(PILLARS), getProofPictures()]);
   const records = await getRecords();
   const t = await getT();
   const earned = badges.filter((b) => b.earned_at).length;
@@ -223,6 +224,26 @@ export default async function JourneyPage() {
           </ul>
         </Card>
       </div>
+
+      {pictures.length ? (
+        <Card className="mt-4">
+          <CardHeader title={t("What you did, in pictures")} />
+          <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("The photos you gave as proof for challenges you verified. Only you can see them.")}</p>
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-proof-pictures>
+            {pictures.map((p) => {
+              const title = p.source === "template" ? t(p.title) : p.title;
+              return (
+                <li key={p.id}>
+                  <Link href={`/challenges/${p.challengeId}`} className="block" aria-label={t("Open “{title}”", { title })}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}
+                    <img src={p.url} alt={title} loading="lazy" className="aspect-square w-full rounded-[8px] bg-surface-2 object-cover" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card className="mt-4">
         <CardHeader title={t("How you got here")} />

@@ -14,17 +14,18 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n/translate";
 import { isPillar } from "@/lib/pillars";
-import type { FeedPost, MemberProfile } from "@/lib/squad-data";
+import { ProofGallery, ReviewButtons, ReviewDone } from "@/components/review-card";
+import type { FeedPost, MemberProfile, ProofMedia, ReviewDetail } from "@/lib/squad-data";
 import { addComment, createPost, deleteComment, deletePost, report, toggleRespect } from "./actions";
 
-type Props = { posts: FeedPost[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean };
+type Props = { posts: FeedPost[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; reviews?: Record<string, ReviewDetail>; media?: ProofMedia };
 
 const nameOf = (profiles: Record<string, MemberProfile>, id: string | null, t: T) => {
   const p = id ? profiles[id] : null;
   return p ? p.display_name || p.username : id ? t("Former member") : "ASCEND";
 };
 
-export function Feed({ posts, profiles, me, isAdmin }: Props) {
+export function Feed({ posts, profiles, me, isAdmin, reviews = {}, media = {} }: Props) {
   const t = useT();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +64,7 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
       {posts.length ? (
         <ul className="space-y-3">
           {posts.map((post) => (
-            <PostCard key={post.id} post={post} profiles={profiles} me={me} isAdmin={isAdmin} />
+            <PostCard key={post.id} post={post} profiles={profiles} me={me} isAdmin={isAdmin} reviews={reviews} media={media} />
           ))}
         </ul>
       ) : (
@@ -73,7 +74,7 @@ export function Feed({ posts, profiles, me, isAdmin }: Props) {
   );
 }
 
-function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Props, "posts">) {
+function PostCard({ post, profiles, me, isAdmin, reviews = {}, media = {} }: { post: FeedPost } & Omit<Props, "posts">) {
   const t = useT();
   const [open, setOpen] = useState(post.comments.length > 0 && post.comments.length <= 3);
   const [comment, setComment] = useState("");
@@ -160,10 +161,22 @@ function PostCard({ post, profiles, me, isAdmin }: { post: FeedPost } & Omit<Pro
             <SystemLine icon={<ShieldCheck size={16} className="text-primary" aria-hidden />}>
               {t.rich("Asked the squad to verify <title></title>", { title: () => <span key="title" className="font-medium text-ink">“{t(post.meta.title ?? "")}”</span> })}
             </SystemLine>
+            {!post.reviewable && post.user_challenge_id ? (
+              <div className="mt-3 empty:hidden">
+                <ReviewDone id={post.user_challenge_id} />
+              </div>
+            ) : null}
             {post.reviewable && post.user_challenge_id ? (
-              <Link href={`/squad/review/${post.user_challenge_id}`} className={buttonClass("primary", "sm", "mt-3")}>
-                {t("Review the proof")}
-              </Link>
+              reviews[post.user_challenge_id] ? (
+                <div className="mt-3 space-y-3" data-feed-review={post.user_challenge_id}>
+                  <ProofGallery proofs={reviews[post.user_challenge_id].proofs} media={media} />
+                  <ReviewButtons review={reviews[post.user_challenge_id]} />
+                </div>
+              ) : (
+                <Link href={`/squad/review/${post.user_challenge_id}`} className={buttonClass("primary", "sm", "mt-3")}>
+                  {t("Review the proof")}
+                </Link>
+              )
             ) : null}
           </div>
         ) : null}

@@ -18,6 +18,8 @@ type Props = {
   lockedBy: { id: string; title: string } | null;
   canComplete: boolean;
   peer: boolean;
+  /** Squad mates who must confirm a squad-verified challenge. */
+  needed: number;
   requested: boolean;
   completeHint: string | null;
   canExtend: boolean;
@@ -97,7 +99,13 @@ export function ChallengeActions(props: Props) {
   if (status !== "active") return null;
 
   if (props.requested) {
-    return <p className="text-sm text-ink-muted">{t("Waiting for two squad mates to review your proof. You’ll see the result here and in the squad feed.")}</p>;
+    return (
+      <p className="text-sm text-ink-muted">
+        {props.needed > 1
+          ? t("Waiting for two squad mates to review your proof. You’ll see the result here and in the squad feed.")
+          : t("Waiting for a squad mate to confirm your proof. You’ll see the result here and in the squad feed.")}
+      </p>
+    );
   }
 
   return (

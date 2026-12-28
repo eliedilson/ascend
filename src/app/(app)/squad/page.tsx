@@ -15,7 +15,7 @@ import { SquadWelcomeCard } from "./invites/welcome";
 import { InvitePanel } from "./invite/invite-panel";
 import { SquadAchievements } from "@/components/squad-achievements";
 import { getSquadAchievements } from "@/lib/season-data";
-import { getDuels, getFeed, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
+import { getDuels, getFeed, getPendingReviews, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
 import { Chat } from "./chat";
 import { Duels } from "./duels";
 import { Feed } from "./feed";
@@ -104,7 +104,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
           <SquadWelcomeCard welcome={welcome} />
         </div>
       ) : null}
-      {tab === "feed" ? <Feed posts={await getFeed(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} /> : null}
+      {tab === "feed" ? <FeedTab ctx={ctx} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "chat" ? <Chat squadId={ctx.squad.id} initial={await getMessages(ctx)} profiles={ctx.profiles} blocked={ctx.blocked} me={user.id} isAdmin={isAdmin} /> : null}
       {tab === "missions" ? <SquadAchievements items={await getSquadAchievements()} /> : null}
       {tab === "missions" ? <Missions missions={await getMissions(ctx)} profiles={ctx.profiles} me={user.id} isAdmin={isAdmin} today={todayIso()} /> : null}
@@ -211,4 +211,9 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
       <p className="mt-3 text-xs text-ink-faint">{t("Ranked by XP earned from verified challenges: effort and follow-through, never money.")}</p>
     </div>
   );
+}
+
+async function FeedTab({ ctx, me, isAdmin }: { ctx: SquadContext; me: string; isAdmin: boolean }) {
+  const [posts, pending] = await Promise.all([getFeed(ctx), getPendingReviews()]);
+  return <Feed posts={posts} profiles={ctx.profiles} me={me} isAdmin={isAdmin} reviews={Object.fromEntries(pending.reviews.map((r) => [r.id, r]))} media={pending.media} />;
 }

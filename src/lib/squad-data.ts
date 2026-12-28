@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getSession } from "./data";
 import type { T } from "./i18n/translate";
 import { isPillar, type Pillar } from "./pillars";
+import { mediaType } from "./plan";
 
 export type MemberProfile = { id: string; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; level: number; xp: number; frame: number };
 export type SquadMember = { user_id: string; role: "admin" | "member"; joined_at: string; profile: MemberProfile | null };
@@ -206,14 +207,48 @@ export type ReviewDetail = {
   logs: number;
   proofs: { id: string; kind: string; body: string | null; lessons: string[] | null; link_url: string | null; file_path: string | null; file_name: string | null; created_at: string }[];
   approvals: number;
+  /** How many squad mates must agree: one for difficulty 1 to 3, two above. */
+  needed: number;
+  owner_name: string;
+  source: string;
   my_decision: boolean | null;
 };
+
+/** A proof file a reviewer may look at, by proof id. Addresses are short-lived. */
+export type ProofMedia = Record<string, { url: string; type: "image" | "audio" | "file" }>;
+
+/** Short-lived addresses for the files of some proofs, as the person asking is allowed to open them. */
+export async function signProofFiles(proofs: { id: string; file_path: string | null }[]): Promise<ProofMedia> {
+  const withFiles = proofs.filter((p): p is { id: string; file_path: string } => Boolean(p.file_path));
+  if (!withFiles.length) return {};
+  const { supabase } = await getSession();
+  const { data } = await supabase.storage.from("proofs").createSignedUrls(withFiles.map((p) => p.file_path), 3600);
+  const media: ProofMedia = {};
+  withFiles.forEach((p, i) => {
+    const url = data?.[i]?.signedUrl;
+    if (url) media[p.id] = { url, type: mediaType(p.file_path) };
+  });
+  return media;
+}
+
+/** Every request in the squad that still waits for this person's answer, with the proof to look at. */
+export async function getPendingReviews(): Promise<{ reviews: ReviewDetail[]; media: ProofMedia }> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase.rpc("pending_reviews");
+  // Before its database file is run there is nothing to answer from here; the review page still works.
+  if (error || !Array.isArray(data)) return { reviews: [], media: {} };
+  const reviews = data as ReviewDetail[];
+  return { reviews, media: await signProofFiles(reviews.flatMap((r) => r.proofs)) };
+}
 
 export async function getReviewDetail(id: string): Promise<ReviewDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { supabase } = await getSession();
   const { data } = await supabase.rpc("peer_review_detail", { p_user_challenge_id: id });
-  return (data ?? null) as ReviewDetail | null;
+  if (!data) return null;
+  const detail = data as ReviewDetail;
+  // Before the one-tap database file is run, a request needs two squad mates, as it always did.
+  return { ...detail, needed: detail.needed ?? 2, owner_name: detail.owner_name ?? "", source: detail.source ?? "user" };
 }
 
 export type Duel = {
@@ -248,4 +283,24 @@ export async function getDuels(ctx: SquadContext): Promise<Duel[]> {
   return ((data ?? []) as Duel[])
     .filter((d) => isPillar(d.pillar) && !ctx.blocked.includes(d.challenger_id) && !ctx.blocked.includes(d.opponent_id))
     .map((d) => ({ ...d, target_value: d.target_value === null ? null : Number(d.target_value) }));
+}
+
+export type ProofPicture = { id: string; url: string; challengeId: string; title: string; source: string; date: string };
+
+/** The photos a person gave as proof for challenges they went on to verify, newest first. Only ever their own. */
+export async function getProofPictures(limit = 12): Promise<ProofPicture[]> {
+  const { supabase, user } = await getSession();
+  const { data } = await supabase
+    .from("proofs")
+    .select("id, file_path, created_at, user_challenge:user_challenges!inner(id, status, challenge:challenges!inner(title, source))")
+    .eq("user_id", user.id)
+    .in("kind", ["photo", "screenshot"])
+    .eq("user_challenge.status", "completed")
+    .order("created_at", { ascending: false })
+    .limit(limit * 2);
+  const rows = ((data ?? []) as unknown as { id: string; file_path: string | null; created_at: string; user_challenge: { id: string; challenge: { title: string; source: string } } }[])
+    .filter((r) => r.file_path && mediaType(r.file_path) === "image")
+    .slice(0, limit);
+  const media = await signProofFiles(rows);
+  return rows.flatMap((r) => (media[r.id] ? [{ id: r.id, url: media[r.id].url, challengeId: r.user_challenge.id, title: r.user_challenge.challenge.title, source: r.user_challenge.challenge.source, date: r.created_at }] : []));
 }

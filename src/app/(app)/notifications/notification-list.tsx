@@ -10,6 +10,8 @@ import type { AnyNotificationType, Notification } from "@/lib/coach";
 import { useT } from "@/lib/i18n/client";
 import { translateNotification } from "@/lib/i18n/notifications";
 import type { T } from "@/lib/i18n/translate";
+import type { ProofMedia, ReviewDetail } from "@/lib/squad-data";
+import { ProofGallery, ReviewButtons, ReviewDone } from "@/components/review-card";
 import { deleteNotification, markNotificationsRead } from "./actions";
 
 const ICONS: Record<AnyNotificationType, LucideIcon> = {
@@ -41,11 +43,14 @@ function when(iso: string, t: T): string {
   return days === 1 ? t("yesterday") : t("{n} days ago", { n: days });
 }
 
-export function NotificationList({ notifications }: { notifications: Notification[] }) {
+export function NotificationList({ notifications, reviews = [], media = {} }: { notifications: Notification[]; reviews?: ReviewDetail[]; media?: ProofMedia }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const unread = notifications.filter((n) => !n.read_at).length;
+  // A request that still waits for this person is answered right here, with the proof in view.
+  const waiting = new Map(reviews.map((r) => [`/squad/review/${r.id}`, r]));
+  const shownReview = new Set<string>();
 
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
     start(async () => {
@@ -79,6 +84,8 @@ export function NotificationList({ notifications }: { notifications: Notificatio
         {notifications.map((n) => {
           const Icon = ICONS[n.type] ?? Bell;
           const shown = translateNotification(t, n.title, n.body);
+          const review = n.type === "verification_request" && n.link && !shownReview.has(n.link) ? waiting.get(n.link) : undefined;
+          if (review && n.link) shownReview.add(n.link);
           const content = (
             <>
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
@@ -92,7 +99,26 @@ export function NotificationList({ notifications }: { notifications: Notificatio
           return (
             <li key={n.id} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3 ${n.read_at ? "border-line bg-surface" : "border-line-strong bg-surface-2"}`}>
               <Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
-              {n.link ? (
+              {review ? (
+                <div className="min-w-0 flex-1" data-notification-review={review.id}>
+                  <Link href={n.link!} className="block">
+                    {content}
+                  </Link>
+                  <div className="mt-3 space-y-3">
+                    <ProofGallery proofs={review.proofs} media={media} />
+                    <ReviewButtons review={review} />
+                  </div>
+                </div>
+              ) : n.type === "verification_request" && n.link ? (
+                <div className="min-w-0 flex-1">
+                  <Link href={n.link} className="block" onClick={() => (!n.read_at ? run(() => markNotificationsRead([n.id])) : undefined)}>
+                    {content}
+                  </Link>
+                  <div className="mt-2 empty:hidden">
+                    <ReviewDone id={n.link.split("/").pop() ?? ""} />
+                  </div>
+                </div>
+              ) : n.link ? (
                 <Link href={n.link} className="min-w-0 flex-1" onClick={() => (!n.read_at ? run(() => markNotificationsRead([n.id])) : undefined)}>
                   {content}
                 </Link>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { getNotifications } from "@/lib/coach-data";
 import { getT } from "@/lib/i18n/server";
+import { getPendingReviews } from "@/lib/squad-data";
 import { NotificationList } from "./notification-list";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NotificationsPage() {
-  const notifications = await getNotifications();
+  const [notifications, pending] = await Promise.all([getNotifications(), getPendingReviews()]);
   const t = await getT();
   return (
     <div className="max-w-2xl">
@@ -24,7 +25,7 @@ export default async function NotificationsPage() {
           </Link>
         }
       />
-      <NotificationList notifications={notifications} />
+      <NotificationList notifications={notifications} reviews={pending.reviews} media={pending.media} />
     </div>
   );
 }
