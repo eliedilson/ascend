@@ -1,5 +1,6 @@
 import { OfflineSnapshot } from "@/components/offline/offline-sync";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { KeepOpen } from "@/components/keep-open";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengeItem } from "@/components/challenge-item";
@@ -116,9 +117,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {firstSteps ? <FirstSteps steps={firstSteps} /> : null}
 
+      <div className="mt-4">
+        <ProgrammeCard />
+      </div>
+
+      {/* Mission Control opens on the one thing to do. The rest is one tap away, and stays open once opened. */}
+      <details className="group mt-4" data-more-progress>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[14px] border border-line bg-surface px-5 py-4 text-sm font-medium text-ink hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <span>
+            {t("Everything else")}
+            <span className="ml-2 font-normal text-ink-muted">{t("Challenges, Life Radar, dreams, squad")}</span>
+          </span>
+          <ChevronDown size={16} className="shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <ProgrammeCard />
           <Card>
             <CardHeader
               title={t("Active challenges")}
@@ -230,6 +243,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
         </div>
       </div>
+      </details>
+      <KeepOpen />
     </div>
   );
 }

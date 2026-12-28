@@ -65,7 +65,7 @@ const digits = (s) => String(s).replace(/[^\d]/g, '');
 
   // ───────────────────────────── the page, empty ─────────────────────────────
   await part('the empty page', async () => {
-    await p.goto(B + '/dashboard'); await p.waitForSelector('nav[aria-label=Main] a[href="/money"]');
+    await p.goto(B + '/dashboard'); await p.waitForLoadState('networkidle'); await p.click('[data-nav-more]'); await p.waitForSelector('nav[aria-label=Main] a[href="/money"]');
     await p.click('nav[aria-label=Main] a[href="/money"]'); await p.waitForSelector('[data-money-page]');
     check('Money is in the menu and opens on this month', (await p.locator('[data-money-page]').getAttribute('data-money-page')) === MONTH && /Money/.test(await p.locator('h1').innerText()));
     check('an empty month says so', /Nothing written down this month/.test(await p.locator('[data-money-days]').innerText()) && /0 days recorded/.test(await p.locator('[data-money-facts]').innerText()));

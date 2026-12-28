@@ -24,6 +24,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const U = psql(`select id from auth.users where email='${email}'`);
   psql(`update profiles set onboarding_completed_at = now(), display_name='Tess' where id='${U}'; update pillar_scores set score = 20 where user_id='${U}'; update pillar_scores set score = 4 where user_id='${U}' and pillar='wealth';`);
   const tok = await token(email);
+  const until = async (fn, ms = 15000) => { const end = Date.now() + ms; for (;;) { let v = false; try { v = await fn(); } catch {} if (v) return v; if (Date.now() > end) return false; await new Promise((r) => setTimeout(r, 250)); } };
   const open = async () => { await page.goto(B + '/dashboard'); await page.waitForSelector('[data-today]'); };
   const text = (sel) => page.locator(sel).innerText();
   // a real challenge, created through the same tables and rules the app uses
@@ -53,9 +54,9 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   t = await text('[data-today-next]');
   check('the next mission says what and why', /Walk every day/.test(t) && /Daily · not logged yet today · 30 walks to go/.test(t), t.replace(/\n+/g, ' / '));
   check('with no dream linked it names the pillar it builds', (await page.locator('[data-today-toward="pillar"]').count()) === 1 && /Builds your Physical pillar, now at 20/.test(t), t.replace(/\n+/g, ' / '));
-  check('the suggested amount is one day’s share', (await page.inputValue(`#today-log-${daily}`)) === '1');
+  check('one tap offers one day’s share', (await page.locator('[data-today-next] [data-done-today]').getAttribute('data-done-today')) === '1' && /Done today · 1 walks/.test(t) && (await page.locator(`#today-log-${daily}`).count()) === 0);
   await page.screenshot({ path: OUT + '13-today.png' });
-  await page.click('[data-today-next] button[type=submit]');
+  await page.click('[data-today-next] [data-done-today]');
   await page.waitForFunction(() => document.querySelector('[data-today-headline]')?.textContent.startsWith('Done for today'));
   check('logging from Today is stored for today', psql(`select amount::int || '|' || logged_on from progress_logs where user_challenge_id='${daily}'`) === `1|${day(0)}` && psql(`select progress::int from user_challenges where id='${daily}'`) === '1');
   t = await text('[data-today]');
@@ -69,7 +70,8 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const steady = await challenge('Save a little each week', { pillars: ['wealth'], target: 4, unit: 'deposits', start: day(-1), deadline: day(27) });
   await open();
   check('a challenge behind its own pace comes first, without alarm words', (await page.locator('[data-today-next="catch_up"]').count()) === 1 && /Read twelve chapters/.test(await text('[data-today-next]')) && /10 chapters to go · 9 days left · a little behind your own pace/.test(await text('[data-today-next]')), (await text('[data-today-next]')).replace(/\n+/g, ' / '));
-  check('the amount offered spreads what is left over the days left', (await page.inputValue(`#today-log-${behind}`)) === '1');
+  await page.click('[data-today-next] [data-other-amount]');
+  check('“Other amount” opens the field, with what is left spread over the days left', (await page.inputValue(`#today-log-${behind}`)) === '1');
   check('an on-pace challenge is listed but not counted as due', /Save a little each week/.test(await text('[data-today-list]')) && (await page.locator('[data-today-item="on_pace"]').count()) === 1 && (await text('[data-today-headline]')) === 'One thing to do today');
   check('once a low pillar is covered the balance note says so', /Financial is your lowest pillar at 4\. One of your active challenges is building it\./.test((await text('[data-today-balance]')).replace(/\s+/g, ' ')));
   const dream = psql(`insert into dreams (user_id, title, category) values ('${U}', 'Open my own bookshop', 'business') returning id`).split('\n')[0];
@@ -101,6 +103,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await page.screenshot({ path: OUT + '13-today-full.png', fullPage: true });
 
   // ───────────── quick log refuses nonsense
+  if (!(await page.locator(`#today-log-${behind}`).count())) await page.click('[data-today-next] [data-other-amount]');
   await page.fill(`#today-log-${behind}`, '0');
   check('zero cannot be logged', await page.locator('[data-today-next] button[type=submit]').isDisabled());
 
@@ -152,8 +155,41 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const mctx = await browser.newContext({ ...devices['iPhone 13'], storageState: await ctx.storageState() }); const mp = await mctx.newPage();
   await mp.goto(B + '/dashboard'); await mp.waitForSelector('[data-today]');
   check('Today fits a phone with no sideways scroll', (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
-  check('on a phone, Today comes before the level card and the challenge list', (await mp.evaluate(() => { const top = (el) => el.getBoundingClientRect().top; const t = top(document.querySelector('[data-today]')); const later = [...document.querySelectorAll('main h2, main h3, main p')].filter(h => /^(Active challenges|Life Radar|Journey timeline)$/.test(h.textContent.trim())); return later.length === 3 && later.every(h => top(h) > t); })));
+  check('on a phone, Today comes before the level card and the challenge list', (await mp.evaluate(() => { const top = (el) => el.getBoundingClientRect().top; const t = top(document.querySelector('[data-today]')); const later = [...document.querySelectorAll('main h2, main h3, main p')].filter(h => /^(Active challenges|Life Radar|Journey timeline)$/.test(h.textContent.trim())); document.querySelector('[data-more-progress]').open = true; return later.length === 3 && later.every(h => top(h) > t); })));
   await mp.screenshot({ path: OUT + '13-today-phone.png', fullPage: true });
+
+  // ───────────── one tap: logging, starting, and a quieter first screen
+  const tapA = await challenge('Stretch each morning', { cadence: 'daily', target: 30, unit: 'stretches' });
+  const tapB = await challenge('Drink water', { cadence: 'daily', target: 30, unit: 'glasses' });
+  await open(); await page.waitForLoadState('networkidle');
+  const taps = page.locator('[data-today-list] [data-quick-done]');
+  check('other open missions carry their own one-tap button', (await taps.count()) >= 1, await taps.count());
+  const label = await taps.first().getAttribute('aria-label');
+  const which = /Drink water/.test(label) ? tapB : /Stretch each morning/.test(label) ? tapA : null;
+  check('its label says what one tap logs', which !== null && /^Log 1 (glasses|stretches) today on “/.test(label), label);
+  const logsBefore = which ? psql(`select count(*) from progress_logs where user_challenge_id='${which}'`) : '';
+  await taps.first().click();
+  check('one tap on the list logs the day’s share', which !== null && await until(() => psql(`select count(*) || '|' || coalesce(sum(amount),0)::int from progress_logs where user_challenge_id='${which}'`) === `${Number(logsBefore) + 1}|1`));
+  check('“Everything else” is closed until asked for', (await page.locator('[data-more-progress]').count()) === 1 && !(await page.locator('[data-more-progress]').evaluate((d) => d.open)) && !(await page.locator('text="Journey timeline"').isVisible()));
+  await page.locator('[data-more-progress] summary').click();
+  check('one tap opens it', await page.locator('text="Journey timeline"').isVisible() && await page.locator('text="Life Radar"').first().isVisible());
+  await page.reload(); await page.waitForSelector('[data-today]'); await page.waitForLoadState('networkidle');
+  check('and it stays open on this device', await until(() => page.locator('[data-more-progress]').evaluate((d) => d.open)));
+  await page.locator('[data-more-progress] summary').click();
+  const shown = await page.locator('aside nav[aria-label=Main] a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  check('the sidebar shows five places', shown.join() === '/dashboard,/challenges,/coach,/squad,/journey', shown.join());
+  check('the rest is under “More”, closed', (await page.locator('[data-nav-more]').getAttribute('aria-expanded')) === 'false' && !(await page.locator('aside nav a[href="/money"]').isVisible()));
+  await page.click('[data-nav-more]');
+  check('“More” opens Dream Builder, Money, Library and Community', (await page.locator('#nav-more a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')).join())) === '/dreams,/money,/library,/community');
+  await page.click('[data-nav-more]');
+  await page.goto(B + '/money'); await page.waitForLoadState('networkidle');
+  check('a page from “More” keeps the list open and marks itself', (await page.locator('aside nav a[href="/money"]').getAttribute('aria-current')) === 'page' && await page.locator('aside nav a[href="/money"]').isVisible());
+  await page.goto(B + '/challenges?tab=library'); await page.waitForSelector('[data-template-start]'); await page.waitForLoadState('networkidle');
+  const startLabel = await page.locator('[data-template-start]').first().getAttribute('aria-label');
+  await page.locator('[data-template-start]').first().click(); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
+  const started = page.url().split('/').pop();
+  check('“Start now” on a template starts it in one tap', psql(`select status || '|' || (start_date = current_date) || '|' || (deadline > current_date) from user_challenges where id='${started}'`) === 'active|true|true', startLabel);
+  await page.screenshot({ path: OUT + '13-one-tap.png' });
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');

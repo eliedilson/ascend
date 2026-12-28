@@ -2,7 +2,7 @@ import { ArrowRight, Check, Circle, Flag, Hourglass } from "lucide-react";
 import Link from "next/link";
 import { PillarChip } from "@/components/pillar";
 import { EndBreakButton, PauseToggle, WelcomeBackActions } from "@/components/rhythm-controls";
-import { TodayLog } from "@/components/today-log";
+import { QuickDone, TodayLog } from "@/components/today-log";
 import { buttonClass } from "@/components/ui/button";
 import { challengeText } from "@/lib/challenge-text";
 import { cn } from "@/lib/cn";
@@ -240,7 +240,11 @@ export async function TodayPanel({
                           {item.dream ? ` · ${t("toward {dream}", { dream: item.dream.title })}` : ""}
                         </p>
                       </div>
-                      <span className="shrink-0 text-xs tabular-nums text-ink-muted">{pct(item)}%</span>
+                      {item.open && item.kind !== "complete" && item.suggested > 0 ? (
+                        <QuickDone id={item.row.id} unit={unitOf(item.row, t)} suggested={item.suggested} date={today.date} title={titleOf(item.row, t)} />
+                      ) : (
+                        <span className="shrink-0 text-xs tabular-nums text-ink-muted">{pct(item)}%</span>
+                      )}
                     </li>
                   );
                 })}

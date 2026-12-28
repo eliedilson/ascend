@@ -130,6 +130,10 @@ export async function updateChallenge(userChallengeId: string, input: unknown): 
 
 /** Copies a library template into the user's drafts. The database checks the level a special mission needs. */
 export async function useTemplate(templateId: string): Promise<ActionResult<{ id: string }>> {
+  return copyTemplate(templateId);
+}
+
+async function copyTemplate(templateId: string): Promise<ActionResult<{ id: string }>> {
   const t = await getT();
   if (!uuid.safeParse(templateId).success) return { ok: false, error: t("That template was not found.") };
   const { supabase, user } = await session();
@@ -141,6 +145,14 @@ export async function useTemplate(templateId: string): Promise<ActionResult<{ id
   if (error || !data) return { ok: false, error: error ? t(dbMessage(error, "The template could not be added. Try again.")) : t("The template could not be added. Try again.") };
   refresh();
   return { ok: true, id: data as string };
+}
+
+/** One tap: copies a library template and starts it today. If starting fails, it stays in the drafts. */
+export async function startTemplate(templateId: string): Promise<ActionResult<{ id: string; started: boolean }>> {
+  const added = await copyTemplate(templateId);
+  if (!added.ok) return added;
+  const started = await startChallenge(added.id);
+  return { ok: true, id: added.id, started: started.ok };
 }
 
 /** Publishes one of the person's own challenges to their squad's library. */

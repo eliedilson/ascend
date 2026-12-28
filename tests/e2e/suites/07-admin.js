@@ -51,7 +51,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   r = await rest(tc, 'POST', 'rpc/report_content', { p_type: 'member', p_id: b.id, p_reason: 'Keeps advertising to us.' });
 
   // ── overview
-  await page.goto(B + '/dashboard'); await page.waitForSelector('nav[aria-label=Main] a[href="/admin"]'); check('Admin link appears for an admin', true);
+  await page.goto(B + '/dashboard'); await page.waitForLoadState('networkidle'); await page.click('[data-nav-more]'); await page.waitForSelector('nav[aria-label=Main] a[href="/admin"]'); check('Admin link appears for an admin', true);
   await page.click('nav[aria-label=Main] a[href="/admin"]'); await page.waitForSelector('h1:has-text("Overview")');
   const ov = await page.locator('main').innerText();
   const users = psql('select count(*) from profiles');

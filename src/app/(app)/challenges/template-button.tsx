@@ -7,7 +7,7 @@ import { report } from "@/app/(app)/squad/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
-import { unpublishTemplate, useTemplate as addTemplate } from "./actions";
+import { startTemplate, unpublishTemplate, useTemplate as addTemplate } from "./actions";
 
 export function TemplateButton({ templateId, title }: { templateId: string; title: string }) {
   const router = useRouter();
@@ -16,9 +16,25 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
   const [pending, start] = useTransition();
   return (
     <div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <Button
-        variant="secondary"
         size="sm"
+        disabled={pending}
+        aria-label={t("Start “{title}” now", { title })}
+        onClick={() =>
+          start(async () => {
+            const result = await startTemplate(templateId);
+            if (!result.ok) return setError(result.error);
+            router.push(`/challenges/${result.id}`);
+          })
+        }
+        data-template-start
+      >
+        {pending ? t("Starting…") : t("Start now")}
+      </Button>
+      <button
+        type="button"
+        className="text-xs text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink disabled:opacity-50"
         disabled={pending}
         aria-label={t("Use the template “{title}”", { title })}
         onClick={() =>
@@ -29,8 +45,9 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
           })
         }
       >
-        {pending ? t("Adding…") : t("Use this template")}
-      </Button>
+        {t("Save as a draft")}
+      </button>
+      </div>
       {error ? (
         <p className="mt-1.5 text-xs text-danger" role="alert">
           {error}

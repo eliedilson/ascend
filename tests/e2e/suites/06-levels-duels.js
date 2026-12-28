@@ -31,7 +31,7 @@ const stamp = Date.now();
   // ── special missions locked at level 1
   await page.goto(B + '/challenges?tab=library'); await page.waitForSelector('#library-special');
   const special = await page.locator('section[aria-labelledby=library-special]').innerText();
-  check('special missions listed and locked at level 1', special.includes('Apprentice mission') && special.includes('Unlocks at level 2') && special.includes('Unlocks at level 10') && !(await page.locator('section[aria-labelledby=library-special] button:has-text("Use this template")').count()));
+  check('special missions listed and locked at level 1', special.includes('Apprentice mission') && special.includes('Unlocks at level 2') && special.includes('Unlocks at level 10') && !(await page.locator('section[aria-labelledby=library-special] button:has-text("Save as a draft")').count()));
   check('standard library still has 17', (await page.locator('section[aria-labelledby=library-ascend] li').count()) === 17);
 
   // ── frames locked at level 1
@@ -63,7 +63,7 @@ const stamp = Date.now();
   await b.page.goto(B + '/challenges?tab=library'); await b.page.waitForSelector('#library-squad');
   const squadLib = await b.page.locator('section[aria-labelledby=library-squad]').innerText();
   check('squad mate sees the template with its author', squadLib.includes('Budget review with my partner') && squadLib.includes('By Alex') && squadLib.includes('used by 0 people'));
-  await b.page.click('section[aria-labelledby=library-squad] button:has-text("Use this template")'); await b.page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
+  await b.page.click('section[aria-labelledby=library-squad] button:has-text("Save as a draft")'); await b.page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   check('template copied into Bea’s drafts with its tag', psql(`select uc.status||'|'||c.tag||'|'||c.source from user_challenges uc join challenges c on c.id=uc.challenge_id where uc.user_id='${b.id}'`) === 'draft|budget|template');
   check('author notified and use counted', psql(`select count(*) from notifications where user_id='${a.id}' and title='Bea is using your template'`) === '1' && psql(`select count(*) from template_uses`) >= '1');
   check('a library copy cannot be re-published', !(await b.page.locator('button:has-text("Publish to the squad library")').count()));
@@ -116,9 +116,9 @@ const stamp = Date.now();
   check('workout tag recorded on verified work', psql(`select tag from verified_work('${a.id}')`) === 'workout');
 
   await page.goto(B + '/challenges?tab=library'); await page.waitForSelector('#library-special');
-  check('level 2 mission unlocked, level 3 still locked', (await page.locator('section[aria-labelledby=library-special] button:has-text("Use this template")').count()) === 1 && (await page.locator('section[aria-labelledby=library-special]').innerText()).includes('Unlocks at level 3'));
+  check('level 2 mission unlocked, level 3 still locked', (await page.locator('section[aria-labelledby=library-special] button:has-text("Save as a draft")').count()) === 1 && (await page.locator('section[aria-labelledby=library-special]').innerText()).includes('Unlocks at level 3'));
   await page.screenshot({ path: 'p6-library.png', fullPage: true });
-  await page.click('section[aria-labelledby=library-special] button:has-text("Use this template")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
+  await page.click('section[aria-labelledby=library-special] button:has-text("Save as a draft")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   check('special mission added as a draft', (await page.locator('h1').innerText()).includes('Apprentice mission'));
 
   await page.goto(B + '/profile'); await page.waitForSelector('[role=radiogroup]');
