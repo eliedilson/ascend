@@ -34,7 +34,7 @@ const premium: Messages = {
   "More books of your own in the Library.": "Mais livros teus na Biblioteca.",
   "Up to {m} instead of {n}. Books you already added always stay.": "Até {m} em vez de {n}. Os livros que já adicionaste ficam sempre.",
   "Challenges, proof, squads, XP and levels are free and stay free. Premium never gives XP, levels or rank.":
-    "Os desafios, as provas, as equipas, o XP e os níveis são gratuitos e continuam gratuitos. O Premium nunca dá XP, níveis nem posição.",
+    "Os desafios, as provas, as equipas, os pontos e os níveis são gratuitos e continuam gratuitos. O Premium nunca dá pontos, níveis nem posição.",
   "How to pay": "Como pagar",
   "The payment details are not here yet. Try again a little later.": "Os dados de pagamento ainda não estão aqui. Tenta de novo daqui a pouco.",
   "Your payment reference": "A tua referência de pagamento",

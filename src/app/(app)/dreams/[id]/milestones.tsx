@@ -135,7 +135,7 @@ export function Milestones({
                                   <PillarChip key={p} pillar={p} />
                                 ))}
                                 <span>
-                                  {t(DIFFICULTY_LABELS[c.difficulty])} · {BASE_XP[c.difficulty]} XP · {c.target_value} {c.unit} · {daysLabel(c.duration_days, t)}
+                                  {t(DIFFICULTY_LABELS[c.difficulty])} · {BASE_XP[c.difficulty]} {t("XP")} · {c.target_value} {c.unit} · {daysLabel(c.duration_days, t)}
                                 </span>
                               </div>
                             </div>

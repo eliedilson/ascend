@@ -80,7 +80,7 @@ export function HeroPreview() {
                 <div className="flex items-baseline justify-between">
                   <p className="text-[13px] font-medium text-ink">{t("Level {n}", { n: 3 })} · {t("Builder")}</p>
                   <p className="tabular-nums text-[10px] text-ink-faint">
-                    <span data-preview="xp">{t.num(xp)}</span> / {t.num(LEVEL_NEXT)} XP
+                    <span data-preview="xp">{t.num(xp)}</span> / {t.num(LEVEL_NEXT)} {t("XP")}
                   </p>
                 </div>
                 <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-3">
@@ -93,7 +93,7 @@ export function HeroPreview() {
                   <span>{t("Next: {level}", { level: t("Achiever") })}</span>
                   {rewarded ? (
                     <span className="preview-pop font-medium text-ink">
-                      +{XP_GAIN} XP
+                      +{XP_GAIN} {t("XP")}
                     </span>
                   ) : null}
                 </div>

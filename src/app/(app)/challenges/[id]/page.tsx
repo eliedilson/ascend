@@ -236,7 +236,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
             <Fact label={t("Difficulty")} value={`${c.difficulty} · ${t(DIFFICULTY_LABELS[c.difficulty])}`} />
-            <Fact label={t("Reward")} value={`${xp} XP`} />
+            <Fact label={t("Reward")} value={`${xp} ${t("XP")}`} />
             <Fact label={t("Verification")} value={self ? t("Self · half XP") : peer ? t("Peer · +10% XP") : t("Proof required")} />
             <Fact label={t("Type")} value={duel ? t("Duel") : t(CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS] ?? c.cadence)} />
             {isChallengeTag(c.tag) ? <Fact label={t("Counts toward")} value={t(TAG_LABELS[c.tag])} /> : null}

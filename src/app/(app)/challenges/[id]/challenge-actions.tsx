@@ -215,7 +215,7 @@ function Celebration({ result, levelNames }: { result: CompletionResult; levelNa
         <Check size={16} className="text-ink-muted" aria-hidden /> {t("Challenge verified")}
       </p>
       <p className="mt-3 text-4xl font-semibold tabular-nums text-ink" data-xp-awarded={result.xp_awarded}>
-        <CountUp value={result.xp_awarded} prefix="+" suffix=" XP" />
+        <CountUp value={result.xp_awarded} prefix="+" suffix={` ${t("XP")}`} />
       </p>
       <ul className="mt-3 space-y-1 text-sm text-ink-muted">
         <li>

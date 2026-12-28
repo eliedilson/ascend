@@ -260,7 +260,7 @@ async function TemplateCard({ tpl, byline, official = false, locked = false, chi
           <PillarChip key={p} pillar={p} />
         ))}
         <span className="ml-auto tabular-nums text-xs text-ink-faint">
-          {t(DIFFICULTY_LABELS[tpl.difficulty])} · {tpl.verification_level === "self" ? tpl.xp_reward / 2 : tpl.xp_reward} XP
+          {t(DIFFICULTY_LABELS[tpl.difficulty])} · {tpl.verification_level === "self" ? tpl.xp_reward / 2 : tpl.xp_reward} {t("XP")}
         </span>
       </div>
       <h3 className="mt-3 font-medium text-ink">{own(tpl.title)}</h3>

@@ -619,7 +619,7 @@ function Review({
                       <PillarChip key={p} pillar={p} muted />
                     ))}
                     <span className="ml-auto tabular-nums text-xs text-ink-faint">
-                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
+                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} {t("XP")}
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-ink">{c.title}</h3>

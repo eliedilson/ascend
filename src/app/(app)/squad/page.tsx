@@ -201,7 +201,7 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
                   </p>
                 </div>
                 <span className="shrink-0 text-sm tabular-nums text-ink">
-                  {t.num(xp(r))} <span className="text-ink-faint">XP</span>
+                  {t.num(xp(r))} <span className="text-ink-faint">{t("XP")}</span>
                 </span>
               </li>
             );

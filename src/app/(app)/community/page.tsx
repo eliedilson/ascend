@@ -254,7 +254,7 @@ async function LeaderboardTab({ period, joined }: { period: Period; joined: bool
                     </span>
                   </span>
                 </Link>
-                <span className="shrink-0 tabular-nums text-sm text-ink">{t.num(r.xp)} XP</span>
+                <span className="shrink-0 tabular-nums text-sm text-ink">{t.num(r.xp)} {t("XP")}</span>
               </li>
             );
           })}

@@ -27,7 +27,7 @@ const q = (s) => String(s).replace(/'/g, "''");
 // ───────────────────────────── the detector ─────────────────────────────
 // Words that are English and are not Portuguese words. One of them in a text on a Portuguese screen is a leftover.
 // Words spelled the same in both languages (a, as, no, do, me, se, for, use, come, data, base, total, final, set, mar, chat, link, email, premium…) are left out.
-const WORDS = `the your yours you with this that these those are have has had will what when where and their they them were was been which there every each yet
+const WORDS = `xp the your yours you with this that these those are have has had will what when where and their they them were was been which there every each yet
  to of in on is it its not by from or at an be can cannot more all new old day days week weeks weekly month months monthly year years hour hours minute minutes page pages
  book books step steps my we our his her if but so up about into over after before here how why who any one two three four five ten first last next back
  get got go goes make made take see keep start started add added save saved try need needs want time times today tomorrow yesterday now never always only just also than then too very

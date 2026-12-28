@@ -185,7 +185,7 @@ export function ChallengeForm({
               <Select id="difficulty" value={v.difficulty} onChange={(e) => set("difficulty", Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((d) => (
                   <option key={d} value={d}>
-                    {d} · {t(DIFFICULTY_LABELS[d])} · {BASE_XP[d]} XP
+                    {d} · {t(DIFFICULTY_LABELS[d])} · {BASE_XP[d]} {t("XP")}
                   </option>
                 ))}
               </Select>

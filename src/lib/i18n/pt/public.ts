@@ -37,7 +37,7 @@ const publicPages: Messages = {
   "Break it into challenges with clear steps and dates.": "Divide-o em desafios com passos e datas claras.",
   "Do the work, one day at a time.": "Faz o trabalho, um dia de cada vez.",
   "Add proof. Your squad confirms it.": "Junta a prova. A tua equipa confirma-a.",
-  "Earn XP, levels and badges for verified work.": "Ganha XP, níveis e emblemas pelo trabalho verificado.",
+  "Earn XP, levels and badges for verified work.": "Ganha pontos, níveis e emblemas pelo trabalho verificado.",
   "Raise the bar and set the next dream.": "Sobe a fasquia e define o próximo sonho.",
 
   "Six pillars": "Seis pilares",
@@ -173,7 +173,7 @@ const publicPages: Messages = {
   "You say what you want. ASCEND turns it into challenges with clear steps and dates.": "Dizes o que queres. A ASCEND transforma-o em desafios com passos e datas claras.",
   "Real progress, with proof": "Progresso real, com provas",
   "You do each challenge in real life and show that you did it. That is how you earn XP and move up a level.":
-    "Cumpres cada desafio na vida real e mostras que o fizeste. É assim que ganhas XP e sobes de nível.",
+    "Cumpres cada desafio na vida real e mostras que o fizeste. É assim que ganhas pontos e sobes de nível.",
   "With people who push you forward": "Com gente que te puxa para a frente",
   "Join a team of friends who keep each other going, or go at your own pace.": "Junta-te a uma equipa de amigos que se apoiam uns aos outros, ou segue ao teu ritmo.",
   "You grow in six areas of life": "Cresces em seis áreas da vida",
@@ -312,9 +312,9 @@ const publicPages: Messages = {
   Difficulty: "Dificuldade",
   Verification: "Verificação",
   "Challenges above difficulty 2 need proof.": "Os desafios acima da dificuldade 2 precisam de prova.",
-  "Self-verified challenges earn half XP.": "Os desafios autoverificados dão metade do XP.",
-  "Proof required · full XP": "Prova obrigatória · XP total",
-  "Self-verified · half XP": "Autoverificado · metade do XP",
+  "Self-verified challenges earn half XP.": "Os desafios autoverificados dão metade dos pontos.",
+  "Proof required · full XP": "Prova obrigatória · pontos totais",
+  "Self-verified · half XP": "Autoverificado · metade dos pontos",
   "Done editing": "Terminar edição",
   Gentle: "Suave",
   Steady: "Constante",
@@ -358,7 +358,7 @@ const publicPages: Messages = {
   "<b>Profile and onboarding answers:</b> username, display name, photo, bio, mission, goals, hours you can give each week, and anything else you write about yourself. Some of this can be sensitive, for example what you write about your health, your finances or your spiritual path. You decide what to write; none of it is required beyond a username.":
     "<b>Perfil e respostas iniciais:</b> nome de utilizador, nome a apresentar, fotografia, biografia, missão, objetivos, horas que podes dedicar por semana e tudo o mais que escreveres sobre ti. Parte disto pode ser sensível, por exemplo o que escreves sobre a tua saúde, as tuas finanças ou o teu caminho espiritual. Tu decides o que escrever; nada é obrigatório para além de um nome de utilizador.",
   "<b>Your work in the app:</b> challenges, check-ins, proof you add (notes, links, photos and files), dreams and their savings figures, journal-style notes, streaks, XP, levels, badges and skills, pauses and breaks you take, community missions you join, and your quiet hours with the time zone they apply in.":
-    "<b>O teu trabalho na aplicação:</b> desafios, check-ins, provas que juntas (notas, ligações, fotografias e ficheiros), sonhos e os respetivos valores de poupança, notas em jeito de diário, sequências, XP, níveis, emblemas e competências, pausas e descansos que fazes, missões da comunidade a que te juntas e as tuas horas de silêncio com o fuso horário em que se aplicam.",
+    "<b>O teu trabalho na aplicação:</b> desafios, check-ins, provas que juntas (notas, ligações, fotografias e ficheiros), sonhos e os respetivos valores de poupança, notas em jeito de diário, sequências, pontos, níveis, emblemas e competências, pausas e descansos que fazes, missões da comunidade a que te juntas e as tuas horas de silêncio com o fuso horário em que se aplicam.",
   "<b>What you share with others:</b> squad posts, comments, chat messages, duels, respects, and anything you post to the public community, including comments.":
     "<b>O que partilhas com os outros:</b> publicações na equipa, comentários, mensagens de chat, duelos, respeitos e tudo o que publicas na comunidade pública, incluindo comentários.",
   "<b>Conversations with the AI coach,</b> and the requests you make for AI plans and suggestions.":
@@ -498,14 +498,14 @@ const publicPages: Messages = {
     "Se ligares o Strava, o Fitbit ou a Open Library, ou iniciares sessão com o Google, a tua utilização desses serviços rege-se pelos termos de cada um. A ASCEND não é afiliada a esses serviços nem é apoiada por eles.",
   "6. Price": "6. Preço",
   "Challenges, proof, squads, XP and levels are free. Paid extras are optional: you are always told the price first and nothing is charged without your agreement.":
-    "Os desafios, as provas, as equipas, o XP e os níveis são gratuitos. Os extras pagos são opcionais: dizemos-te sempre primeiro o preço e nada é cobrado sem o teu acordo.",
+    "Os desafios, as provas, as equipas, os pontos e os níveis são gratuitos. Os extras pagos são opcionais: dizemos-te sempre primeiro o preço e nada é cobrado sem o teu acordo.",
   Premium: "Premium",
   "Premium is optional and is paid for by hand, outside the app, in the way shown on the premium page. You then upload the receipt.":
     "O premium é opcional e é pago à mão, fora da aplicação, da forma indicada na página do premium. Depois envias o comprovativo.",
   "Premium starts after a person has checked your receipt, which can take a little time. It covers the period stated for the plan you chose and does not renew by itself.":
     "O premium começa depois de uma pessoa verificar o teu comprovativo, o que pode demorar um pouco. Cobre o período indicado no plano que escolheste e não se renova sozinho.",
   "Premium never changes your XP, your levels or your rank. Those are earned only by what you do.":
-    "O premium nunca altera o teu XP, os teus níveis nem a tua posição. Esses só se ganham com o que fazes.",
+    "O premium nunca altera os teus pontos, os teus níveis nem a tua posição. Esses só se ganham com o que fazes.",
   "For a refund, write to the operator: <contact></contact>.": "Para um reembolso, escreve ao operador: <contact></contact>.",
   "7. Availability and changes": "7. Disponibilidade e alterações",
   "We work to keep ASCEND running and your data safe, but it is provided “as is”, without a guarantee that it will always be available or free of errors. Features can change or be withdrawn. If ASCEND is ever closed, we will try to give reasonable notice.":

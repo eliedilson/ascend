@@ -97,7 +97,7 @@ function ReportCard({ report: r, open, onToggle, free }: { report: Report; open:
           <span className="mt-1 block font-semibold tracking-tight text-ink">{title}</span>
         </span>
         <span className="shrink-0 text-sm tabular-nums text-ink-muted">
-          {t("{count} verified", { count: s.completed.length })} · {s.xp.toLocaleString(t.locale === "en" ? "en" : t.intl)} XP
+          {t("{count} verified", { count: s.completed.length })} · {s.xp.toLocaleString(t.locale === "en" ? "en" : t.intl)} {t("XP")}
         </span>
       </button>
       {open ? (
@@ -126,7 +126,7 @@ function ReportCard({ report: r, open, onToggle, free }: { report: Report; open:
                 {s.completed.map((c, i) => (
                   <li key={`c${i}`} className="flex justify-between gap-3">
                     <span className="text-ink">{libraryTitle(c.title, t)}</span>
-                    <span className="shrink-0 tabular-nums text-ink-muted">+{c.xp} XP</span>
+                    <span className="shrink-0 tabular-nums text-ink-muted">+{c.xp} {t("XP")}</span>
                   </li>
                 ))}
                 {s.failed.map((f, i) => (

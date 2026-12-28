@@ -16,7 +16,7 @@ export const legacy: Record<string, string> = {
   "Unlocked: the <b>{frame}</b> profile frame — <a>wear it</a>":
     "Desbloqueado: a moldura de perfil <b>{frame}</b>. <a>Usa-a</a>",
   "Life changes. Revisit your onboarding answers any time — ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.":
-    "A vida muda. Revê as respostas da tua configuração inicial quando quiseres. A ASCEND AI prepara uma missão atualizada e um novo conjunto de desafios para reveres. As pontuações e o XP que conquistaste nunca são repostos a zero.",
+    "A vida muda. Revê as respostas da tua configuração inicial quando quiseres. A ASCEND AI prepara uma missão atualizada e um novo conjunto de desafios para reveres. As pontuações e os pontos que conquistaste nunca são repostos a zero.",
   "Optional. Your faith or philosophy, in your own words — ASCEND AI follows it and never imposes one.":
     "Opcional. A tua fé ou filosofia, pelas tuas palavras. A ASCEND AI segue-a e nunca impõe nenhuma.",
   "Private — only me":
@@ -136,7 +136,7 @@ export const legacy: Record<string, string> = {
   "With your squad for verification — {approvals} of 2 approvals so far. Progress and proof are locked until they decide.":
     "Com a tua equipa para verificação: {approvals} de 2 aprovações até agora. O progresso e a prova ficam bloqueados até decidirem.",
   "You have the XP for Level {level} · {name}. Raise {pillars} to unlock it — growth has to be balanced.":
-    "Tens o XP para o Nível {level} · {name}. Sobe {pillars} para o desbloqueares. O crescimento tem de ser equilibrado.",
+    "Tens os pontos para o Nível {level} · {name}. Sobe {pillars} para o desbloqueares. O crescimento tem de ser equilibrado.",
   "You have written the dream down and given it a shape — most dreams never get that far.":
     "Escreveste o sonho e deste-lhe forma. A maioria dos sonhos nunca chega tão longe.",
   "You have {count} challenges running. That is a lot for your hours a week — consider pausing new ones until two are verified.":

@@ -48,9 +48,9 @@ const notifications: Messages = {
   "Accept or decline in your squad.": "Aceita ou recusa na tua equipa.",
   "You can see each other’s daily check-ins.": "Podem ver os check-ins diários um do outro.",
   "Log your progress and add your proof before the deadline.": "Regista o teu progresso e junta a tua prova antes do prazo.",
-  "Verify one challenge before Sunday night to keep your XP bonus.": "Verifica um desafio até domingo à noite para manteres o teu bónus de XP.",
+  "Verify one challenge before Sunday night to keep your XP bonus.": "Verifica um desafio até domingo à noite para manteres o teu bónus de pontos.",
   "Verify one challenge before Sunday night. A missed week lowers your XP bonus by one step; it never resets.":
-    "Verifica um desafio até domingo à noite. Uma semana falhada baixa o teu bónus de XP um degrau; nunca volta a zero.",
+    "Verifica um desafio até domingo à noite. Uma semana falhada baixa o teu bónus de pontos um degrau; nunca volta a zero.",
   "A short message from you can make the difference.": "Uma mensagem curta tua pode fazer a diferença.",
   "Your weekly report is ready": "O teu relatório semanal está pronto",
   "See what you completed last week and your three priorities for this one.": "Vê o que concluíste na semana passada e as tuas três prioridades para esta.",

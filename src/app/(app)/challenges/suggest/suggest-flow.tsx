@@ -109,7 +109,7 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
                     ))}
                     <span className="ml-auto flex items-center gap-1.5 tabular-nums text-xs text-ink-faint">
                       {chained && i > 0 ? <Lock size={11} aria-label={t("Locked until the previous step is verified")} /> : null}
-                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} XP
+                      {t(DIFFICULTY_LABELS[c.difficulty])} · {c.verification_level === "self" ? BASE_XP[c.difficulty] / 2 : BASE_XP[c.difficulty]} {t("XP")}
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-ink">{c.title}</h3>

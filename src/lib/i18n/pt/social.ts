@@ -66,7 +66,7 @@ const social: Messages = {
   Members: "Membros",
   Period: "Período",
   "Ranked by XP earned from verified challenges: effort and follow-through, never money.":
-    "Ordenado pelo XP ganho em desafios verificados: esforço e persistência, nunca dinheiro.",
+    "Ordenado pelos pontos ganhos em desafios verificados: esforço e persistência, nunca dinheiro.",
 
   // ── Squad: not in one yet, invites ──
   "Start a squad": "Cria uma equipa",
@@ -92,7 +92,7 @@ const social: Messages = {
   "Go to my squad": "Ir para a minha equipa",
   "{n} of 15 members": "{n} de 15 membros",
   "Members see your name, level and XP, what you post, and the challenges you choose to share. Private challenges and money amounts stay private.":
-    "Os membros veem o teu nome, nível e XP, o que publicas e os desafios que decides partilhar. Os desafios privados e os valores em dinheiro continuam privados.",
+    "Os membros veem o teu nome, nível e pontos, o que publicas e os desafios que decides partilhar. Os desafios privados e os valores em dinheiro continuam privados.",
   "This squad is full.": "Esta equipa está cheia.",
 
   // ── Squad: feed ──
@@ -185,7 +185,7 @@ const social: Messages = {
   "A duel is a friendly 1v1: the same challenge for both of you, and the first to complete it with proof wins.":
     "Um duelo é um 1 contra 1 amigável: o mesmo desafio para os dois, e ganha quem o concluir primeiro com prova.",
   "{n} days": "{n} dias",
-  "{n} XP each when verified": "{n} XP para cada um quando verificado",
+  "{n} XP each when verified": "{n} pontos para cada um quando verificado",
   "{name}’s progress": "Progresso de {name}",
   "Challenge a squad mate": "Desafia um colega de equipa",
   "A friendly duel with a squad mate.": "Um duelo amigável com um colega de equipa.",
@@ -283,7 +283,7 @@ const social: Messages = {
   "Saved.": "Guardado.",
   Membership: "Participação",
   "Leave this squad": "Sair desta equipa",
-  "Your challenges, XP and level stay with you.": "Os teus desafios, XP e nível ficam contigo.",
+  "Your challenges, XP and level stay with you.": "Os teus desafios, pontos e nível ficam contigo.",
   "The longest-standing member becomes admin.": "O membro mais antigo passa a ser administrador.",
   "You are the last member, so the squad and its feed will be deleted.": "És o último membro, por isso a equipa e o seu feed serão eliminados.",
   "Leaving…": "A sair…",
@@ -395,14 +395,14 @@ const social: Messages = {
   "Check the spelling, or clear the search to see everyone.": "Confirma se está bem escrito, ou limpa a pesquisa para veres toda a gente.",
   "Be the first: join the community from the card above.": "Sê a primeira pessoa: entra na comunidade no cartão acima.",
   "People you blocked": "Pessoas que bloqueaste",
-  "Ranked by XP from verified challenges: effort, never money.": "Ordenado pelo XP de desafios verificados: esforço, nunca dinheiro.",
-  "You are #{rank} with {xp} XP.": "Estás em #{rank} com {xp} XP.",
+  "Ranked by XP from verified challenges: effort, never money.": "Ordenado pelos pontos de desafios verificados: esforço, nunca dinheiro.",
+  "You are #{rank} with {xp} XP.": "Estás em #{rank} com {xp} pontos.",
   "Verify a challenge in this period to get on the board.": "Verifica um desafio neste período para entrares na classificação.",
   "Join the community to appear here.": "Entra na comunidade para apareceres aqui.",
   "No one is on the board yet": "Ainda não há ninguém na classificação",
-  "No community member has earned XP yet.": "Ainda nenhum membro da comunidade ganhou XP.",
-  "No community member has earned XP this week.": "Nenhum membro da comunidade ganhou XP esta semana.",
-  "No community member has earned XP this month.": "Nenhum membro da comunidade ganhou XP este mês.",
+  "No community member has earned XP yet.": "Ainda nenhum membro da comunidade ganhou pontos.",
+  "No community member has earned XP this week.": "Nenhum membro da comunidade ganhou pontos esta semana.",
+  "No community member has earned XP this month.": "Nenhum membro da comunidade ganhou pontos este mês.",
 
   // ── Community: joining, following, safety ──
   "Your profile is not shown in the community": "O teu perfil não é mostrado na comunidade",

@@ -29,7 +29,7 @@ const library: Messages = {
   "Read {title}, by {author}": "Ler {title}, de {author}",
   "Read “{title}”": "Ler “{title}”",
   "Reader": "Leitor",
-  "Reading here earns no XP by itself. XP comes from the proof you give in a challenge: a summary or a quiz.": "Ler aqui não dá XP por si só. O XP vem da prova que entregas num desafio: um resumo ou um questionário.",
+  "Reading here earns no XP by itself. XP comes from the proof you give in a challenge: a summary or a quiz.": "Ler aqui não dá pontos por si só. Os pontos vêm da prova que entregas num desafio: um resumo ou um questionário.",
   "Reading {title}": "A ler {title}",
   "Search above to find a book in the free libraries.": "Pesquisa acima para encontrares um livro nas bibliotecas gratuitas.",
   "Search the free libraries": "Pesquisar nas bibliotecas gratuitas",

@@ -255,7 +255,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
                         {libraryTitle(h.title, t)}
                       </Link>
                       <p className="text-xs text-ink-faint">
-                        {t.date(h.at.slice(0, 10))} · {t.n(h.points, "+{n} point", "+{n} points", { n: h.points })} · {h.xp} XP · {t(VERIFIED_BY[h.level])}
+                        {t.date(h.at.slice(0, 10))} · {t.n(h.points, "+{n} point", "+{n} points", { n: h.points })} · {h.xp} {t("XP")} · {t(VERIFIED_BY[h.level])}
                       </p>
                     </li>
                   ))}

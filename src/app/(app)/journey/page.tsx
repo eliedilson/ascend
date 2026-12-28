@@ -113,7 +113,7 @@ export default async function JourneyPage() {
                 </div>
                 <p className={cn("mt-1.5 font-medium", reached ? "text-ink" : "text-ink-muted")}>{t(l.title)}</p>
                 <p className="mt-0.5 text-xs tabular-nums text-ink-faint">
-                  {t.num(l.xp_required)} XP{l.min_pillar_score > 0 ? ` · ${t("{n}+ each", { n: l.min_pillar_score })}` : ""}
+                  {t.num(l.xp_required)} {t("XP")}{l.min_pillar_score > 0 ? ` · ${t("{n}+ each", { n: l.min_pillar_score })}` : ""}
                 </p>
                 {l.level > 1 ? <p className="mt-1 text-xs text-ink-faint">{t("Unlocks the {frame} frame and a special mission", { frame: t(frameOf(l.level).name) })}</p> : null}
               </li>

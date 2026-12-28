@@ -72,7 +72,7 @@ export async function ChallengeItem({
 
       {row.status === "draft" ? (
         <p className="mt-3 tabular-nums text-xs text-ink-muted">
-          {t.num(target)} {unit} · {daysLabel(c.duration_days, t)} · {c.verification_level === "self" ? c.xp_reward / 2 : c.xp_reward} XP
+          {t.num(target)} {unit} · {daysLabel(c.duration_days, t)} · {c.verification_level === "self" ? c.xp_reward / 2 : c.xp_reward} {t("XP")}
         </p>
       ) : (
         <div className="mt-3 flex items-center gap-3">

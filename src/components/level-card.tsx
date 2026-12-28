@@ -25,7 +25,7 @@ export async function LevelCard({
         <h2 className="text-2xl font-semibold tracking-tight text-ink">{t(current.title)}</h2>
         <p className="text-sm tabular-nums text-ink-muted">
           {t.num(xp)}
-          {next ? <span className="text-ink-faint"> / {t.num(next.xp_required)} XP</span> : " XP"}
+          {next ? <span className="text-ink-faint"> / {t.num(next.xp_required)} {t("XP")}</span> : ` ${t("XP")}`}
         </p>
       </div>
 

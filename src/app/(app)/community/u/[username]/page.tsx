@@ -56,7 +56,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 {t("Level {n}", { n: p.level })}
                 {p.level_title ? ` · ${t(p.level_title)}` : ""}
               </span>
-              <span className="tabular-nums">{t.num(p.xp)} XP</span>
+              <span className="tabular-nums">{t.num(p.xp)} {t("XP")}</span>
               <span className="inline-flex items-center gap-1">
                 <Trophy size={13} aria-hidden /> {t("{n} verified", { n: p.verified_total })}
               </span>
@@ -153,7 +153,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 break-words font-medium text-ink">{libraryTitle(c.title, t)}</span>
                   <span className="tabular-nums text-xs text-ink-muted">
-                    {t("Verified {date}", { date: t.date(c.completed_at.slice(0, 10)) })} · +{c.xp} XP
+                    {t("Verified {date}", { date: t.date(c.completed_at.slice(0, 10)) })} · +{c.xp} {t("XP")}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">

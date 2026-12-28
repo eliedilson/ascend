@@ -23,7 +23,7 @@ export function recordUnit(key: RecordKey, n: number, t: T): string {
     case "streak":
       return t.n(n, "week in a row", "weeks in a row");
     case "week_xp":
-      return "XP";
+      return t("XP");
     case "week_sessions":
       return t.n(n, "session", "sessions");
     case "month_verified":
