@@ -96,7 +96,7 @@ create policy "people read their own programmes" on public.user_programmes
   for select to authenticated using (user_id = (select auth.uid()));
 
 -- Everything is written through the functions below.
-revoke insert, update, delete on public.programmes, public.programme_steps, public.user_programmes from anon, authenticated;
+revoke all on public.programmes, public.programme_steps, public.user_programmes from public, anon, authenticated;
 grant select on public.programmes, public.programme_steps, public.user_programmes to authenticated;
 
 -- ───────────────────────────── Badges ─────────────────────────────

@@ -191,6 +191,7 @@ const stamp = String(Date.now()).slice(-7);
     r = await rpc(eve.tok, 'admin_save_programme', { p_id: 'quiet_ten', p_title: 'Hacked title', p_summary: 'xxxxxxxxxxxx', p_outcome: 'xxxxxxxxxxxx', p_active: false, p_premium: false });
     check('only an admin can edit a programme', r.status >= 400 && psql(`select title from programmes where id='quiet_ten'`) === 'A quiet ten minutes', r.status);
     r = await rest(null, 'GET', 'programmes?select=id');
+    check('signed-out visitors have no access to the programme tables at all', psql(`select count(*) from information_schema.role_table_grants where grantee='anon' and table_name in ('programmes','programme_steps','user_programmes')`) === '0');
     check('signed-out visitors see no programmes', r.status >= 400 || (Array.isArray(r.data) && r.data.length === 0), r.status);
     await eve.ctx.close();
   });
