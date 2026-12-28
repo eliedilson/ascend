@@ -6,22 +6,8 @@ import { IosSteps, useInstall } from "@/components/pwa";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
+import { deviceLabel, keyBytes, pushSupported, rememberPushChoice } from "@/lib/push-client";
 import { pushState, sendTestPush, subscribePush, unsubscribePush } from "./push-actions";
-
-function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
-  const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(padded);
-  const out = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
-function deviceLabel(): string {
-  const ua = navigator.userAgent;
-  const device = /iphone/i.test(ua) ? "iPhone" : /ipad/i.test(ua) ? "iPad" : /android/i.test(ua) ? "Android" : /mac/i.test(ua) ? "Mac" : /windows/i.test(ua) ? "Windows" : "Device";
-  const browser = /edg\//i.test(ua) ? "Edge" : /firefox/i.test(ua) ? "Firefox" : /chrome|crios/i.test(ua) ? "Chrome" : /safari/i.test(ua) ? "Safari" : "browser";
-  return `${device} · ${browser}`;
-}
 
 export function InstallSection() {
   const { mode, install } = useInstall();
@@ -65,7 +51,7 @@ export function PushSection({ configured, vapidKey }: { configured: boolean; vap
   const [pending, start] = useTransition();
 
   const check = useCallback(async () => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    if (!pushSupported()) {
       // iPhones only offer push to the installed app.
       return setStatus(/iphone|ipad|ipod/i.test(navigator.userAgent) ? "needs-install" : "unsupported");
     }
@@ -99,6 +85,7 @@ export function PushSection({ configured, vapidKey }: { configured: boolean; vap
           await sub.unsubscribe().catch(() => {});
           return setNote({ tone: "error", text: result.error });
         }
+        rememberPushChoice(null);
         await check();
       } catch {
         setNote({ tone: "error", text: t("This browser could not turn on push. Try again, or use the installed app.") });
@@ -115,6 +102,8 @@ export function PushSection({ configured, vapidKey }: { configured: boolean; vap
         if (!result.ok) return setNote({ tone: "error", text: result.error });
         await sub.unsubscribe().catch(() => {});
       }
+      // Their choice: ASCEND will not turn it back on by itself on this device.
+      rememberPushChoice("off");
       await check();
     });
 

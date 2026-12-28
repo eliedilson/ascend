@@ -6,11 +6,13 @@ import { DreamProgress } from "@/components/dream-card";
 import { FirstSteps } from "@/components/first-steps";
 import { LifeRadar } from "@/components/life-radar";
 import { MissionHero } from "@/components/mission-hero";
+import { PushPrompt } from "@/components/push-prompt";
 import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { challengeText } from "@/lib/challenge-text";
 import { getJourneyAnalytics } from "@/lib/coach-data";
+import { pushConfigured } from "@/lib/push";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { getFirstSteps } from "@/lib/first-steps";
@@ -68,6 +70,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div>
+      {pushConfigured() ? <PushPrompt vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} /> : null}
+
       <div className="mb-4">
         <MissionHero
           greeting={welcome ? t("Welcome to ASCEND, {name}.", { name }) : t("Welcome back, {name}.", { name })}

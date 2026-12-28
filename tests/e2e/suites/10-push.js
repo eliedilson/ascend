@@ -44,12 +44,15 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
     const dev = device('/push/' + tag + stamp);
     // Headless Chromium has no push service to talk to, so the browser's own subscribe call is replaced with one that returns this test device.
     await ctx.addInitScript((d) => {
+      // `asks`: the browser has not been asked yet. `auto`: nothing is remembered on the device. Otherwise the device is as it was before push was on by default.
+      if (!d.auto && !d.asks && !localStorage.getItem('ascend-push-choice') && !sessionStorage.getItem('seen')) localStorage.setItem('ascend-push-choice', 'later');
+      sessionStorage.setItem('seen', '1');
       let sub = null; const make = () => ({ endpoint: d.endpoint, toJSON: () => ({ endpoint: d.endpoint, keys: d.keys }), unsubscribe: async () => { sub = null; localStorage.removeItem('test-sub'); return true; } });
       if (localStorage.getItem('test-sub')) sub = make();
       // Headless Chromium always reports notifications as blocked; report them as allowed, as a phone would after the person taps Allow.
-      if (window.Notification) { Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); Notification.requestPermission = async () => 'granted'; }
+      if (window.Notification) { const key = 'test-permission'; Object.defineProperty(Notification, 'permission', { get: () => (d.asks ? localStorage.getItem(key) || 'default' : 'granted') }); Notification.requestPermission = async () => { localStorage.setItem(key, 'granted'); return 'granted'; }; }
       if (window.PushManager) { PushManager.prototype.subscribe = async function (o) { window.__subscribeOptions = { visible: o.userVisibleOnly, keyLength: o.applicationServerKey.byteLength }; sub = make(); localStorage.setItem('test-sub', '1'); return sub; }; PushManager.prototype.getSubscription = async function () { return sub; }; }
-    }, { endpoint: dev.endpoint, keys: dev.keys });
+    }, { endpoint: dev.endpoint, keys: dev.keys, asks: !!opts.asks, auto: !!opts.auto });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(tag + ' PAGEERROR ' + e.message));
     const email = `p10${tag}_${stamp}@example.com`;
@@ -216,6 +219,34 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await b.page.goto(B + '/profile'); await b.page.waitForSelector('#app'); await b.page.locator('#app').scrollIntoViewIfNeeded();
   check('no install banner on desktop', (await b.page.locator('[aria-label="Install ASCEND"]:visible').count()) === 0);
   await b.page.locator('#app').screenshot({ path: OUT + '05-desktop-card.png' });
+  // ── on by default
+  const subs = (id) => psql(`select count(*) from push_subscriptions where user_id='${id}'`);
+  const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise(r => setTimeout(r, 200)); } return false; };
+  const c = await person('c', 'Cleo', { auto: true });
+  await c.page.goto(B + '/dashboard'); await c.page.waitForSelector('[data-mission-hero]');
+  check('on a device that already allows notifications, push turns on by itself', await until(() => subs(c.id) === '1') && (await c.page.locator('[data-push-prompt]').count()) === 0, subs(c.id));
+  await c.page.goto(B + '/profile'); await c.page.waitForSelector('[data-push-status="on"]');
+  await c.page.click('button:has-text("Turn off for this device")'); await c.page.waitForSelector('[data-push-status="off"]');
+  await c.page.goto(B + '/dashboard'); await c.page.waitForSelector('[data-mission-hero]'); await c.page.waitForTimeout(1500);
+  check('once a person turns push off, it stays off', subs(c.id) === '0' && (await c.page.locator('[data-push-prompt]').count()) === 0, subs(c.id));
+
+  const d = await person('d', 'Dora', { asks: true, mobile: true });
+  await d.page.goto(B + '/dashboard'); await d.page.waitForSelector('[data-push-prompt="ask"]');
+  check('where the browser still has to ask, one card offers to turn notifications on', /Turn on notifications/.test(await d.page.locator('[data-push-prompt]').innerText()) && subs(d.id) === '0');
+  await d.page.screenshot({ path: OUT + '10-push-prompt-phone.png' });
+  await d.page.click('[data-push-allow]'); await d.page.waitForSelector('[data-push-prompt="on"]');
+  check('one tap turns them on for this device', subs(d.id) === '1' && /Notifications are on/.test(await d.page.locator('[data-push-prompt]').innerText()));
+  await d.page.reload(); await d.page.waitForSelector('[data-mission-hero]'); await d.page.waitForTimeout(800);
+  check('and the card does not come back', (await d.page.locator('[data-push-prompt]').count()) === 0 && subs(d.id) === '1');
+
+  const e = await person('e', 'Eli', { asks: true });
+  await e.page.goto(B + '/dashboard'); await e.page.waitForSelector('[data-push-prompt="ask"]');
+  await e.page.click('[data-push-later]');
+  await e.page.reload(); await e.page.waitForSelector('[data-mission-hero]'); await e.page.waitForTimeout(800);
+  check('“Not now” is remembered: nothing is asked again and nothing is turned on', (await e.page.locator('[data-push-prompt]').count()) === 0 && subs(e.id) === '0');
+  await e.page.goto(B + '/profile'); await e.page.waitForSelector('[data-push-status="off"]');
+  check('Profile still offers it after “Not now”', (await e.page.locator('button:has-text("Turn on push for this device")').count()) === 1);
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   await browser.close();

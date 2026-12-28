@@ -945,5 +945,12 @@ const home: Messages = {
   Level: "Nível",
   "Earned this week": "Ganhos esta semana",
   "Verified challenges": "Desafios verificados",
+  // ───────── Notifications, on unless the person says otherwise
+  "Notifications are on for this device.": "As notificações estão ligadas neste dispositivo.",
+  "Turn on notifications": "Ativa as notificações",
+  "Choose what reaches you in Profile & Settings.": "Escolhe o que te chega em Perfil e definições.",
+  "Deadlines, verification requests and news from your squad reach this device, even when ASCEND is closed. You choose what is sent, and can turn it off at any time.":
+    "Prazos, pedidos de verificação e novidades da tua equipa chegam a este dispositivo, mesmo com o ASCEND fechado. Tu escolhes o que é enviado e podes desligar quando quiseres.",
+  "Turn on": "Ativar",
 };
 export default home;
