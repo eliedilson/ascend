@@ -12,7 +12,7 @@ const messages: Messages = {
   "On this device now: {challenges} running challenges, {books} books, {waiting} entries waiting to be sent.": "Neste dispositivo agora: {challenges} desafios em curso, {books} livros, {waiting} registos à espera de serem enviados.",
   "It is removed when you sign out. Do not use this on a phone you share.": "É removido quando terminas a sessão. Não uses isto num telemóvel partilhado.",
   "Entries are still waiting to be sent. Removing them loses that progress. Remove anyway?": "Ainda há registos à espera de serem enviados. Se os removeres, esse progresso perde-se. Remover mesmo assim?",
-  "Remove what is kept on this device": "Remover o que está guardado neste dispositivo",
+  "Remove from this device": "Remover deste dispositivo",
   "What you logged offline was saved.": "O que registaste sem ligação foi guardado.",
   "The {n} entries you logged offline were saved.": "Os {n} registos que fizeste sem ligação foram guardados.",
   "One entry could not be saved: its challenge is no longer running.": "Um registo não pôde ser guardado: o desafio já não está em curso.",

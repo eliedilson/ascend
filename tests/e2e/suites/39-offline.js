@@ -163,7 +163,7 @@ const stamp = String(Date.now()).slice(-7);
     await p.goto(B + '/profile'); await p.waitForSelector('[data-offline-section]'); await p.waitForLoadState('networkidle');
     check('Profile counts the kept book', /1 books/.test(await until(async () => { const s = await text(p, '[data-offline-kept]'); return /running/.test(s) && s; })), await text(p, '[data-offline-kept]'));
     await p.locator('[data-offline-clear]').click();
-    check('"Remove what is kept" empties the phone', await until(async () => (await stored(p, 'ascend_offline_today')) === null && (await books(p)).length === 0));
+    check('"Remove from this device" empties the phone', await until(async () => (await stored(p, 'ascend_offline_today')) === null && (await books(p)).length === 0));
     await p.goto(B + '/dashboard'); await p.waitForSelector('[data-mission-hero]'); await p.waitForLoadState('networkidle');
     await until(() => stored(p, 'ascend_offline_today'));
     await p.evaluate((u) => localStorage.setItem('ascend_offline_queue', JSON.stringify([{ client_id: '44444444-4444-4444-8444-444444444444', user: 'someone-else', user_challenge_id: u, title: 'x', unit: 'x', amount: 1, logged_on: '2026-01-01', at: '' }])), walk);

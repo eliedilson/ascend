@@ -47,7 +47,7 @@ export function OfflineSection() {
             }}
             data-offline-clear
           >
-            {t("Remove what is kept on this device")}
+            {t("Remove from this device")}
           </Button>
         )}
       </div>
