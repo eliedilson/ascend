@@ -92,7 +92,7 @@ export function Celebration({ data }: { data: CelebrationData }) {
           ) : null}
           {data.badges.map((b, i) => (
             <li key={b.id} className="flex flex-col items-center" style={{ animationDelay: `${i * 120}ms` }}>
-              <Medal color={b.pillar ? PILLAR_META[b.pillar].color : "var(--primary)"}>
+              <Medal color={b.pillar ? PILLAR_META[b.pillar].fill : "var(--primary)"}>
                 <BadgeIcon icon={b.icon} size={30} />
               </Medal>
               {data.level || i > 0 ? <p className="mt-3 font-medium">{t(b.name)}</p> : null}

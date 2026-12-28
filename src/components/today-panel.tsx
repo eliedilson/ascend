@@ -403,7 +403,7 @@ function Progress({ item, className, t }: { item: TodayItem; className?: string;
         <span className="tabular-nums">{value}%</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={t("Progress on {title}", { title: titleOf(item.row, t) })}>
-        <div className="bar-fill h-full rounded-full bg-primary" style={{ width: `${value}%` }} />
+        <div className="bar-fill h-full rounded-full" data-pillar-fill={c.pillars[0]} style={{ width: `${value}%`, background: PILLAR_META[c.pillars[0]]?.fill ?? "var(--primary)" }} />
       </div>
     </div>
   );

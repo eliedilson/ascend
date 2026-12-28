@@ -65,7 +65,9 @@ export function LifeRadar({
               strokeWidth={2}
               fill="var(--primary)"
               fillOpacity={0.18}
-              dot={{ r: 3, fill: "var(--primary)", strokeWidth: 0 }}
+              dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => (
+                <circle key={index} cx={cx} cy={cy} r={4} fill={PILLAR_META[PILLARS[index ?? 0]].fill} stroke="var(--surface)" strokeWidth={1.5} data-pillar-fill={PILLARS[index ?? 0]} />
+              )}
               isAnimationActive={false}
             />
           </RadarChart>

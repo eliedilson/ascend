@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ChallengeRow } from "@/lib/data";
 import { countdownLabel, daysUntil } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { PILLAR_META, type Pillar } from "@/lib/pillars";
 import { getT } from "@/lib/i18n/server";
 import { daysLabel } from "@/lib/plan";
 import { PillarChip } from "./pillar";
@@ -84,7 +85,7 @@ export async function ChallengeItem({
             aria-valuemax={100}
             aria-valuenow={pct}
           >
-            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full" data-pillar-fill={c.pillars[0]} style={{ width: `${pct}%`, background: PILLAR_META[c.pillars[0] as Pillar]?.fill ?? "var(--primary)" }} />
           </div>
           <span className="shrink-0 text-xs tabular-nums text-ink-muted">
             {t.num(progress)} / {t.num(target)} {unit}

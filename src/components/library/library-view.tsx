@@ -21,11 +21,12 @@ type Search = { status: "idle" } | { status: "loading" } | { status: "error" } |
 const sourceName = (id: LibrarySource) => LIBRARY_SOURCES.find((s) => s.id === id)?.name ?? id;
 const MIN_QUERY = 2;
 
-export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit }: { shelves: Shelf[]; reading: ReadingPosition[]; /** The person's own books, or null where they are not available yet. */ myBooks: LibraryBook[] | null; initialQuery: string; /** How many books of their own this person may keep. */ bookLimit?: number }) {
+export function LibraryView({ shelves, reading, myBooks, initialQuery, initialPortuguese = false, bookLimit }: { shelves: Shelf[]; reading: ReadingPosition[]; /** The person's own books, or null where they are not available yet. */ myBooks: LibraryBook[] | null; initialQuery: string; /** The search starts kept to books in Portuguese. */ initialPortuguese?: boolean; /** How many books of their own this person may keep. */ bookLimit?: number }) {
   const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [source, setSource] = useState<LibrarySource | "all">("all");
+  const [portuguese, setPortuguese] = useState(initialPortuguese);
   const [search, setSearch] = useState<Search>(initialQuery.trim().length >= MIN_QUERY ? { status: "loading" } : { status: "idle" });
   const [removing, startRemoving] = useTransition();
   const [removeFailed, setRemoveFailed] = useState(false);
@@ -33,12 +34,12 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
   const request = useRef<AbortController | null>(null);
   const falling = useRef(false);
 
-  const ask = useCallback(async (text: string, from: LibrarySource | "all") => {
+  const ask = useCallback(async (text: string, from: LibrarySource | "all", pt: boolean) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     try {
-      const response = await fetch(`/api/library/search?q=${encodeURIComponent(text)}${from === "all" ? "" : `&source=${from}`}`, { signal: controller.signal, headers: { Accept: "application/json" } });
+      const response = await fetch(`/api/library/search?q=${encodeURIComponent(text)}${from === "all" ? "" : `&source=${from}`}${pt ? "&lang=pt" : ""}`, { signal: controller.signal, headers: { Accept: "application/json" } });
       const body = (await response.json().catch(() => null)) as LibrarySearchResponse | null;
       if (controller.signal.aborted) return;
       if (!response.ok || !body || !Array.isArray(body.results)) setSearch({ status: "error" });
@@ -49,18 +50,18 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
   }, []);
 
   const run = useCallback(
-    (raw: string, from: LibrarySource | "all") => {
+    (raw: string, from: LibrarySource | "all", pt: boolean) => {
       window.clearTimeout(timer.current);
       const text = raw.trim();
       // The address keeps the search, so coming back from a book returns to the same results.
-      window.history.replaceState(null, "", text ? `/library?q=${encodeURIComponent(text)}` : "/library");
+      window.history.replaceState(null, "", text ? `/library?q=${encodeURIComponent(text)}${pt ? "&lang=pt" : ""}` : "/library");
       if (text.length < MIN_QUERY) {
         request.current?.abort();
         setSearch({ status: "idle" });
         return;
       }
       setSearch({ status: "loading" });
-      void ask(text, from);
+      void ask(text, from, pt);
     },
     [ask],
   );
@@ -68,12 +69,12 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
   // A search that arrives in the address (from a challenge's "Read it in the Library") runs once on arrival.
   useEffect(() => {
     const text = initialQuery.trim();
-    if (text.length >= MIN_QUERY) timer.current = window.setTimeout(() => void ask(text, "all"), 0);
+    if (text.length >= MIN_QUERY) timer.current = window.setTimeout(() => void ask(text, "all", initialPortuguese), 0);
     return () => {
       window.clearTimeout(timer.current);
       request.current?.abort();
     };
-  }, [initialQuery, ask]);
+  }, [initialQuery, initialPortuguese, ask]);
 
   const near = useCallback((book: LibraryBook) => router.prefetch(readerHref(book.id)), [router]);
 
@@ -103,7 +104,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            run(query, source);
+            run(query, source, portuguese);
           }}
         >
           <label htmlFor="library-search" className="mb-1.5 block text-sm font-medium text-ink">
@@ -123,7 +124,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
               const next = event.target.value;
               setQuery(next);
               window.clearTimeout(timer.current);
-              timer.current = window.setTimeout(() => run(next, source), 450);
+              timer.current = window.setTimeout(() => run(next, source, portuguese), 450);
             }}
           />
           {/* Which library to ask only matters once there is something to ask. */}
@@ -137,7 +138,7 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
                   aria-pressed={source === chip.id}
                   onClick={() => {
                     setSource(chip.id);
-                    if (query.trim().length >= MIN_QUERY) run(query, chip.id);
+                    if (query.trim().length >= MIN_QUERY) run(query, chip.id, portuguese);
                   }}
                   className={cn(
                     "h-9 shrink-0 rounded-[8px] border px-3 text-sm transition-colors",
@@ -147,6 +148,21 @@ export function LibraryView({ shelves, reading, myBooks, initialQuery, bookLimit
                   {chip.name}
                 </button>
               ))}
+              <button
+                type="button"
+                data-library-language="pt"
+                aria-pressed={portuguese}
+                onClick={() => {
+                  setPortuguese(!portuguese);
+                  if (query.trim().length >= MIN_QUERY) run(query, source, !portuguese);
+                }}
+                className={cn(
+                  "ml-1.5 h-9 shrink-0 rounded-[8px] border px-3 text-sm transition-colors",
+                  portuguese ? "border-line-strong bg-surface-2 font-medium text-ink" : "border-line text-ink-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                {t("Only in Portuguese")}
+              </button>
             </div>
           ) : null}
         </form>

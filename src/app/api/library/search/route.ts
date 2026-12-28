@@ -26,6 +26,8 @@ export async function GET(request: NextRequest) {
   if (source !== undefined && !isLibrarySource(source)) return NextResponse.json({ error: t("That is not one of the libraries.") }, { status: 400 });
   if (!allowRequest(user.id, "search", 30)) return NextResponse.json({ error: t("You are going a little fast. Wait a moment and try again.") }, { status: 429 });
 
-  const found: LibrarySearchResponse = await searchLibrary(q, source);
+  // "lang=pt" keeps the search to books in Portuguese.
+  const only = request.nextUrl.searchParams.get("lang") === "pt" ? "pt" : "";
+  const found: LibrarySearchResponse = await searchLibrary(q, source, only);
   return NextResponse.json(found);
 }

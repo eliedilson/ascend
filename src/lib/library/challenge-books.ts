@@ -14,7 +14,9 @@ const SHELVES_FOR: Record<string, string[]> = {
   freedom: ["Lives worth reading", "Mind and discipline"],
   body: ["Mind and discipline", "Lives worth reading"],
 };
-const PORTUGUESE = "Em português";
+const PORTUGUESE = ["Em português", "Mais em português"];
+/** For a Portuguese reader, the books in Portuguese that suit a pillar best come first. */
+const PORTUGUESE_FIRST: Record<string, string[]> = { spirit: ["gutenberg:62383"], freedom: ["gutenberg:24401", "gutenberg:28341"], mind: ["gutenberg:3333", "gutenberg:9654"] };
 const MAX_SUGGESTED = 8;
 
 type Row = { book_id: string; title: string; author: string | null; cover: string | null; source: string; chapters_counted: number; finish_counted: boolean };
@@ -68,8 +70,15 @@ export async function getChallengeBooks(userChallengeId: string, pillars: string
     for (const b of own) if (!places.get(b.id)?.finishedAt) offer({ id: b.id, title: b.title, author: b.author, cover: b.cover, source: b.source, language: b.language, mine: true });
     // Then the shelves, leaving out books already read to the end.
     const all = shelves();
-    const names = [...(locale === "pt" ? [PORTUGUESE] : []), ...pillars.flatMap((p) => SHELVES_FOR[p] ?? []), "Great stories", ...(locale === "pt" ? [] : [])];
+    const names = [...pillars.flatMap((p) => SHELVES_FOR[p] ?? []), "Great stories"];
     const lists = [...new Set(names)].map((name) => all.find((s) => s.title === name)?.books ?? []);
+    if (locale === "pt") {
+      const first = pillars.flatMap((p) => PORTUGUESE_FIRST[p] ?? []);
+      const books = PORTUGUESE.flatMap((name) => all.find((s) => s.title === name)?.books ?? []);
+      // Two books in Portuguese for each one in English.
+      const portuguese = [...books.filter((b) => first.includes(b.id)).sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id)), ...books.filter((b) => !first.includes(b.id))];
+      lists.unshift(portuguese.filter((_, i) => i % 2 === 0), portuguese.filter((_, i) => i % 2 === 1));
+    }
     // One from each shelf in turn, so the list is not eight books of one kind.
     for (let i = 0; suggested.length < MAX_SUGGESTED && lists.some((l) => i < l.length); i++) {
       for (const list of lists) {

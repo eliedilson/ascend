@@ -131,6 +131,8 @@ const library: Messages = {
   "Books cannot be chosen for a challenge on this site yet.": "Ainda não é possível escolher livros para um desafio neste site.",
   "Books can be chosen on a running challenge measured in books or chapters.": "Só se podem escolher livros num desafio a decorrer, medido em livros ou capítulos.",
   "A challenge holds up to 12 books; remove one to add another.": "Um desafio leva até 12 livros; tira um para acrescentar outro.",
+  "Only in Portuguese": "Só em português",
+  "Mais em português": "Mais em português",
 };
 
 export default library;

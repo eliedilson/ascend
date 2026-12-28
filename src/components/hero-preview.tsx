@@ -108,8 +108,9 @@ export function HeroPreview() {
                       <span className="w-14 text-[11px] text-ink-muted">{t(PILLAR_META[pillar].label)}</span>
                       <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                         <div
-                          className="h-full rounded-full bg-ink-muted transition-[width] duration-700 ease-out"
-                          style={{ width: `${scores[pillar]}%` }}
+                          className="h-full rounded-full transition-[width] duration-700 ease-out"
+                          data-pillar-fill={pillar}
+                          style={{ width: `${scores[pillar]}%`, background: PILLAR_META[pillar].fill }}
                         />
                       </div>
                       <span className="w-5 text-right tabular-nums text-[10px] text-ink-faint">{scores[pillar]}</span>

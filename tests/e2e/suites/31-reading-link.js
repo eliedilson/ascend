@@ -197,6 +197,32 @@ const WALDEN = { p_book: 'gutenberg:205', p_title: 'Walden', p_author: 'Henry Da
     check('a finished book counts on a challenge measured in “livros”', progress(uc) === '1 1' && /lido na Biblioteca/.test(await ph.locator('[data-source=library]').innerText()) && /Terminado e contado/.test(await card.locator('[data-book-state]').innerText()));
   });
 
+  await part('more books in Portuguese', async () => {
+    const lia = await person('lia', 'Lia', 'pt-PT');
+    const uc = challenge(lia, 'Ler 1 livro', 'spirit', 1, 'livros');
+    const q = lia.page;
+    await q.goto(B + `/challenges/${uc}`); await q.waitForSelector('[data-suggested-books]');
+    const ids = await q.locator('[data-suggested-book]').evaluateAll((els) => els.map((e) => e.getAttribute('data-suggested-book')));
+    const tags = await q.locator('[data-suggested-book]').evaluateAll((els) => els.filter((e) => /Em inglês/.test(e.innerText)).length);
+    check('for a challenge about the spirit, the Bible in Portuguese comes first', ids[0] === 'gutenberg:62383', ids.join());
+    check('a Portuguese reader gets more books in Portuguese than in English', ids.length === 8 && tags <= 4 && ids.length - tags >= 4, `${ids.length} offered, ${tags} in English`);
+    await q.goto(B + '/library'); await q.waitForSelector('[data-library-search]');
+    const shelf = await q.locator('main').innerText();
+    check('the Library has two shelves of books in Portuguese', /Em português/.test(shelf) && /Mais em português/.test(shelf) && (await q.locator('[data-book="gutenberg:16425"]').count()) >= 1 && (await q.locator('[data-book="gutenberg:62383"]').count()) >= 1);
+    const asked = [];
+    q.on('request', (r) => { if (r.url().includes('/api/library/search')) asked.push(r.url()); });
+    await q.fill('[data-library-search]', 'maias');
+    await q.locator('[data-library-language=pt]').waitFor();
+    await until(() => asked.length >= 1);
+    check('a search asks for every language until told otherwise', asked.length >= 1 && !/lang=pt/.test(asked[asked.length - 1]) && (await q.locator('[data-library-language=pt]').getAttribute('aria-pressed')) === 'false', asked.join(' '));
+    await q.locator('[data-library-language=pt]').click();
+    await until(() => /lang=pt/.test(asked[asked.length - 1] || ''));
+    check('“Só em português” keeps the search to books in Portuguese', /lang=pt/.test(asked[asked.length - 1]) && /Só em português/.test(await q.locator('[data-library-language=pt]').innerText()) && (await q.locator('[data-library-language=pt]').getAttribute('aria-pressed')) === 'true' && /lang=pt/.test(q.url()), q.url());
+    const r = await q.request.get(B + '/api/library/search?q=maias&lang=pt');
+    const body = await r.json();
+    check('with the filter on, no book in another language comes back', r.status() === 200 && Array.isArray(body.results) && body.results.every((b) => !b.language || b.language === 'pt'), JSON.stringify(body).slice(0, 200));
+  });
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

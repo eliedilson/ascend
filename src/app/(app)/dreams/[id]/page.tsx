@@ -187,7 +187,7 @@ export default async function DreamPage({ params }: { params: Promise<{ id: stri
                 <span className="tabular-nums text-ink-muted">{funded}%</span>
               </div>
               <div role="progressbar" aria-label={t("Amount saved")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={funded ?? 0} className="h-2 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full rounded-full" style={{ width: `${funded}%`, background: "var(--pillar-wealth)" }} />
+                <div className="h-full rounded-full" style={{ width: `${funded}%`, background: "var(--pillar-wealth-fill)" }} data-pillar-fill="wealth" />
               </div>
             </div>
           ) : null}

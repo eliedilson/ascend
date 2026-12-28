@@ -8,6 +8,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
 import { CADENCE_LABELS, TAG_LABELS, isChallengeTag } from "@/lib/challenge-schema";
 import { cn } from "@/lib/cn";
+import { PILLAR_META, type Pillar } from "@/lib/pillars";
 import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
 import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
@@ -211,7 +212,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 aria-valuemax={100}
                 aria-valuenow={pct}
               >
-                <div className={"bar-fill h-full rounded-full bg-primary"} style={{ width: `${pct}%` }} />
+                <div className="bar-fill h-full rounded-full" data-pillar-fill={c.pillars[0]} style={{ width: `${pct}%`, background: PILLAR_META[c.pillars[0] as Pillar]?.fill ?? "var(--primary)" }} />
               </div>
               {moments.length ? (
                 <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" data-moments>

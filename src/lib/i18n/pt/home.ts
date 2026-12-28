@@ -941,5 +941,9 @@ const home: Messages = {
   "Translation is not available on this site yet.": "A tradução ainda não está disponível neste site.",
   "Milestone at {percent}%": "Marco dos {percent}%",
   "Milestone at {percent}%, description": "Marco dos {percent}%, descrição",
+  // ───────── The top of Mission Control
+  Level: "Nível",
+  "Earned this week": "Ganhos esta semana",
+  "Verified challenges": "Desafios verificados",
 };
 export default home;

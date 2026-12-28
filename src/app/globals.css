@@ -36,6 +36,17 @@
   --pillar-heart: var(--text-muted);
   --pillar-freedom: var(--text-muted);
 
+  /*
+   * Colour is kept for progress: a pillar's bar, its line on the radar, the medal of a
+   * moment reached. Names, icons and chips stay in the muted colour above.
+   */
+  --pillar-wealth-fill: #f2b84b;
+  --pillar-body-fill: #ff7a66;
+  --pillar-mind-fill: #a48bff;
+  --pillar-spirit-fill: #4fd1e8;
+  --pillar-heart-fill: #ff7eb6;
+  --pillar-freedom-fill: #4ade80;
+
   /* Colours that used to be written in place. Named here so the light theme can answer them. */
   --text-strong: #ffffff;
   --scrim: rgba(0, 0, 0, 0.7);
@@ -84,6 +95,14 @@
   --text: #0b1426;
   --text-muted: #4a5670;
   --text-faint: #566278;
+
+  /* The pillar colours for progress, deep enough to stand on white (3:1 or more). */
+  --pillar-wealth-fill: #b9770a;
+  --pillar-body-fill: #d9482f;
+  --pillar-mind-fill: #6d4fd8;
+  --pillar-spirit-fill: #0e8aa3;
+  --pillar-heart-fill: #d43f84;
+  --pillar-freedom-fill: #178a48;
 
   --primary: #1a56c9;
   --primary-hover: #1548ab;
@@ -277,6 +296,15 @@ body {
   }
 }
 
+/* The level ring draws itself round once, when the page opens. */
+.ring-fill {
+  animation: ring-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: 386.4;
+  }
+}
 .bar-fill {
   transform-origin: left;
   animation: bar-fill 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -347,6 +375,7 @@ input[type="range"]::-moz-range-thumb {
   .skill-pop,
   .moment-in,
   .bar-rise,
+  .ring-fill,
   .bar-fill,
   .orbit-pulse {
     animation: none;

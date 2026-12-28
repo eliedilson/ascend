@@ -124,11 +124,11 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('the challenge form offers the new pillar names', names.every(n => t.includes(n)) && !/\b(Wealth|Body|Mind|Heart)\b/.test(t), t.match(/\b(Wealth|Body|Mind|Heart)\b/));
   await ctx.newPage().then(async (v) => { await v.goto(B + '/journey'); await v.waitForSelector('h1'); const j = await v.locator('main').innerText();
     check('My Journey lists the pillars by their full new names', ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social & Emotional', 'Lifestyle & Freedom'].every(n => j.includes(n)), j.slice(0, 200));
-    const coloured = await v.evaluate(() => [...document.querySelectorAll('main .bar-fill')].map(e => getComputedStyle(e).backgroundColor));
+    const coloured = await v.evaluate(() => [...document.querySelectorAll('main .bar-fill[data-pillar-fill]')].map(e => getComputedStyle(e).backgroundColor));
     const P = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
     await v.waitForSelector('main svg text');   // the radar draws once the page has measured itself
     const fills = await v.evaluate(() => [...document.querySelectorAll('main svg text')].map(e => getComputedStyle(e).fill));
-    check('progress bars and the Life Radar on My Journey are muted', coloured.length >= 12 && fills.length >= 6 && ![...coloured, ...fills].some(c => P.includes(c)), coloured.slice(0, 3).join(' ') + ' / ' + fills.slice(0, 2).join(' '));
+    check('on My Journey each pillar’s bar is in its own colour, and the names on the Life Radar stay muted', coloured.length >= 12 && coloured.every(c => P.includes(c)) && new Set(coloured).size === 6 && fills.length >= 6 && !fills.some(c => P.includes(c)), coloured.slice(0, 3).join(' ') + ' / ' + fills.slice(0, 2).join(' '));
     const loud = await v.evaluate((rgb) => [...document.querySelectorAll('main svg, main [data-badge-tile]')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.borderTopColor) || rgb.includes(c.stroke); }).length, ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)']);
     check('icons and badges on My Journey are muted', loud === 0 && (await v.locator('[data-badge-tile]').count()) > 0, loud);
     await v.goto(B + '/challenges'); await v.waitForSelector('nav[aria-label="Challenge lists"]');
@@ -138,8 +138,11 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
     await v.screenshot({ path: OUT + '13-journey.png', fullPage: true }); await v.close(); });
   await open();
   const PILLAR_RGB = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
-  const stray = await page.evaluate((rgb) => [...document.querySelectorAll('main *')].filter(e => { const s = getComputedStyle(e); return rgb.includes(s.color) || rgb.includes(s.backgroundColor) || rgb.includes(s.fill) || rgb.includes(s.stroke); }).length, PILLAR_RGB);
-  check('Mission Control stays free of pillar colour', stray === 0, stray);
+  const stray = await page.evaluate((rgb) => [...document.querySelectorAll('main *:not([data-pillar-fill])')].filter(e => { const s = getComputedStyle(e); return rgb.includes(s.color) || rgb.includes(s.backgroundColor) || rgb.includes(s.fill) || rgb.includes(s.stroke); }).length, PILLAR_RGB);
+  check('on Mission Control pillar colour is on progress only: never on words, icons or borders', stray === 0, stray);
+  const heroBars = await page.evaluate(() => [...document.querySelectorAll('[data-hero-pillars] [data-pillar-fill]')].map(e => getComputedStyle(e).backgroundColor));
+  check('the six pillars at the top each have their own colour', heroBars.length === 6 && new Set(heroBars).size === 6 && heroBars.every(c => PILLAR_RGB.includes(c)), heroBars.join(' '));
+  check('the top of Mission Control shows the level as a ring, this week, the streak and what was verified', (await page.locator('[data-mission-hero] [data-level-ring][role=progressbar]').count()) === 1 && /^\d+$/.test((await page.locator('[data-level-number]').innerText()).trim()) && (await page.locator('[data-hero-stat]').count()) === 3 && (await page.locator('[data-hero-weeks] span').count()) === 8 && (await page.locator('[data-mission-hero] h1').count()) === 1);
   await page.goto(B + '/'); // signed in → dashboard; the public page is checked signed out
   const pub = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await pub.goto(B + '/'); await pub.waitForSelector('#pillars');
   t = await pub.locator('#pillars').innerText();

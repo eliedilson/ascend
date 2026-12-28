@@ -82,7 +82,7 @@ export default async function JourneyPage() {
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                    <div className="bar-fill h-full rounded-full" style={{ width: `${scores[p]}%`, background: "var(--text-muted)" }} />
+                    <div className="bar-fill h-full rounded-full" data-pillar-fill={p} style={{ width: `${scores[p]}%`, background: PILLAR_META[p].fill }} />
                   </div>
                   </Link>
                 </li>
@@ -215,7 +215,7 @@ export default async function JourneyPage() {
                   {t(PILLAR_META[p].label)}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
-                  <span className="bar-fill block h-full rounded-full" style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: "var(--text-muted)" }} />
+                  <span className="bar-fill block h-full rounded-full" data-pillar-fill={p} style={{ width: `${(analytics.byPillar[p] / maxPillar) * 100}%`, background: PILLAR_META[p].fill }} />
                 </span>
                 <span className="w-6 text-right tabular-nums text-ink-muted">{analytics.byPillar[p]}</span>
               </li>

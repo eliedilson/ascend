@@ -16,7 +16,7 @@ export function DreamProgress({ value, label }: { value: number; label: string; 
       aria-valuenow={value}
       className="h-2 w-full overflow-hidden rounded-full bg-surface-3"
     >
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${value}%`, background: "var(--text-muted)" }} />
+      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${value}%`, background: "var(--primary)" }} />
     </div>
   );
 }

@@ -40,6 +40,7 @@ export async function getShelves(): Promise<{ title: string; books: LibraryBook[
     "Lives worth reading": t("Lives worth reading"),
     "Great stories": t("Great stories"),
     "Em português": t("Em português"),
+    "Mais em português": t("Mais em português"),
   };
   return shelves().map((s) => ({ title: names[s.title] ?? s.title, books: s.books }));
 }
@@ -153,20 +154,27 @@ export async function getUserBookForReading(bookId: string): Promise<{ book: Lib
 
 // ── search ──────────────────────────────────────────────────────────────────
 
-function runSearch(source: LibrarySource, query: string, languages: string): Promise<LibraryBook[]> {
-  if (source === "gutenberg") return gutenberg.search(query, PER_SOURCE);
-  if (source === "archive") return archive.search(query, PER_SOURCE);
-  if (source === "openlibrary") return openlibrary.search(query, PER_SOURCE);
-  return wikisource.search(query, PER_SOURCE, languages.split(",").filter(wikisource.isWikisourceLanguage));
+/** `only` is a language to keep to ("pt"), or "" for books in any language. */
+async function runSearch(source: LibrarySource, query: string, languages: string, only = ""): Promise<LibraryBook[]> {
+  const found =
+    source === "gutenberg"
+      ? await gutenberg.search(query, PER_SOURCE, only || undefined)
+      : source === "archive"
+        ? await archive.search(query, PER_SOURCE, only || undefined)
+        : source === "openlibrary"
+          ? await openlibrary.search(query, PER_SOURCE, only || undefined)
+          : await wikisource.search(query, PER_SOURCE, (only || languages).split(",").filter(wikisource.isWikisourceLanguage));
+  // A source that says a book is in another language is believed; one that says nothing is given the benefit of the doubt.
+  return only ? found.filter((b) => !b.language || b.language === only) : found;
 }
 // The same search by anyone within ten minutes is answered from the server's cache.
-const cachedSearch = unstable_cache(runSearch, ["library-search-v1"], { revalidate: 600 });
-async function searchSource(source: LibrarySource, query: string, languages: string): Promise<LibraryBook[]> {
+const cachedSearch = unstable_cache(runSearch, ["library-search-v2"], { revalidate: 600 });
+async function searchSource(source: LibrarySource, query: string, languages: string, only: string): Promise<LibraryBook[]> {
   try {
-    return await cachedSearch(source, query, languages);
+    return await cachedSearch(source, query, languages, only);
   } catch (error) {
     if (error instanceof SourceError) throw error;
-    return runSearch(source, query, languages); // the cache is not available here
+    return runSearch(source, query, languages, only); // the cache is not available here
   }
 }
 
@@ -193,12 +201,12 @@ const authorKey = (author: string | null) =>
  * Searches every source at once (or the one named). A source that fails or is slow is
  * listed in `failed`; the others' books are still returned.
  */
-export async function searchLibrary(q: string, source?: LibrarySource): Promise<LibrarySearchResponse> {
+export async function searchLibrary(q: string, source?: LibrarySource, only: "" | "pt" = ""): Promise<LibrarySearchResponse> {
   const query = q.replace(/\s+/g, " ").trim().slice(0, 120);
   if (query.length < 2) return { results: [], failed: [] };
   const sources = source ? [source] : PREFERENCE;
   const languages = (await getLocale()) === "pt" ? "en,pt" : "en";
-  const settled = await Promise.allSettled(sources.map((s) => searchSource(s, query.toLowerCase(), languages)));
+  const settled = await Promise.allSettled(sources.map((s) => searchSource(s, query.toLowerCase(), languages, only)));
 
   const failed: LibrarySource[] = [];
   const lists: LibraryBook[][] = [];

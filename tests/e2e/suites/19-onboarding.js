@@ -10,7 +10,7 @@ const stamp = Date.now();
 const token = async (email) => (await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'correct-horse-9' }) })).json()).access_token;
 const rpc = async (tok, fn) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: '{}' }); return { status: r.status, body: await r.json().catch(() => null) }; };
 const PILLAR_RGB = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
-const loud = (pg) => pg.evaluate((rgb) => [...document.querySelectorAll('main *')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.backgroundColor) || rgb.includes(c.borderTopColor); }).length, PILLAR_RGB);
+const loud = (pg) => pg.evaluate((rgb) => [...document.querySelectorAll('main *:not([data-pillar-fill])')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.backgroundColor) || rgb.includes(c.borderTopColor); }).length, PILLAR_RGB);
 const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 (async () => {

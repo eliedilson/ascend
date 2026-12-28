@@ -57,8 +57,8 @@ async function catalogue(query: string): Promise<Entry[]> {
   });
 }
 
-export async function search(query: string, limit: number): Promise<LibraryBook[]> {
-  const entries = await catalogue(new URLSearchParams({ search: query }).toString());
+export async function search(query: string, limit: number, only?: string): Promise<LibraryBook[]> {
+  const entries = await catalogue(new URLSearchParams({ search: query, ...(only ? { languages: only } : {}) }).toString());
   return entries
     .filter((e) => e.media_type.toLowerCase() === "text" && e.copyright === false && textFormats(e.formats).length > 0)
     .slice(0, limit)

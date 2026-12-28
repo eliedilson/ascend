@@ -99,7 +99,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
 
         <div className="mt-6" data-pillar-milestones>
           <div className="relative h-2 rounded-full bg-surface-3">
-            <div className="bar-fill h-full rounded-full" style={{ width: `${score}%`, background: "var(--text-muted)" }} />
+            <div className="bar-fill h-full rounded-full" data-pillar-fill={pillar} style={{ width: `${score}%`, background: PILLAR_META[pillar].fill }} />
             {PILLAR_RANKS.slice(1, -1).map((r) => (
               <span key={r.at} aria-hidden className="absolute top-1/2 h-3.5 w-px -translate-y-1/2 bg-bg/80" style={{ left: `${r.at}%` }} />
             ))}
@@ -243,7 +243,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               <div className="mt-3 flex h-20 items-end gap-1" role="img" aria-label={t("Points earned per week over the last twelve weeks: {points}", { points: journey.weeks.map((w) => w.points).join(", ") })} data-pillar-weeks>
                 {journey.weeks.map((w) => (
                   <span key={w.week} className="flex h-full flex-1 items-end rounded-[4px] bg-surface-2/70" title={t("Week of {date}: {n} points", { date: t.date(w.week), n: w.points })}>
-                    <span className="bar-rise w-full rounded-[4px]" style={{ height: `${w.points ? Math.max(8, (w.points / maxWeek) * 100) : 0}%`, background: "var(--text-muted)" }} />
+                    <span className="bar-rise w-full rounded-[4px]" data-pillar-fill={pillar} style={{ height: `${w.points ? Math.max(8, (w.points / maxWeek) * 100) : 0}%`, background: PILLAR_META[pillar].fill }} />
                   </span>
                 ))}
               </div>

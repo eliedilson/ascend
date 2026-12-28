@@ -25,9 +25,9 @@ const Doc = z.object({
 const Search = z.object({ docs: z.array(z.unknown()) });
 const WORK = /^OL\d{1,12}[WM]$/;
 
-export async function search(query: string, limit: number): Promise<LibraryBook[]> {
+export async function search(query: string, limit: number, only?: string): Promise<LibraryBook[]> {
   const params = new URLSearchParams({
-    q: query,
+    q: only === "pt" ? `${query} language:por` : query,
     has_fulltext: "true",
     limit: String(Math.min(50, limit * 2)),
     fields: "key,title,author_name,first_publish_year,cover_i,ia,language,public_scan_b,ebook_access",

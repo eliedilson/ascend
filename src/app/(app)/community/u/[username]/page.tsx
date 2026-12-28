@@ -105,7 +105,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                   <PillarIcon pillar={pillar} />
                   <span className="w-20 shrink-0 text-sm text-ink">{t(PILLAR_META[pillar].label)}</span>
                   <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3" role="img" aria-label={t("{pillar} score {score} of 100", { pillar: t(PILLAR_META[pillar].label), score })}>
-                    <span className="block h-full rounded-full" style={{ width: `${score}%`, background: PILLAR_META[pillar].color }} />
+                    <span className="block h-full rounded-full" data-pillar-fill={pillar} style={{ width: `${score}%`, background: PILLAR_META[pillar].fill }} />
                   </span>
                   <span className="w-8 shrink-0 text-right tabular-nums text-xs text-ink-muted">{score}</span>
                 </li>

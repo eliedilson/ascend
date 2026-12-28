@@ -40,11 +40,11 @@ function toBook(id: string, title: string[], creator: string[], language: string
   return { id: `archive:${id}`, source: "archive", title: clean(title[0] ?? id), author: authorsLine(creator), cover: cover(id), language: languageCode(language), year: yearOf(year), sourceUrl: page(id) };
 }
 
-export async function search(query: string, limit: number): Promise<LibraryBook[]> {
+export async function search(query: string, limit: number, only?: string): Promise<LibraryBook[]> {
   // The search box speaks Lucene: the person's words are sent as words, never as syntax.
   const words = query.replace(/[^\p{L}\p{N}\s'’]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!words) return [];
-  const q = `(title:(${words}) OR creator:(${words})) AND mediatype:texts AND format:(DjVuTXT OR "Full Text") AND -collection:inlibrary AND -collection:printdisabled AND -collection:lendinglibrary AND -access-restricted-item:true`;
+  const q = `(title:(${words}) OR creator:(${words})) AND mediatype:texts AND format:(DjVuTXT OR "Full Text") AND -collection:inlibrary AND -collection:printdisabled AND -collection:lendinglibrary AND -access-restricted-item:true${only === "pt" ? " AND language:(por OR Portuguese OR pt)" : ""}`;
   const params = new URLSearchParams({ q, rows: String(Math.min(50, limit * 2)), page: "1", output: "json" });
   for (const field of ["identifier", "title", "creator", "year", "language"]) params.append("fl[]", field);
   params.append("sort[]", "downloads desc");

@@ -1,15 +1,16 @@
-import { ArrowRight, Flame } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengeItem } from "@/components/challenge-item";
 import { DreamProgress } from "@/components/dream-card";
 import { FirstSteps } from "@/components/first-steps";
-import { LevelCard } from "@/components/level-card";
 import { LifeRadar } from "@/components/life-radar";
+import { MissionHero } from "@/components/mission-hero";
 import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { challengeText } from "@/lib/challenge-text";
+import { getJourneyAnalytics } from "@/lib/coach-data";
 import { getLevels, getPillarScores, getSession, getUserChallenges } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { getFirstSteps } from "@/lib/first-steps";
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const [{ profile }, scores, levels, challenges, allDreams, { welcome }, t, rhythm, firstSteps] = await Promise.all([
+  const [{ profile }, scores, levels, challenges, allDreams, { welcome }, t, rhythm, firstSteps, analytics] = await Promise.all([
     getSession(),
     getPillarScores(),
     getLevels(),
@@ -36,6 +37,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     getT(),
     getRhythm(),
     getFirstSteps(),
+    getJourneyAnalytics(),
   ]);
 
   const today = await getToday(challenges, rhythm);
@@ -66,14 +68,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <div className="mb-7">
-        <p className="eyebrow">{t("Mission Control")}</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {welcome ? t("Welcome to ASCEND, {name}.", { name }) : t("Welcome back, {name}.", { name })}
-        </h1>
-        {profile.mission_statement ? (
-          <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">{profile.mission_statement}</p>
-        ) : null}
+      <div className="mb-4">
+        <MissionHero
+          greeting={welcome ? t("Welcome to ASCEND, {name}.", { name }) : t("Welcome back, {name}.", { name })}
+          mission={profile.mission_statement}
+          state={state}
+          xp={profile.xp}
+          scores={scores}
+          weeks={analytics.weeks.map((w) => w.xp)}
+          verified={completed.length}
+          streak={streak}
+          streakBonus={streakBonus}
+          streakNote={
+            rhythm.onBreak && streak > 0
+              ? t("Held while you are on a break.")
+              : streakBonus > 0 && streak > 0
+                ? t("+{n}% XP bonus on your next verified challenge.", { n: streakBonus })
+                : streakBonus > 0
+                  ? t("A missed week only took one step off your bonus: +{n}% XP on your next verified challenge.", { n: streakBonus })
+                  : t("Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%, and a missed week only takes one step back.")
+          }
+        />
       </div>
 
       <TodayPanel today={today} scores={scores} state={state} focus={focus} focusCovered={focusCovered} hasActive={active.length > 0} />
@@ -82,8 +97,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <LevelCard state={state} xp={profile.xp} scores={scores} muted />
-
           <Card>
             <CardHeader
               title={t("Active challenges")}
@@ -135,26 +148,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Card>
             <CardHeader title={t("Life Radar")} />
             <LifeRadar muted scores={scores} gate={state.next && state.next.min_pillar_score > 0 ? state.next.min_pillar_score : nextGate(levels, profile.level)} />
-          </Card>
-
-          <Card>
-            <CardHeader title={t("Streak")} />
-            <div className="flex items-center gap-3">
-              <Flame size={22} className={streak > 0 ? "text-ink-muted" : "text-ink-faint"} aria-hidden />
-              <p className="text-3xl font-semibold tabular-nums tracking-tight text-ink" data-streak data-streak-bonus={streakBonus}>
-                {streak}
-                <span className="ml-2 text-sm font-normal text-ink-muted">{t.n(streak, "week", "weeks")}</span>
-              </p>
-            </div>
-            <p className="mt-2 text-sm text-ink-muted">
-              {rhythm.onBreak && streak > 0
-                ? t("Held while you are on a break.")
-                : streakBonus > 0 && streak > 0
-                ? t("+{n}% XP bonus on your next verified challenge.", { n: streakBonus })
-                : streakBonus > 0
-                ? t("A missed week only took one step off your bonus: +{n}% XP on your next verified challenge.", { n: streakBonus })
-                : t("Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%, and a missed week only takes one step back.")}
-            </p>
           </Card>
 
           <Card>
