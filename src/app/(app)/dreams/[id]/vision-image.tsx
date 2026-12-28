@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { ImagePlus, Mountain, Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { DataImage } from "@/lib/data-saver/client";
 import { createClient } from "@/lib/supabase/client";
 import { setVisionImage } from "../actions";
 
@@ -41,7 +41,7 @@ export function VisionImage({ dreamId, userId, url, title }: { dreamId: string; 
     <div>
       <div className="relative aspect-[16/9] overflow-hidden rounded-[14px] border border-line bg-surface-2 sm:aspect-[21/9]">
         {url ? (
-          <img src={url} alt={t("Vision image for {title}", { title })} className="h-full w-full object-cover" />
+          <DataImage src={url} alt={t("Vision image for {title}", { title })} className="h-full w-full object-cover" />
         ) : (
           <div className="grid h-full place-items-center px-6 text-center">
             <div>

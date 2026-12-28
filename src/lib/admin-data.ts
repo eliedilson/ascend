@@ -1,3 +1,4 @@
+import type { PayMethod } from "@/lib/premium-limits";
 import "server-only";
 
 import { cache } from "react";
@@ -190,6 +191,9 @@ export const ACTION_LABELS: Record<string, string> = {
   premium_set: "Set premium by hand",
   premium_ended: "Ended premium by hand",
   plan_created: "Created a premium plan",
+  pay_method_created: "Added a way to pay",
+  pay_method_edited: "Edited a way to pay",
+  pay_method_deleted: "Removed a way to pay",
   plan_edited: "Edited a premium plan",
   plan_deactivated: "Deactivated a premium plan",
   premium_on: "Switched subscriptions on",
@@ -255,6 +259,13 @@ export async function getPremiumSettings(): Promise<PremiumSettings | null> {
   if (error || !data) return null;
   const s = data as PremiumSettings;
   return { ...s, plans: (s.plans ?? []).map((p) => ({ ...p, price: Number(p.price) })) };
+}
+
+/** Every way to pay, in use or not. Empty before its database file is run. */
+export async function getPayMethods(): Promise<{ ready: boolean; methods: PayMethod[] }> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("premium_pay_methods").select("id, kind, label, holder, number, note, active, sort").order("sort").order("created_at");
+  return { ready: !error, methods: (data ?? []) as PayMethod[] };
 }
 
 /** Counts for the overview. Null before the premium database file is run. */

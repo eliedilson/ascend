@@ -4,7 +4,7 @@ export type MoneyKind = (typeof MONEY_KINDS)[number];
 export const KIND_LABELS: Record<MoneyKind, string> = { expense: "Spent", income: "Came in", saving: "Set aside" };
 
 export const EXPENSE_CATEGORIES = ["food", "transport", "housing", "bills", "phone", "health", "education", "family", "giving", "leisure", "clothing", "business", "debt", "other"] as const;
-export const INCOME_CATEGORIES = ["salary", "business_income", "side_work", "support", "other_income"] as const;
+export const INCOME_CATEGORIES = ["salary", "business_income", "side_work", "support", "kixikila", "other_income"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const CATEGORIES: Record<MoneyKind, readonly string[]> = { expense: EXPENSE_CATEGORIES, income: INCOME_CATEGORIES, saving: ["savings"] };
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -26,8 +26,20 @@ export const CATEGORY_LABELS: Record<string, string> = {
   business_income: "Business",
   side_work: "Side work",
   support: "Support received",
+  kixikila: "Kixikila",
   other_income: "Other",
   savings: "Savings",
+};
+
+/** A few words under the chosen category, in the words people use for it. */
+export const CATEGORY_HINTS: Record<string, string> = {
+  food: "Market, canteen, supermarket, eating out.",
+  transport: "Taxi, candongueiro, kupapata, fuel.",
+  phone: "Airtime (saldo) and data plans.",
+  bills: "Water, power (pre-paid too), internet, TV.",
+  family: "Help sent to family, school fees for a relative.",
+  kixikila: "Your turn to receive from the group. What you put in goes under Set aside.",
+  savings: "Bank, kixikila, or cash kept apart.",
 };
 
 export const MONEY_METHODS = ["cash", "card", "transfer", "mobile"] as const;

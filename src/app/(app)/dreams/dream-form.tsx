@@ -28,7 +28,7 @@ export const EMPTY_DREAM: DreamFormValues = {
   category: "car",
   target_date: "",
   visibility: "private",
-  currency: "USD",
+  currency: "AOA",
   estimated_cost: "",
   saved_amount: "",
   monthly_saving: "",
@@ -117,7 +117,7 @@ export function DreamForm({ initial, dreamId }: { initial: DreamFormValues; drea
           <Field label={t("Estimated cost")} htmlFor="estimated_cost" error={errors.estimated_cost} hint={t("Leave empty if you don’t know yet.")}>
             <Input id="estimated_cost" inputMode="decimal" value={v.estimated_cost} onChange={(e) => set("estimated_cost", e.target.value)} />
           </Field>
-          <Field label={t("Currency")} htmlFor="currency" error={errors.currency} hint={t("Three letters, e.g. USD, EUR, ZMW.")}>
+          <Field label={t("Currency")} htmlFor="currency" error={errors.currency} hint={t("Three letters, e.g. AOA, USD, EUR.")}>
             <Input id="currency" maxLength={3} className="uppercase" value={v.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} />
           </Field>
           <Field label={t("Already saved")} htmlFor="saved_amount" error={errors.saved_amount}>

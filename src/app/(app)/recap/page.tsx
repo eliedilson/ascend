@@ -9,6 +9,7 @@ import { getLevels, getSession } from "@/lib/data";
 import { getT } from "@/lib/i18n/server";
 import { PILLAR_META } from "@/lib/pillars";
 import { coachLine, getWeekRecap, shiftWeek, weekLabel, weekParam } from "@/lib/recap";
+import { DataImage } from "@/lib/data-saver/client";
 import { ShareCard } from "./share-card";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -108,9 +109,7 @@ export default async function RecapPage({ searchParams }: { searchParams: Promis
           </ul>
           {recap.photo ? (
             <figure className="mt-4" data-recap-photo>
-              {/* A signed address from storage that lasts an hour: the image optimiser has nothing to add. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={recap.photo.url} alt={t("Proof photo for {title}", { title: recap.photo.source === "template" ? t(recap.photo.title) : recap.photo.title })} loading="lazy" className="max-h-80 w-full rounded-[10px] object-cover" />
+              <DataImage src={recap.photo.url} alt={t("Proof photo for {title}", { title: recap.photo.source === "template" ? t(recap.photo.title) : recap.photo.title })} loading="lazy" className="max-h-80 w-full rounded-[10px] object-cover" />
               <figcaption className="mt-2 text-xs text-ink-faint">{t("A proof photo from this week. Only you can see it here, and it is never on the card you share.")}</figcaption>
             </figure>
           ) : null}

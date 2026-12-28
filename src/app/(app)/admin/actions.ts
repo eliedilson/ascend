@@ -1,5 +1,6 @@
 "use server";
 
+import { PAY_KINDS } from "@/lib/premium-limits";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { askWithInfo } from "@/lib/ai/starter-plan";
@@ -305,6 +306,37 @@ export async function savePlan(input: unknown): Promise<AdminResult> {
     { p_id: p.id, p_name: p.name, p_months: p.months, p_price: p.price, p_currency: p.currency, p_active: p.active, p_sort: p.sort },
     "The plan could not be saved. Try again.",
   );
+  if (result.ok) revalidatePath("/premium", "layout");
+  return done(result);
+}
+
+const payMethodInput = z.object({
+  id: z.uuid().nullable(),
+  kind: z.enum(PAY_KINDS, "Choose the kind of payment."),
+  label: z.string().trim().max(60, "Keep the name under 60 characters."),
+  holder: z.string().trim().min(2, "Write the name the account is in.").max(80, "Keep the account name under 80 characters."),
+  number: z.string().trim().min(5, "Write the number.").max(60, "That number is too long."),
+  note: z.string().trim().max(200, "Keep the note under 200 characters."),
+  active: z.boolean(),
+  sort: z.number().int().min(-1000).max(1000),
+});
+
+export async function savePayMethod(input: unknown): Promise<AdminResult> {
+  const parsed = payMethodInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message?.startsWith("Invalid") ? "Fill in the kind, the account name and the number." : (parsed.error.issues[0]?.message ?? "That was not valid.") };
+  const m = parsed.data;
+  const result = await call(
+    "admin_save_pay_method",
+    { p_id: m.id, p_kind: m.kind, p_label: m.label, p_holder: m.holder, p_number: m.number, p_note: m.note, p_active: m.active, p_sort: m.sort },
+    "The way to pay could not be saved. Has its database file been run?",
+  );
+  if (result.ok) revalidatePath("/premium", "layout");
+  return done(result);
+}
+
+export async function deletePayMethod(id: string): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const result = await call("admin_delete_pay_method", { p_id: id }, "The way to pay could not be removed. Try again.");
   if (result.ok) revalidatePath("/premium", "layout");
   return done(result);
 }

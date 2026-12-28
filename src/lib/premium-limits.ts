@@ -45,7 +45,8 @@ export function formatMoney(amount: number, currency: string, locale: string): s
   const value = Number(amount);
   try {
     const known = typeof Intl.supportedValuesOf !== "function" || Intl.supportedValuesOf("currency").includes(currency);
-    if (known) return new Intl.NumberFormat(locale, { style: "currency", currency }).format(value);
+    // Kwanza is written "15 000,00 Kz", the way it is on a receipt, not with its three-letter code.
+    if (known) return new Intl.NumberFormat(locale, currency === "AOA" ? { style: "currency", currency, currencyDisplay: "narrowSymbol", useGrouping: "always" } : { style: "currency", currency }).format(value);
   } catch {
     // An unknown code: written out below.
   }
@@ -56,4 +57,31 @@ export function formatMoney(amount: number, currency: string, locale: string): s
 export function confirmationNumber(number: number, approvedAt: string | null): string {
   const year = approvedAt ? new Date(approvedAt).getUTCFullYear() : new Date().getUTCFullYear();
   return `ASC-${year}-${String(number).padStart(6, "0")}`;
+}
+
+/** The ways to pay an admin can list, each with its own details. English names; shown through t(). */
+export const PAY_KINDS = ["multicaixa_express", "bank_transfer", "unitel_money", "afrimoney", "other"] as const;
+export type PayKind = (typeof PAY_KINDS)[number];
+export const PAY_KIND_LABELS: Record<PayKind, string> = {
+  multicaixa_express: "Multicaixa Express",
+  bank_transfer: "Bank transfer",
+  unitel_money: "Unitel Money",
+  afrimoney: "Afrimoney",
+  other: "Another way",
+};
+/** What the number is, for each kind. */
+export const PAY_NUMBER_LABELS: Record<PayKind, string> = {
+  multicaixa_express: "Phone number",
+  bank_transfer: "IBAN",
+  unitel_money: "Phone number",
+  afrimoney: "Phone number",
+  other: "Number",
+};
+export type PayMethod = { id: string; kind: PayKind; label: string | null; holder: string; number: string; note: string | null; active: boolean; sort: number };
+
+/** "AO06 0040 0000 1234 5678 9012 3" for an IBAN, "923 456 789" for a nine-digit phone; anything else as it is. */
+export function formatPayNumber(kind: PayKind, number: string): string {
+  if (kind === "bank_transfer" && /^[A-Z]{2}/.test(number)) return number.replace(/(.{4})(?=.)/g, "$1 ");
+  if (kind !== "bank_transfer" && /^[0-9]{9}$/.test(number)) return number.replace(/(\d{3})(?=\d)/g, "$1 ");
+  return number;
 }

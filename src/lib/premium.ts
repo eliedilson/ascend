@@ -1,3 +1,4 @@
+import { PAY_KINDS, type PayMethod } from "@/lib/premium-limits";
 import "server-only";
 
 import { cache } from "react";
@@ -42,16 +43,16 @@ export type MemberPayment = {
   period_end: string | null;
   created_at: string;
 };
-export type PremiumOffer = { plans: PremiumPlan[]; instructions: string; whatsapp: string | null; payments: MemberPayment[] };
+export type PremiumOffer = { plans: PremiumPlan[]; instructions: string; whatsapp: string | null; payments: MemberPayment[]; methods: PayMethod[] };
 
 /** What the member's premium page shows: the plans, how to pay, and their own payments. Empty when anything fails. */
 export async function getPremiumOffer(): Promise<PremiumOffer> {
-  const empty: PremiumOffer = { plans: [], instructions: "", whatsapp: null, payments: [] };
+  const empty: PremiumOffer = { plans: [], instructions: "", whatsapp: null, payments: [], methods: [] };
   try {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return empty;
-    const [plans, config, payments] = await Promise.all([
+    const [plans, config, payments, methods] = await Promise.all([
       supabase.from("premium_plans").select("id, name, months, price, currency").eq("active", true).order("sort").order("months").order("created_at"),
       supabase.from("premium_config").select("instructions, whatsapp").maybeSingle(),
       supabase
@@ -60,12 +61,15 @@ export async function getPremiumOffer(): Promise<PremiumOffer> {
         .eq("user_id", auth.user.id)
         .order("created_at", { ascending: false })
         .limit(50),
+      // Before its database file is run this table does not exist: the list is then empty.
+      supabase.from("premium_pay_methods").select("id, kind, label, holder, number, note, active, sort").eq("active", true).order("sort").order("created_at"),
     ]);
     const whatsapp = typeof config.data?.whatsapp === "string" && /^[0-9]{8,15}$/.test(config.data.whatsapp) ? config.data.whatsapp : null;
     return {
       plans: ((plans.data ?? []) as PremiumPlan[]).map((p) => ({ ...p, price: Number(p.price) })),
       instructions: typeof config.data?.instructions === "string" ? config.data.instructions : "",
       whatsapp,
+      methods: ((methods.data ?? []) as PayMethod[]).filter((m) => (PAY_KINDS as readonly string[]).includes(m.kind)),
       payments: ((payments.data ?? []) as MemberPayment[]).map((p) => ({ ...p, amount: Number(p.amount), number: Number(p.number) })),
     };
   } catch {

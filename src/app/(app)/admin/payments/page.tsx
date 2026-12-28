@@ -2,13 +2,14 @@ import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { Notice } from "@/components/ui/field";
-import { PAYMENT_STATUSES, getAdminPayments, getPremiumSettings, shortDate, type AdminPaymentStatus } from "@/lib/admin-data";
+import { PAYMENT_STATUSES, getAdminPayments, getPayMethods, getPremiumSettings, shortDate, type AdminPaymentStatus } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { confirmationNumber, formatMoney } from "@/lib/premium-limits";
 import { telegramConfigured, whatsappConfigured } from "@/lib/whatsapp";
 import { ManualPremium } from "./manual-premium";
 import { PaymentActions } from "./payment-actions";
 import { PlansManager } from "./plans-manager";
+import { PayMethodsManager } from "./pay-methods-manager";
 import { PremiumSettingsForm } from "./settings-form";
 
 const STATUS_TABS: Record<AdminPaymentStatus, string> = { pending: "To review", approved: "Approved", rejected: "Rejected", voided: "Voided" };
@@ -23,7 +24,7 @@ const isImage = (path: string) => /\.(jpg|png|webp)$/.test(path);
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const asked = (await searchParams).status;
   const status = PAYMENT_STATUSES.find((s) => s === asked) ?? "pending";
-  const [payments, settings] = await Promise.all([getAdminPayments(status), getPremiumSettings()]);
+  const [payments, settings, pay] = await Promise.all([getAdminPayments(status), getPremiumSettings(), getPayMethods()]);
   const transport = whatsappConfigured();
   const telegram = telegramConfigured();
 
@@ -164,6 +165,11 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         <Card data-premium-plans="">
           <CardHeader eyebrow="What members can choose" title="Plans" />
           <PlansManager plans={settings.plans} />
+        </Card>
+
+        <Card data-premium-pay-methods="">
+          <CardHeader eyebrow="Where members send the money" title="Ways to pay" />
+          <PayMethodsManager methods={pay.methods} ready={pay.ready} />
         </Card>
       </div>
 

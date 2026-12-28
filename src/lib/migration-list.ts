@@ -31,6 +31,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270120000001_voice_proof.sql", label: "Voice notes as proof" },
   { file: "20270121000001_squad_growth.sql", label: "Invites from outside the app" },
   { file: "20270122000001_week_recap.sql", label: "Your week in ASCEND" },
+  { file: "20270123000001_angola_fit.sql", label: "Local payment methods and kwanza defaults" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

@@ -8,6 +8,8 @@ import { getLocale, getT } from "@/lib/i18n/server";
 import { ThemeProvider } from "@/lib/theme/client";
 import { THEME_BACKGROUND } from "@/lib/theme/config";
 import { getTheme } from "@/lib/theme/server";
+import { DataSaverProvider } from "@/lib/data-saver/client";
+import { getDataSaver } from "@/lib/data-saver/server";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -45,14 +47,16 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
+  const [locale, theme, dataSaver] = await Promise.all([getLocale(), getTheme(), getDataSaver()]);
   return (
     <html lang={locale === "pt" ? "pt-PT" : "en"} data-theme={theme} className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh">
         <Splash />
         <ErrorReporter />
         <I18nProvider locale={locale} messages={messagesFor(locale)}>
-          <ThemeProvider theme={theme}>{children}</ThemeProvider>
+          <ThemeProvider theme={theme}>
+            <DataSaverProvider value={dataSaver}>{children}</DataSaverProvider>
+          </ThemeProvider>
         </I18nProvider>
       </body>
     </html>

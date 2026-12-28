@@ -1,7 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 import { Mountain } from "lucide-react";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
+import { PassiveImage } from "@/lib/data-saver/client";
 import type { Dream } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
 import { tx } from "@/lib/plan";
@@ -24,6 +24,11 @@ export function DreamProgress({ value, label }: { value: number; label: string; 
 export async function DreamCard({ dream }: { dream: Dream }) {
   const t = await getT();
   const state = dream.status === "achieved" ? t("Achieved") : dream.status === "archived" ? t("Archived") : null;
+  const empty = (
+    <div className="grid h-full place-items-center text-ink-faint">
+      <Mountain size={28} aria-hidden />
+    </div>
+  );
   return (
     <Link
       href={`/dreams/${dream.id}`}
@@ -31,11 +36,9 @@ export async function DreamCard({ dream }: { dream: Dream }) {
     >
       <div className="relative aspect-[16/9] bg-surface-2">
         {dream.imageUrl ? (
-          <img src={dream.imageUrl} alt="" className="h-full w-full object-cover" />
+          <PassiveImage src={dream.imageUrl} className="h-full w-full object-cover" fallback={empty} />
         ) : (
-          <div className="grid h-full place-items-center text-ink-faint">
-            <Mountain size={28} aria-hidden />
-          </div>
+          empty
         )}
         {state ? (
           <span className="absolute left-3 top-3 rounded-[8px] border border-line bg-bg/80 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur">{state}</span>

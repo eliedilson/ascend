@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clothTone } from "@/lib/library/cover";
 import { cn } from "@/lib/cn";
+import { useLowData } from "@/lib/data-saver/client";
 
 /**
  * A book's front cover at 2:3. When there is no image, or it fails to load, a cloth-bound
@@ -10,7 +11,9 @@ import { cn } from "@/lib/cn";
  */
 export function BookCover({ title, author, cover, className, eager = false }: { title: string; author: string | null; cover: string | null; className?: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
-  const image = cover && !failed ? cover : null;
+  // With "Use less data" on, the cloth cover with the title stands in for the picture.
+  const low = useLowData();
+  const image = cover && !failed && !low ? cover : null;
   return (
     <span className={cn("lib-cover", className)} data-book-cover="" data-keep-language="">
       {image ? (

@@ -1,3 +1,4 @@
+import { DataImage } from "@/lib/data-saver/client";
 import { libraryTitle } from "@/lib/challenge-text";
 import { badgeDescription } from "@/lib/badge-text";
 import { Check, Lock } from "lucide-react";
@@ -238,10 +239,7 @@ export default async function JourneyPage() {
               const title = p.source === "template" ? t(p.title) : p.title;
               return (
                 <li key={p.id}>
-                  <Link href={`/challenges/${p.challengeId}`} className="block" aria-label={t("Open “{title}”", { title })}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}
-                    <img src={p.url} alt={title} loading="lazy" className="aspect-square w-full rounded-[8px] bg-surface-2 object-cover" />
-                  </Link>
+                  <DataImage src={p.url} alt={title} href={`/challenges/${p.challengeId}`} linkLabel={t("Open “{title}”", { title })} loading="lazy" className="aspect-square w-full rounded-[8px] bg-surface-2 object-cover" />
                 </li>
               );
             })}

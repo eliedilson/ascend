@@ -7,6 +7,7 @@ import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { FILE_PROOF_TYPES, SELECTABLE_PROOF_TYPES, proofSchema } from "@/lib/challenge-schema";
 import type { Proof } from "@/lib/data";
 import { useT } from "@/lib/i18n/client";
+import { DataImage, useLowData } from "@/lib/data-saver/client";
 import { PROOF_LABELS, VOICE_KEPT_DAYS, clock, voiceSeconds } from "@/lib/plan";
 import { shrinkPhoto } from "@/lib/proof-photo";
 import type { ProofMedia } from "@/lib/squad-data";
@@ -230,6 +231,7 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable, media 
 
 function ProofItem({ id, proof, editable, file }: { id: string; proof: Proof; editable: boolean; file?: ProofMedia[string] }) {
   const t = useT();
+  const low = useLowData();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const label = t(PROOF_LABELS[proof.kind as keyof typeof PROOF_LABELS] ?? "Proof");
@@ -278,12 +280,11 @@ function ProofItem({ id, proof, editable, file }: { id: string; proof: Proof; ed
         </a>
       ) : null}
       {file?.type === "image" ? (
-        <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-2 block" aria-label={t("Open the photo")}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}
-          <img src={file.url} alt={t("Photo proof")} loading="lazy" className="max-h-72 w-full rounded-[8px] bg-surface-3 object-contain" data-proof-photo />
-        </a>
+        <div className="mt-2">
+          <DataImage src={file.url} alt={t("Photo proof")} open linkLabel={t("Open the photo")} loading="lazy" className="max-h-72 w-full rounded-[8px] bg-surface-3 object-contain" data-proof-photo />
+        </div>
       ) : null}
-      {file?.type === "audio" ? <audio controls preload="metadata" src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
+      {file?.type === "audio" ? <audio controls preload={low ? "none" : "metadata"} src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
       {proof.kind === "voice" && !proof.file_path ? (
         <p className="mt-2 text-sm text-ink-muted" data-voice-removed>
           {t("The recording was deleted {n} days after this challenge was closed, as promised. The proof still counts.", { n: VOICE_KEPT_DAYS })}

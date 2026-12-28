@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { CopyReference } from "@/components/premium/copy-reference";
+import { PayMethods } from "@/components/premium/pay-methods";
 import { PremiumForm } from "@/components/premium/premium-form";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { getT } from "@/lib/i18n/server";
@@ -95,11 +96,16 @@ export default async function PremiumPage() {
 
       <Card className="mt-4">
         <CardHeader title={t("How to pay")} />
+        {offer.methods.length ? (
+          <div className="-mt-1 mb-4">
+            <PayMethods methods={offer.methods} />
+          </div>
+        ) : null}
         {offer.instructions ? (
-          <p className="-mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink" data-premium-instructions="">
+          <p className={`${offer.methods.length ? "" : "-mt-1 "}whitespace-pre-wrap break-words text-sm leading-relaxed text-ink`} data-premium-instructions="">
             {offer.instructions}
           </p>
-        ) : (
+        ) : offer.methods.length ? null : (
           <p className="-mt-1 text-sm text-ink-muted">{t("The payment details are not here yet. Try again a little later.")}</p>
         )}
         {state.reference ? (

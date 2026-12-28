@@ -4,10 +4,13 @@
 import { cn } from "@/lib/cn";
 import { frameOf } from "@/lib/frames";
 import { useT } from "@/lib/i18n/client";
+import { useLowData } from "@/lib/data-saver/client";
 
 /** A profile photo (or initial) inside the frame its owner has chosen. Frame 1 is the plain border. */
 export function Avatar({ url, name, size = 36, frame = 1, className }: { url: string | null; name: string; size?: number; frame?: number; className?: string }) {
   const t = useT();
+  // With "Use less data" on, the initial stands in for the photo.
+  const low = useLowData();
   const initial = name.trim().charAt(0).toUpperCase() || "A";
   const f = frameOf(frame);
   const framed = f.level > 1;
@@ -20,7 +23,7 @@ export function Avatar({ url, name, size = 36, frame = 1, className }: { url: st
       )}
       style={{ fontSize: (size - ring * 2) * 0.4 }}
     >
-      {url ? <img src={url} alt="" width={size} height={size} className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : initial}
+      {url && !low ? <img src={url} alt="" width={size} height={size} className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : initial}
     </span>
   );
   return (

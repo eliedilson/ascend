@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/field";
+import { useLowData } from "@/lib/data-saver/client";
 import { useT } from "@/lib/i18n/client";
 
 export type PickedBook = { title: string; author: string };
@@ -10,6 +11,7 @@ type Book = { key: string; title: string; author: string; year: number | null; c
 
 /** Looks a book up in Open Library so its title and author are the real ones. Typing by hand always works too. */
 export function BookPicker({ id, onPick, label }: { id: string; onPick: (book: PickedBook) => void; label?: string }) {
+  const low = useLowData();
   const t = useT();
   const [q, setQ] = useState("");
   const [books, setBooks] = useState<Book[] | null>(null);
@@ -63,7 +65,7 @@ export function BookPicker({ id, onPick, label }: { id: string; onPick: (book: P
                 }}
                 className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-2"
               >
-                {b.cover ? (
+                {b.cover && !low ? (
                   // eslint-disable-next-line @next/next/no-img-element -- small remote cover, not worth an image pipeline
                   <img src={b.cover} alt="" width={28} height={42} loading="lazy" className="h-[42px] w-7 shrink-0 rounded-[3px] bg-surface-3 object-cover" />
                 ) : (

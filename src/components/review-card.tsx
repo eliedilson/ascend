@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input, Notice } from "@/components/ui/field";
 import { reviewPeer } from "@/app/(app)/squad/actions";
 import { useT } from "@/lib/i18n/client";
+import { DataImage, useLowData } from "@/lib/data-saver/client";
 import { PROOF_LABELS, clock, voiceSeconds } from "@/lib/plan";
 import type { ProofMedia, ReviewDetail } from "@/lib/squad-data";
 
 /** The proof of a request, as a reviewer sees it: photos and voice notes in place, the rest in words. */
 export function ProofGallery({ proofs, media }: { proofs: ReviewDetail["proofs"]; media: ProofMedia }) {
   const t = useT();
+  const low = useLowData();
   return (
     <ul className="space-y-2" data-review-proofs>
       {proofs.map((p) => {
@@ -26,12 +28,11 @@ export function ProofGallery({ proofs, media }: { proofs: ReviewDetail["proofs"]
               {p.kind === "voice" && voiceSeconds(p.file_name) ? ` · ${clock(voiceSeconds(p.file_name)!)}` : ""}
             </p>
             {file?.type === "image" ? (
-              <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-2 block" aria-label={t("Open the photo")}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}
-                <img src={file.url} alt={t("Photo proof")} loading="lazy" className="max-h-80 w-full rounded-[8px] bg-surface-3 object-contain" data-proof-photo />
-              </a>
+              <div className="mt-2">
+                <DataImage src={file.url} alt={t("Photo proof")} open linkLabel={t("Open the photo")} loading="lazy" className="max-h-80 w-full rounded-[8px] bg-surface-3 object-contain" data-proof-photo />
+              </div>
             ) : null}
-            {file?.type === "audio" ? <audio controls preload="metadata" src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
+            {file?.type === "audio" ? <audio controls preload={low ? "none" : "metadata"} src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
             {file?.type === "file" ? (
               <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline">
                 <span className="truncate">{p.file_name ?? t("Open file")}</span> <ExternalLink size={13} className="shrink-0" aria-hidden />

@@ -30,7 +30,7 @@ export const dreamFormSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.")
     .nullable(),
   visibility: z.enum(VISIBILITIES),
-  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, e.g. USD."),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, e.g. AOA."),
   estimated_cost: optionalMoney,
   saved_amount: z.number().min(0, "Amounts cannot be negative.").max(999_999_999_999),
   monthly_saving: optionalMoney,

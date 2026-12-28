@@ -143,7 +143,7 @@ const STAGES = {
   premium: {
     mocks: ["ai", "storage", "whatsapp"],
     env: { CALLMEBOT_API_KEY: "test-not-a-real-key", WHATSAPP_ADMIN_TO: "351900000000", CALLMEBOT_URL: "http://127.0.0.1:4060", TELEGRAM_BOT_TOKEN: "test-not-a-real-token", TELEGRAM_CHAT_ID: "424242", TELEGRAM_API_URL: "http://127.0.0.1:4060" },
-    suites: ["26-premium"],
+    suites: ["26-premium", "38-angola-fit"],
   },
   // Counts on the admin overview are checked exactly, so this starts from an empty database.
   admin: { mocks: ["ai"], suites: ["07-admin", "07-admin-rls", "20-analytics"] },

@@ -6,7 +6,7 @@ import { Field, Input, Notice, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/dates";
 import { useT } from "@/lib/i18n/client";
-import { CATEGORIES, CATEGORY_LABELS, KIND_LABELS, METHOD_LABELS, MONEY_KINDS, MONEY_METHODS, formatMoney, parseAmount, type Currency, type MoneyKind, type MoneyMethod } from "@/lib/money";
+import { CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS, KIND_LABELS, METHOD_LABELS, MONEY_KINDS, MONEY_METHODS, formatMoney, parseAmount, type Currency, type MoneyKind, type MoneyMethod } from "@/lib/money";
 import type { MoneyEntry } from "@/lib/money-report";
 import { saveEntry } from "./actions";
 
@@ -128,9 +128,16 @@ export function EntryForm({ today, currency, entry, defaultDate, onDone }: { tod
               </li>
             ))}
           </ul>
+          {CATEGORY_HINTS[category] ? (
+            <p className="mt-2 text-xs text-ink-faint" data-category-hint>
+              {t(CATEGORY_HINTS[category])}
+            </p>
+          ) : null}
         </div>
       ) : (
-        <p className="text-sm text-ink-muted">{t("Money you moved into savings. It is counted apart from spending.")}</p>
+        <p className="text-sm text-ink-muted">
+          {t("Money you moved into savings. It is counted apart from spending.")} <span className="text-ink-faint">{t(CATEGORY_HINTS.savings)}</span>
+        </p>
       )}
 
       <div className={cn("grid gap-3", kind === "expense" ? "sm:grid-cols-[1fr_2fr]" : "")}>
