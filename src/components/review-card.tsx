@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Notice } from "@/components/ui/field";
 import { reviewPeer } from "@/app/(app)/squad/actions";
 import { useT } from "@/lib/i18n/client";
-import { PROOF_LABELS } from "@/lib/plan";
+import { PROOF_LABELS, clock, voiceSeconds } from "@/lib/plan";
 import type { ProofMedia, ReviewDetail } from "@/lib/squad-data";
 
 /** The proof of a request, as a reviewer sees it: photos and voice notes in place, the rest in words. */
@@ -21,7 +21,10 @@ export function ProofGallery({ proofs, media }: { proofs: ReviewDetail["proofs"]
         const label = t(PROOF_LABELS[p.kind as keyof typeof PROOF_LABELS] ?? "Proof");
         return (
           <li key={p.id} className="rounded-[10px] bg-surface-2/60 p-3" data-review-proof={p.kind}>
-            <p className="text-xs text-ink-faint">{label}</p>
+            <p className="text-xs text-ink-faint">
+              {label}
+              {p.kind === "voice" && voiceSeconds(p.file_name) ? ` · ${clock(voiceSeconds(p.file_name)!)}` : ""}
+            </p>
             {file?.type === "image" ? (
               <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-2 block" aria-label={t("Open the photo")}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived address */}

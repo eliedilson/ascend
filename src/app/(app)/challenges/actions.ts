@@ -399,13 +399,17 @@ export async function addProof(userChallengeId: string, input: unknown): Promise
     user_challenge_id: userChallengeId,
     user_id: user.id,
     kind: p.kind,
-    body: p.body || null,
+    body: ("body" in p && p.body) || null,
     lessons: "lessons" in p ? p.lessons : null,
     link_url: "link_url" in p ? p.link_url : null,
     file_path: "file_path" in p ? p.file_path : null,
     file_name: "file_name" in p ? p.file_name : null,
   });
-  if (error) return { ok: false, error: t("Proof can only be added to an active challenge.") };
+  if (error) {
+    // Before the voice database file is run, the database does not know this kind of proof yet.
+    if (p.kind === "voice" && error.code === "22P02") return { ok: false, error: t("Voice notes are not available yet. Use a photo or write it down for now.") };
+    return { ok: false, error: t("Proof can only be added to an active challenge.") };
+  }
   refresh(userChallengeId);
   return { ok: true };
 }

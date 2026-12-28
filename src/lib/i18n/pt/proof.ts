@@ -5,8 +5,25 @@ const proof: Messages = {
   // the challenge page
   "Take a photo": "Tirar uma foto",
   "Choose a photo": "Escolher uma foto",
-  "A photo is proof enough. It is made smaller on your phone before it is sent, and only you and the squad mates who confirm it can see it.":
-    "Uma foto basta como prova. É reduzida no teu telemóvel antes de ser enviada, e só tu e os colegas de equipa que a confirmam a podem ver.",
+  "A photo or a short voice note is proof enough. Only you and the squad mates who confirm it can see or hear it.":
+    "Uma foto ou uma nota de voz curta basta como prova. Só tu e os colegas de equipa que a confirmam a podem ver ou ouvir.",
+  // voice notes
+  "Voice note": "Nota de voz",
+  "Record a voice note": "Gravar uma nota de voz",
+  "Recording {time} of {max}": "A gravar {time} de {max}",
+  Stop: "Parar",
+  "Your voice note, {time}. Listen, then use it.": "A tua nota de voz, {time}. Ouve e depois usa-a.",
+  "Use as proof": "Usar como prova",
+  "Record again": "Gravar outra vez",
+  Discard: "Descartar",
+  "Only you and the squad mates who confirm it can hear it. The recording is deleted {n} days after the challenge is closed.":
+    "Só tu e os colegas de equipa que a confirmam a podem ouvir. A gravação é apagada {n} dias depois de o desafio ser fechado.",
+  "ASCEND could not use the microphone. Allow it in your browser, then try again.": "O ASCEND não conseguiu usar o microfone. Autoriza-o no teu navegador e tenta outra vez.",
+  "That was too short to count. Say what you did and how it went.": "Foi demasiado curto para contar. Diz o que fizeste e como correu.",
+  "Voice note added as proof.": "Nota de voz adicionada como prova.",
+  "The recording was deleted {n} days after this challenge was closed, as promised. The proof still counts.":
+    "A gravação foi apagada {n} dias depois de este desafio ser fechado, como prometido. A prova continua a contar.",
+  "Voice notes are not available yet. Use a photo or write it down for now.": "As notas de voz ainda não estão disponíveis. Por agora, usa uma foto ou escreve.",
   "Or prove it another way": "Ou prova de outra forma",
   "That photo could not be read. Try another one.": "Não foi possível ler essa foto. Tenta outra.",
   "Photo added as proof.": "Foto adicionada como prova.",

@@ -7,12 +7,13 @@ import { Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { FILE_PROOF_TYPES, SELECTABLE_PROOF_TYPES, proofSchema } from "@/lib/challenge-schema";
 import type { Proof } from "@/lib/data";
 import { useT } from "@/lib/i18n/client";
-import { PROOF_LABELS } from "@/lib/plan";
+import { PROOF_LABELS, VOICE_KEPT_DAYS, clock, voiceSeconds } from "@/lib/plan";
 import { shrinkPhoto } from "@/lib/proof-photo";
 import type { ProofMedia } from "@/lib/squad-data";
 import { createClient } from "@/lib/supabase/client";
 import { addProof, deleteProof, proofFileUrl } from "../actions";
 import { BookQuiz } from "./book-quiz";
+import { VoiceRecorder, type VoiceNote } from "./voice-recorder";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
@@ -53,6 +54,27 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable, media 
       }
       setAdded(t("Photo added as proof."));
     });
+  }
+
+  /** A voice note the person listened to and chose to use. Returns what went wrong, if anything did. */
+  function addVoice(note: VoiceNote): Promise<string | null> {
+    setQuickError(null);
+    setAdded(null);
+    return new Promise((resolve) =>
+      start(async () => {
+        const path = `${userId}/${id}/${Date.now()}.${note.ext}`;
+        const supabase = createClient();
+        const { error: uploadError } = await supabase.storage.from("proofs").upload(path, await note.blob.arrayBuffer(), { contentType: note.type });
+        if (uploadError) return resolve(t("The file could not be uploaded. Check your connection and try again."));
+        const result = await addProof(id, { kind: "voice", file_path: path, file_name: `voice-note-${note.seconds}s.${note.ext}` });
+        if (!result.ok) {
+          await supabase.storage.from("proofs").remove([path]);
+          return resolve(result.error);
+        }
+        setAdded(t("Voice note added as proof."));
+        resolve(null);
+      }),
+    );
   }
 
   const reset = () => {
@@ -120,8 +142,9 @@ export function ProofSection({ id, userId, defaultKind, proofs, editable, media 
               <ImagePlus size={16} aria-hidden /> {t("Choose a photo")}
               <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={(e) => addPhoto(e.currentTarget)} data-proof-photo-input />
             </label>
+            <VoiceRecorder busy={pending} onUse={addVoice} />
           </div>
-          <p className="mt-2 text-xs text-ink-faint">{t("A photo is proof enough. It is made smaller on your phone before it is sent, and only you and the squad mates who confirm it can see it.")}</p>
+          <p className="mt-2 text-xs text-ink-faint">{t("A photo or a short voice note is proof enough. Only you and the squad mates who confirm it can see or hear it.")}</p>
           {quickError ? (
             <div className="mt-3" data-quick-error>
               <Notice>{quickError}</Notice>
@@ -216,7 +239,10 @@ function ProofItem({ id, proof, editable, file }: { id: string; proof: Proof; ed
     <li className="rounded-[10px] bg-surface-2/60 p-4">
       <div className="flex items-center gap-2">
         <FileText size={14} className="text-ink-faint" aria-hidden />
-        <span className="text-sm font-medium text-ink">{label}</span>
+        <span className="text-sm font-medium text-ink">
+          {label}
+          {proof.kind === "voice" && voiceSeconds(proof.file_name) ? ` · ${clock(voiceSeconds(proof.file_name)!)}` : ""}
+        </span>
         <span className="text-xs text-ink-faint">{new Date(proof.created_at).toLocaleDateString(t.intl, { month: "short", day: "numeric", year: "numeric" })}</span>
         {editable ? (
           <button
@@ -258,6 +284,11 @@ function ProofItem({ id, proof, editable, file }: { id: string; proof: Proof; ed
         </a>
       ) : null}
       {file?.type === "audio" ? <audio controls preload="metadata" src={file.url} className="mt-2 w-full" data-proof-voice /> : null}
+      {proof.kind === "voice" && !proof.file_path ? (
+        <p className="mt-2 text-sm text-ink-muted" data-voice-removed>
+          {t("The recording was deleted {n} days after this challenge was closed, as promised. The proof still counts.", { n: VOICE_KEPT_DAYS })}
+        </p>
+      ) : null}
       {proof.file_path && (!file || file.type === "file") ? (
         <button
           type="button"

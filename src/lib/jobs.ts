@@ -10,6 +10,17 @@ import { dispatchPushes } from "@/lib/push";
 export type JobSummary = { people?: number; imported?: number; pushed?: number | "not configured"; emails?: "not configured"; sent?: number; failed?: number; error?: string };
 type Pending = { id: string; email: string; title: string; body: string; link: string | null };
 
+/** Deletes the recordings whose time is up. Before the voice database file is run there is nothing to do. */
+export async function removeOldVoiceNotes(admin: SupabaseClient): Promise<number> {
+  const { data, error } = await admin.rpc("expired_voice_proofs", { p_limit: 200 });
+  if (error || !Array.isArray(data) || !data.length) return 0;
+  const rows = data as { id: string; file_path: string }[];
+  const { error: removeError } = await admin.storage.from("proofs").remove(rows.map((r) => r.file_path));
+  if (removeError) throw new Error(removeError.message);
+  const { data: marked } = await admin.rpc("mark_voice_proofs_removed", { p_ids: rows.map((r) => r.id) });
+  return Number(marked ?? 0);
+}
+
 /**
  * The daily job: creates everyone's due reminders, imports from connected apps, and sends the
  * pushes and emails people opted into. Every run is recorded so an admin can see it happened.
@@ -41,6 +52,9 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
       },
       () => undefined,
     );
+    // Voice notes given as proof are deleted 30 days after their challenge is closed, as people were told.
+    // The file goes first; only then does the proof forget where it was.
+    await removeOldVoiceNotes(admin).catch((e) => console.error("[job/daily] voice notes:", e instanceof Error ? e.message : e));
     // Connected apps: refresh the connections that have not been imported for a while.
     let imported = 0;
     const { data: due } = await admin.rpc("integrations_due", { p_limit: 40 });

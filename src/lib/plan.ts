@@ -9,7 +9,7 @@ export const AI_PROOF_TYPES = ["reflection", "photo", "document", "screenshot", 
 // Peer verification needs a squad (Phase 3), so plans use self or proof for now.
 export const PLAN_VERIFICATION_LEVELS = ["self", "proof"] as const;
 
-export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number], string> = {
+export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number] | "voice", string> = {
   reflection: "Written reflection",
   photo: "Photo",
   document: "Document",
@@ -17,7 +17,21 @@ export const PROOF_LABELS: Record<(typeof PROOF_TYPES)[number], string> = {
   book_summary: "Book summary",
   quiz: "AI quiz",
   link: "Deliverable link",
+  // Recorded with one button on a challenge, never chosen as a challenge's kind of proof.
+  voice: "Voice note",
 };
+
+/** The longest voice note, in seconds. */
+export const VOICE_MAX_SECONDS = 60;
+/** How long a recording is kept after its challenge is closed, in days. */
+export const VOICE_KEPT_DAYS = 30;
+
+/** The length of a voice note, read from the name it was stored under ("voice-note-42s.webm"). */
+export function voiceSeconds(fileName: string | null): number | null {
+  const m = fileName?.match(/-(\d{1,2})s\./);
+  return m ? Number(m[1]) : null;
+}
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /** How many squad mates must confirm a squad-verified challenge: one, or two when it is hard. */
 export const approvalsNeeded = (difficulty: number): number => (difficulty >= 4 ? 2 : 1);

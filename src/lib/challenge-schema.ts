@@ -80,6 +80,12 @@ export const proofSchema = z.discriminatedUnion("kind", [
     file_name: z.string().min(1).max(200),
     body: z.string().trim().max(6000).optional(),
   }),
+  // A recording of up to a minute. Its length travels in the file's name.
+  z.object({
+    kind: z.literal("voice"),
+    file_path: z.string().min(1).max(300).regex(/\.(webm|m4a|ogg|mp3)$/),
+    file_name: z.string().regex(/^voice-note-([1-9]|[1-5]\d|60)s\.(webm|m4a|ogg|mp3)$/),
+  }),
 ]);
 export type ProofInput = z.infer<typeof proofSchema>;
 
