@@ -6,6 +6,7 @@ import { IosSteps, useInstall } from "@/components/pwa";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
+import { clearOffline } from "@/lib/offline/store";
 import { deviceLabel, keyBytes, pushSupported, rememberPushChoice } from "@/lib/push-client";
 import { pushState, sendTestPush, subscribePush, unsubscribePush } from "./push-actions";
 
@@ -165,11 +166,13 @@ export function SignOutCleanup({ formId }: { formId: string }) {
     if (!form) return;
     let done = false;
     const onSubmit = (e: SubmitEvent) => {
-      if (done || !("serviceWorker" in navigator)) return;
+      if (done) return;
+      if (!("serviceWorker" in navigator)) return void clearOffline();
       e.preventDefault();
       done = true;
       const finish = () => form.requestSubmit();
-      const cleanup = navigator.serviceWorker.getRegistration().then(async (registration) => {
+      // Whatever was kept for offline use belongs to the account that is leaving.
+      const cleanup = clearOffline().then(() => navigator.serviceWorker.getRegistration()).then(async (registration) => {
         const sub = await registration?.pushManager?.getSubscription();
         if (sub) {
           await unsubscribePush(sub.endpoint);

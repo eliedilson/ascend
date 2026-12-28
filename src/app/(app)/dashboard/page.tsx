@@ -1,3 +1,4 @@
+import { OfflineSnapshot } from "@/components/offline/offline-sync";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -71,6 +72,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div>
+      <OfflineSnapshot
+        userId={profile.id}
+        name={name}
+        challenges={active
+          .filter((c) => !rhythm.paused[c.id])
+          .map((c) => ({ id: c.id, title: c.challenge.source === "template" ? t(c.challenge.title) : c.challenge.title, unit: c.challenge.source === "template" ? t(c.challenge.unit) : c.challenge.unit, progress: Number(c.progress), target: Number(c.challenge.target_value), deadline: c.deadline }))}
+      />
       {pushConfigured() ? <PushPrompt vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} /> : null}
 
       {/* Someone who came in through an invite skipped the questions. They are offered once here, never required. */}

@@ -16,36 +16,262 @@
     </script>
     <title>Estás sem ligação · ASCEND</title>
     <style>
-      html { color-scheme: dark; --bg: #060a13; --text: #f2f5fb; --muted: #9aa6bd; --fill: #2a6fe8; --ring: #fff; }
-      html[data-theme="light"] { color-scheme: light; --bg: #ffffff; --text: #0b1426; --muted: #4a5670; --fill: #1a56c9; --ring: #1a56c9; }
+      html { color-scheme: dark; --bg: #060a13; --surface: #0c1220; --surface-2: #131b2e; --line: #1e2942; --text: #f2f5fb; --muted: #9aa6bd; --faint: #6f7b94; --fill: #2a6fe8; --ring: #fff; --ok: #4ade80; }
+      html[data-theme="light"] { color-scheme: light; --bg: #ffffff; --surface: #f6f8fc; --surface-2: #edf1f8; --line: #dbe2ee; --text: #0b1426; --muted: #4a5670; --faint: #6b7890; --fill: #1a56c9; --ring: #1a56c9; --ok: #178a48; }
       @media (prefers-color-scheme: light) {
-        html[data-theme="system"] { color-scheme: light; --bg: #ffffff; --text: #0b1426; --muted: #4a5670; --fill: #1a56c9; --ring: #1a56c9; }
+        html[data-theme="system"] { color-scheme: light; --bg: #ffffff; --surface: #f6f8fc; --surface-2: #edf1f8; --line: #dbe2ee; --text: #0b1426; --muted: #4a5670; --faint: #6b7890; --fill: #1a56c9; --ring: #1a56c9; --ok: #178a48; }
       }
-      html, body { height: 100%; margin: 0; }
-      body { display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; box-sizing: border-box; text-align: center; }
-      img { width: 72px; height: 72px; border-radius: 18px; }
-      h1 { font-size: 22px; margin: 20px 0 8px; letter-spacing: -0.01em; }
-      p { color: var(--muted); margin: 0 auto 24px; max-width: 320px; }
-      button { background: var(--fill); color: #fff; border: 0; border-radius: 10px; height: 44px; padding: 0 20px; font: inherit; font-weight: 600; cursor: pointer; }
-      button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: calc(20px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+      main { max-width: 560px; margin: 0 auto; }
+      header { display: flex; align-items: center; gap: 14px; }
+      header img { width: 44px; height: 44px; border-radius: 12px; }
+      h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+      h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 28px 0 10px; }
+      p { margin: 0; }
+      .muted { color: var(--muted); font-size: 14px; }
+      .faint { color: var(--faint); font-size: 13px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .title { font-weight: 600; overflow-wrap: anywhere; }
+      .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 10px 0 12px; }
+      .bar span { display: block; height: 100%; background: var(--fill); border-radius: 99px; }
+      form { display: flex; gap: 8px; align-items: center; }
+      input, select { height: 44px; min-width: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; padding: 0 12px; }
+      input { width: 96px; }
+      select { width: 100%; }
+      button { background: var(--fill); color: #fff; border: 0; border-radius: 10px; height: 44px; padding: 0 16px; font: inherit; font-weight: 600; cursor: pointer; }
+      button.plain { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+      button.link { background: none; color: var(--muted); height: auto; padding: 4px 0; font-weight: 400; font-size: 14px; text-decoration: underline; }
+      button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+      button:disabled { opacity: 0.5; }
+      .ok { color: var(--ok); font-size: 14px; }
+      .banner { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+      #reader article { font-family: Georgia, "Iowan Old Style", serif; font-size: 18px; line-height: 1.7; }
+      #reader article h3 { font-family: system-ui, sans-serif; font-size: 17px; margin: 24px 0 8px; }
+      #reader article p { margin: 0 0 1em; white-space: pre-wrap; overflow-wrap: anywhere; }
+      #reader article p.quote { padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); }
+      [hidden] { display: none !important; }
     </style>
   </head>
   <body>
     <main>
-      <img src="/icons/icon-192.png" alt="" />
-      <h1 id="title">Estás sem ligação</h1>
-      <p id="body">A ASCEND precisa de ligação à internet para carregar os teus desafios. O teu progresso está seguro; nada se perde.</p>
-      <button id="retry" type="button" onclick="location.reload()">Tentar novamente</button>
+      <header>
+        <img src="/icons/icon-192.png" alt="" />
+        <div>
+          <h1 id="title">Estás sem ligação</h1>
+          <p class="muted" id="stood"></p>
+        </div>
+      </header>
+
+      <div class="banner row" id="back" hidden>
+        <p id="back-text"></p>
+        <button id="back-button" type="button" onclick="location.reload()"></button>
+      </div>
+
+      <div id="home">
+        <p class="muted" id="body" style="margin-top: 20px"></p>
+        <section id="today" hidden>
+          <h2 id="today-title"></h2>
+          <div id="challenges"></div>
+        </section>
+        <section id="waiting" hidden>
+          <h2 id="waiting-title"></h2>
+          <div class="card" id="queue"></div>
+          <p class="faint" id="waiting-note"></p>
+        </section>
+        <section id="books" hidden>
+          <h2 id="books-title"></h2>
+          <div id="book-list"></div>
+        </section>
+        <p style="margin-top: 24px"><button id="retry" type="button" class="plain" onclick="location.reload()"></button></p>
+      </div>
+
+      <div id="reader" hidden>
+        <p style="margin: 20px 0 12px"><button type="button" class="link" id="reader-back"></button></p>
+        <p class="title" id="reader-title"></p>
+        <p class="muted" id="reader-author"></p>
+        <p style="margin: 14px 0"><select id="reader-chapters" aria-label=""></select></p>
+        <article id="reader-text"></article>
+        <div class="row" style="margin-top: 20px">
+          <button type="button" class="plain" id="reader-prev"></button>
+          <button type="button" class="plain" id="reader-next"></button>
+        </div>
+      </div>
     </main>
     <script>
-      // The site is Portuguese unless the person chose English in the app (cookie ascend_locale).
+      // Everything here reads what the app left on this device (see src/lib/offline/store.ts).
+      // Text from that data is only ever written with textContent.
       (function () {
-        if (!/(?:^|;\s*)ascend_locale=en\b/.test(document.cookie)) return;
-        document.documentElement.lang = "en";
-        document.title = "You are offline · ASCEND";
-        document.getElementById("title").textContent = "You are offline";
-        document.getElementById("body").textContent = "ASCEND needs a connection to load your challenges. Your progress is safe; nothing is lost.";
-        document.getElementById("retry").textContent = "Try again";
+        var en = /(?:^|;\s*)ascend_locale=en\b/.test(document.cookie);
+        var T = en
+          ? { lang: "en", doc: "You are offline · ASCEND", title: "You are offline", none: "ASCEND needs a connection to load your challenges. Your progress is safe; nothing is lost.", some: "You can log progress and read the books you kept. It is all sent when the connection is back.", stood: "As things stood on {when}.", retry: "Try again", today: "Your running challenges", log: "Log", amount: "Amount", waiting: "Waiting to be sent", waitingNote: "These are sent by themselves the next time ASCEND opens with a connection.", remove: "Remove", added: "Added. It will be sent when you are back online.", bad: "Enter an amount greater than zero.", books: "Books kept on this device", read: "Read", backHome: "Back", chapters: "Chapters", prev: "Previous chapter", next: "Next chapter", online: "The connection is back.", open: "Open ASCEND", of: "of", chapter: "Chapter {n}" }
+          : { lang: "pt-PT", doc: "Estás sem ligação · ASCEND", title: "Estás sem ligação", none: "A ASCEND precisa de ligação à internet para carregar os teus desafios. O teu progresso está seguro; nada se perde.", some: "Podes registar progresso e ler os livros que guardaste. Tudo é enviado quando a ligação voltar.", stood: "Como estava em {when}.", retry: "Tentar novamente", today: "Os teus desafios em curso", log: "Registar", amount: "Quantidade", waiting: "À espera de ser enviado", waitingNote: "São enviados sozinhos da próxima vez que a ASCEND abrir com ligação.", remove: "Remover", added: "Adicionado. É enviado quando voltares a ter ligação.", bad: "Escreve uma quantidade maior do que zero.", books: "Livros guardados neste dispositivo", read: "Ler", backHome: "Voltar", chapters: "Capítulos", prev: "Capítulo anterior", next: "Capítulo seguinte", online: "A ligação voltou.", open: "Abrir a ASCEND", of: "de", chapter: "Capítulo {n}" };
+        var $ = function (id) { return document.getElementById(id); };
+        var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+        var get = function (key, fallback) { try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } };
+        var set = function (key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
+        var num = function (n) { return Number(n).toLocaleString(T.lang, { maximumFractionDigits: 2 }); };
+        var uuid = function () { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) { return (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16); }); };
+        var localDay = function () { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+        document.documentElement.lang = T.lang;
+        document.title = T.doc;
+        $("title").textContent = T.title;
+        $("retry").textContent = T.retry;
+        $("today-title").textContent = T.today;
+        $("waiting-title").textContent = T.waiting;
+        $("waiting-note").textContent = T.waitingNote;
+        $("books-title").textContent = T.books;
+        $("reader-back").textContent = "← " + T.backHome;
+        $("reader-prev").textContent = T.prev;
+        $("reader-next").textContent = T.next;
+        $("reader-chapters").setAttribute("aria-label", T.chapters);
+        $("back-text").textContent = T.online;
+        $("back-button").textContent = T.open;
+
+        var today = get("ascend_offline_today", null);
+        if (!today || !today.user || !Array.isArray(today.challenges)) today = null;
+        var queue = function () { var q = get("ascend_offline_queue", []); return Array.isArray(q) ? q : []; };
+        var anything = false;
+
+        function drawQueue() {
+          var q = queue(), box = $("queue");
+          box.textContent = "";
+          $("waiting").hidden = !q.length;
+          q.forEach(function (entry) {
+            var row = el("div", "row");
+            row.setAttribute("data-queued", entry.client_id);
+            row.appendChild(el("span", "", "+" + num(entry.amount) + " " + (entry.unit || "") + " · " + (entry.title || "")));
+            var remove = el("button", "link", T.remove);
+            remove.type = "button";
+            remove.onclick = function () { set("ascend_offline_queue", queue().filter(function (x) { return x.client_id !== entry.client_id; })); draw(); };
+            row.appendChild(remove);
+            box.appendChild(row);
+          });
+        }
+
+        function drawToday() {
+          var box = $("challenges");
+          box.textContent = "";
+          if (!today || !today.challenges.length) return void ($("today").hidden = true);
+          anything = true;
+          $("today").hidden = false;
+          var q = queue();
+          today.challenges.forEach(function (c) {
+            var waiting = q.filter(function (x) { return x.user_challenge_id === c.id; }).reduce(function (sum, x) { return sum + Number(x.amount); }, 0);
+            var done = Number(c.progress) + waiting, target = Number(c.target) || 0;
+            var card = el("div", "card");
+            card.setAttribute("data-offline-challenge", c.id);
+            var top = el("div", "row");
+            top.appendChild(el("span", "title", c.title));
+            var count = el("span", "muted", num(done) + " " + T.of + " " + num(target) + " " + (c.unit || ""));
+            count.setAttribute("data-offline-progress", String(done));
+            count.style.whiteSpace = "nowrap";
+            top.appendChild(count);
+            card.appendChild(top);
+            var bar = el("div", "bar"), fill = el("span");
+            fill.style.width = (target > 0 ? Math.min(100, Math.round((done / target) * 100)) : 0) + "%";
+            bar.appendChild(fill);
+            card.appendChild(bar);
+            var form = el("form"), input = el("input"), button = el("button", "", T.log), note = el("p", "ok");
+            input.type = "text"; input.inputMode = "decimal"; input.setAttribute("aria-label", T.amount + " (" + (c.unit || "") + ")"); input.placeholder = c.unit || T.amount; input.value = "1";
+            button.type = "submit";
+            form.appendChild(input); form.appendChild(button);
+            form.onsubmit = function (e) {
+              e.preventDefault();
+              var amount = Number(String(input.value).replace(",", "."));
+              if (!isFinite(amount) || amount <= 0 || amount > 1000000000) { note.className = "muted"; note.textContent = T.bad; return; }
+              var next = queue();
+              next.push({ client_id: uuid(), user: today.user, user_challenge_id: c.id, title: c.title, unit: c.unit, amount: amount, logged_on: localDay(), at: new Date().toISOString() });
+              if (!set("ascend_offline_queue", next)) return;
+              draw();
+              var again = document.querySelector('[data-offline-challenge="' + c.id + '"] p');
+              if (again) { again.className = "ok"; again.textContent = T.added; }
+            };
+            card.appendChild(form);
+            note.setAttribute("role", "status");
+            note.style.marginTop = "8px";
+            card.appendChild(note);
+            box.appendChild(card);
+          });
+        }
+
+        function draw() { drawToday(); drawQueue(); }
+
+        // ── Books kept on this device ──
+        var book = null, chapter = 0;
+        function showChapter(i) {
+          chapter = Math.max(0, Math.min(book.text.chapters.length - 1, i));
+          set("ascend_offline_place_" + book.id, chapter);
+          var box = $("reader-text"), ch = book.text.chapters[chapter];
+          box.textContent = "";
+          if (ch.title) box.appendChild(el("h3", "", ch.title));
+          (ch.blocks || []).forEach(function (b) { box.appendChild(el(b.kind === "heading" ? "h3" : "p", b.kind === "quote" || b.kind === "verse" ? "quote" : "", String(b.text))); });
+          $("reader-chapters").value = String(chapter);
+          $("reader-prev").disabled = chapter === 0;
+          $("reader-next").disabled = chapter === book.text.chapters.length - 1;
+          window.scrollTo(0, 0);
+        }
+        function openBook(b) {
+          book = b;
+          $("home").hidden = true; $("reader").hidden = false;
+          $("reader-title").textContent = b.title; $("reader-author").textContent = b.author || "";
+          var select = $("reader-chapters");
+          select.textContent = "";
+          b.text.chapters.forEach(function (ch, i) { var o = el("option", "", ch.title || T.chapter.replace("{n}", i + 1)); o.value = String(i); select.appendChild(o); });
+          showChapter(Number(get("ascend_offline_place_" + b.id, 0)) || 0);
+        }
+        $("reader-chapters").onchange = function () { showChapter(Number(this.value)); };
+        $("reader-prev").onclick = function () { showChapter(chapter - 1); };
+        $("reader-next").onclick = function () { showChapter(chapter + 1); };
+        $("reader-back").onclick = function () { $("reader").hidden = true; $("home").hidden = false; window.scrollTo(0, 0); };
+
+        function loadBooks(done) {
+          if (!window.indexedDB) return done([]);
+          try {
+            var request = indexedDB.open("ascend-offline", 1);
+            request.onupgradeneeded = function () { request.result.createObjectStore("books", { keyPath: "id" }); };
+            request.onerror = function () { done([]); };
+            request.onsuccess = function () {
+              var all = request.result.transaction("books", "readonly").objectStore("books").getAll();
+              all.onsuccess = function () { done(all.result || []); };
+              all.onerror = function () { done([]); };
+            };
+          } catch (e) { done([]); }
+        }
+
+        function intro() {
+          $("body").textContent = anything ? T.some : T.none;
+          if (today && today.at) { try { $("stood").textContent = T.stood.replace("{when}", new Date(today.at).toLocaleString(T.lang, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })); } catch (e) {} }
+        }
+
+        draw();
+        intro();
+        loadBooks(function (books) {
+          books = books.filter(function (b) { return b && b.text && Array.isArray(b.text.chapters) && b.text.chapters.length && (!today || b.user === today.user); });
+          if (!books.length) return;
+          anything = true;
+          $("books").hidden = false;
+          books.forEach(function (b) {
+            var card = el("div", "card row");
+            card.setAttribute("data-offline-book", b.id);
+            var words = el("div");
+            words.appendChild(el("p", "title", b.title));
+            if (b.author) words.appendChild(el("p", "muted", b.author));
+            card.appendChild(words);
+            var open = el("button", "plain", T.read);
+            open.type = "button";
+            open.onclick = function () { openBook(b); };
+            card.appendChild(open);
+            $("book-list").appendChild(card);
+          });
+          intro();
+        });
+
+        var back = function () { $("back").hidden = false; };
+        window.addEventListener("online", back);
       })();
     </script>
   </body>

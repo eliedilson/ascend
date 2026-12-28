@@ -105,7 +105,7 @@ const STAGES = {
       OPENLIBRARY_URL: "http://127.0.0.1:4040/ol",
       WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
     },
-    suites: ["24-library"],
+    suites: ["24-library", "39-offline"],
   },
   // Portuguese everywhere: one member with a full account walks every screen and state, and nothing may be left in English.
   ptall: {

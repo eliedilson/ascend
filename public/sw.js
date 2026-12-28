@@ -1,10 +1,13 @@
 // ASCEND service worker: push notifications and an offline page.
-// It deliberately caches nothing personal: every signed-in page is fetched fresh.
-const CACHE = "ascend-shell-v3";
+// It caches nothing personal: every signed-in page is fetched fresh. Without a connection it
+// serves one page, which shows what the app itself left on the device for that purpose
+// (running challenges, progress waiting to be sent, books the person chose to keep).
+const CACHE = "ascend-shell-v5";
 const OFFLINE = "/offline.html";
+const ICON = "/icons/icon-192.png";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE, "/icons/icon-192.png"])));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE, ICON])));
   self.skipWaiting();
 });
 
@@ -18,7 +21,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;
+  // The offline page's own picture comes from the cache when there is no connection.
+  if (event.request.mode !== "navigate") {
+    if (event.request.method === "GET" && new URL(event.request.url).pathname === ICON) event.respondWith(fetch(event.request).catch(() => caches.match(ICON)));
+    return;
+  }
   event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE)));
 });
 

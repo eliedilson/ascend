@@ -1,3 +1,4 @@
+import { keptBook } from "@/lib/offline/store";
 import { readStoredText } from "./stored-text";
 import { isUploadId, type LibraryBookResponse, type LibraryText, type LibraryUploadResponse } from "./types";
 
@@ -28,17 +29,23 @@ async function loadOwnBook(bookId: string): Promise<LibraryText> {
 export function loadBookText(bookId: string): Promise<LibraryText> {
   const known = requests.get(bookId);
   if (known) return known;
-  const request = isUploadId(bookId) ? loadOwnBook(bookId) : (async () => {
+  const fetched = () => (isUploadId(bookId) ? loadOwnBook(bookId) : loadFromLibrary(bookId));
+  // A book kept on this device is read from the device: no data is spent on it again.
+  const request = keptBook(bookId).then((kept) => (kept?.text?.chapters?.length ? kept.text : fetched()), fetched);
+  requests.set(bookId, request);
+  // A failed request is forgotten, so "Try again" really asks again.
+  request.catch(() => requests.delete(bookId));
+  return request;
+}
+
+function loadFromLibrary(bookId: string): Promise<LibraryText> {
+  return (async () => {
     const response = await fetch(`/api/library/book?id=${encodeURIComponent(bookId)}`, { headers: { Accept: "application/json" } });
     const body = (await response.json().catch(() => null)) as LibraryBookResponse | null;
     if (!response.ok || !body || "error" in body) throw new Error(body && "error" in body ? body.error : "");
     if (!Array.isArray(body.chapters) || !body.chapters.length) throw new Error("");
     return body;
   })();
-  requests.set(bookId, request);
-  // A failed request is forgotten, so "Try again" really asks again.
-  request.catch(() => requests.delete(bookId));
-  return request;
 }
 
 export function forgetBookText(bookId: string) {

@@ -16,6 +16,7 @@ import { FramePicker } from "./frame-picker";
 import { pushConfigured } from "@/lib/push";
 import { InstallSection, PushSection, SignOutCleanup } from "./app-settings";
 import { DataSaverSwitch } from "@/lib/data-saver/client";
+import { OfflineSection } from "@/components/offline/offline-section";
 import { NotificationSettings } from "./notification-settings";
 import { ProfileForm } from "./profile-form";
 import { QuietHours } from "./quiet-hours";
@@ -131,6 +132,7 @@ export default async function ProfilePage() {
           <InstallSection />
           <PushSection configured={pushConfigured()} vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
           <DataSaverSwitch />
+          <OfflineSection />
         </div>
       </Card>
 

@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, List, Maximize, Minimize, PanelLe
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type TouchEvent } from "react";
 import { BookCover } from "@/components/library/book-cover";
+import { KeepBook } from "@/components/offline/keep-book";
 import { closedCoverWidth, FOCUS_EVENT, FOCUS_KEY, prefersReducedMotion, readingFocus, takeLanding } from "@/components/library/fall";
 import { domMeasure } from "@/components/library/measure";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -177,7 +178,7 @@ function Slider({ id, dir, page, onDone }: { id: number; dir: 1 | -1; page: Page
   );
 }
 
-export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPosition | null }) {
+export function Reader({ bookId, saved, userId }: { bookId: string; saved: ReadingPosition | null; userId: string }) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -661,6 +662,7 @@ export function Reader({ bookId, saved }: { bookId: string; saved: ReadingPositi
             <span aria-hidden className="text-lg font-medium leading-none">A</span>
           </button>
         </div>
+        <KeepBook text={text} userId={userId} className={icon} />
         <button ref={contentsRef} type="button" className={icon} aria-label={t("Contents")} aria-haspopup="dialog" aria-expanded={sheet} disabled={!text} onClick={() => setSheet(true)} data-reader-contents="">
           <List size={18} aria-hidden />
         </button>

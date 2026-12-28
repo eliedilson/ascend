@@ -1,3 +1,4 @@
+import { OfflineSync } from "@/components/offline/offline-sync";
 import { Globe, LibraryBig, Shield, Wallet } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -88,6 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
+      <OfflineSync userId={profile.id} />
       <main id="main" className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
         <InstallBanner />
         {children}
