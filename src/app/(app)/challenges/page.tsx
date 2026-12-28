@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getRhythm } from "@/lib/rhythm";
 import { ChallengeItem } from "@/components/challenge-item";
 import { PageHeader } from "@/components/page-header";
+import { ProgrammeList } from "@/components/programme-list";
 import { PillarChip } from "@/components/pillar";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
@@ -24,6 +25,7 @@ const TABS = [
   { id: "drafts", label: "Drafts" },
   { id: "history", label: "History" },
   { id: "library", label: "Library" },
+  { id: "programmes", label: "Programmes" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -47,7 +49,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
   const history = challenges
     .filter((c) => ["completed", "failed", "abandoned"].includes(c.status))
     .sort((a, b) => (b.completed_at ?? b.failed_at ?? b.created_at).localeCompare(a.completed_at ?? a.failed_at ?? a.created_at));
-  const counts: Record<Tab, number | null> = { active: active.length, drafts: drafts.length, history: history.length, library: null };
+  const counts: Record<Tab, number | null> = { active: active.length, drafts: drafts.length, history: history.length, library: null, programmes: null };
 
   return (
     <div>
@@ -120,6 +122,8 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
           />
         )
       ) : null}
+
+      {tab === "programmes" ? <ProgrammeList /> : null}
 
       {tab === "drafts" ? (
         drafts.length ? (

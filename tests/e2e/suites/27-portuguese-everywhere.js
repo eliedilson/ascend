@@ -318,7 +318,7 @@ async function judgeTexts(browser, texts) {
   await part('empty states', async () => {
     const n = nova.page;
     for (const route of ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/dreams', '/coach', '/coach?tab=reports', '/coach?tab=patterns', '/squad', '/community', '/community?tab=people',
-      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
+      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/challenges?tab=programmes', '/programmes/know_your_money', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
     await n.goto(B + '/squad'); await settle(n);
     const join = n.locator('form').filter({ has: n.locator('input[name=code], #invite-code, #squad-code') });
     if (await join.count()) { await join.locator('input').first().fill('nao-existe'); await join.locator('button[type=submit]').click(); await settle(n, 900); await scan(n, 'empty /squad: a code that does not exist'); }
@@ -523,7 +523,9 @@ async function judgeTexts(browser, texts) {
     await celebrate('/dashboard: a level or badge celebration');
     await celebrate('/dashboard: a second celebration');
     await celebrate('/dashboard: a third celebration');
-    const routes = ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/challenges/new', '/challenges/suggest', `/challenges/suggest?smaller=${C.talk}`,
+    // A programme that is running, with its first week open.
+    psql(`with up as (insert into user_programmes (user_id, programme_id, pace) values ('${U}', 'move_every_day', 'gentle') returning id) select public.programme_open_week(id) from up`);
+    const routes = ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/challenges?tab=programmes', '/programmes/move_every_day', '/programmes/read_one_book', '/programmes/quiet_ten', '/programmes/closer_to_my_people', '/programmes/own_my_mornings', '/challenges/new', '/challenges/suggest', `/challenges/suggest?smaller=${C.talk}`,
       '/dreams', `/dreams/${C.dream}`, `/dreams/${C.dream}/edit`, '/coach', '/coach?tab=reports', '/coach?tab=patterns',
       '/squad', '/squad?tab=chat', '/squad?tab=missions', '/squad?tab=duels', '/squad?tab=leaderboard', '/squad?tab=leaderboard&period=month', '/squad?tab=leaderboard&period=all', '/squad?tab=partner', '/squad?tab=members',
       `/squad/review/${C.martas}`, `/squad/join/${C.code}`,

@@ -6,6 +6,7 @@ import { DreamProgress } from "@/components/dream-card";
 import { FirstSteps } from "@/components/first-steps";
 import { LifeRadar } from "@/components/life-radar";
 import { MissionHero } from "@/components/mission-hero";
+import { ProgrammeCard } from "@/components/programme-card";
 import { PushPrompt } from "@/components/push-prompt";
 import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
@@ -101,6 +102,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
+          <ProgrammeCard />
           <Card>
             <CardHeader
               title={t("Active challenges")}

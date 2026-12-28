@@ -17,6 +17,7 @@ import { moneyCountsOn, needsBudget } from "@/lib/money";
 import { readingCountsAs } from "@/lib/reading";
 import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
+import { getProgrammeOfChallenge } from "@/lib/programme-data";
 import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, tx } from "@/lib/plan";
 import { PauseToggle } from "@/components/rhythm-controls";
 import { MOMENT_TEXT } from "@/lib/moment-text";
@@ -39,6 +40,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [detail, levels, { user }, connections, rhythm, t] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm(), getT()]);
   const moments = await getMoments({ userChallengeId: id });
+  const programme = await getProgrammeOfChallenge(id);
   if (!detail) notFound();
   const { row, logs, proofs, verification, lockedBy, approvals, squadSize } = detail;
   const c = row.challenge;
@@ -105,6 +107,16 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           <Link href={`/library?q=${encodeURIComponent(own(c.title).replace(/^(read|finish|ler|lê|termina|terminar)\s+/i, "").replace(/[“”"«»]/g, "").trim().slice(0, 80))}`} className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink-muted" data-read-in-library="">
             {t("Read it in the Library")}
           </Link>
+        </p>
+      ) : null}
+      {programme ? (
+        <p className="mt-3 text-sm text-ink-muted" data-challenge-programme>
+          <span className="text-ink-faint">{t("30-day programme")} · </span>
+          <Link href={`/programmes/${programme.id}`} className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink-muted">
+            {t(programme.title)}
+          </Link>
+          {" · "}
+          {t("Week {n}", { n: programme.week })}
         </p>
       ) : null}
       {row.goal_link ? (

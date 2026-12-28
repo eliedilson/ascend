@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getSession } from "@/lib/data";
 import { getT } from "@/lib/i18n/server";
 import { planSchema } from "@/lib/plan";
+import { getProgrammes } from "@/lib/programme-data";
 import { OnboardingFlow, type StoredAnswers } from "./onboarding-flow";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,12 +16,15 @@ export default async function OnboardingPage() {
   if (error) throw new Error((await getT())("Your onboarding answers could not be loaded."));
 
   const plan = planSchema.safeParse(row?.generated_plan);
+  const offer = profile.onboarding_completed_at ? { programmes: [], steps: [] } : await getProgrammes();
 
   return (
     <OnboardingFlow
       initialAnswers={(row ?? {}) as StoredAnswers}
       initialPlan={plan.success ? plan.data : null}
       isRedo={Boolean(profile.onboarding_completed_at)}
+      programmes={offer.programmes}
+      programmeSteps={offer.steps}
     />
   );
 }

@@ -9,6 +9,7 @@ import { Notice, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 import { PILLARS, PILLAR_META, type Pillar } from "@/lib/pillars";
+import type { Programme, ProgrammeStep } from "@/lib/programmes";
 import { BASE_XP, DIFFICULTY_LABELS, PROOF_LABELS, type Answers, type Plan, type PlanChallenge, distinctPillars } from "@/lib/plan";
 import { ChallengeEditor } from "@/components/challenge-editor";
 import { acceptPlan, saveAnswers } from "./actions";
@@ -120,10 +121,15 @@ export function OnboardingFlow({
   initialAnswers,
   initialPlan,
   isRedo,
+  programmes = [],
+  programmeSteps = [],
 }: {
   initialAnswers: StoredAnswers;
   initialPlan: Plan | null;
   isRedo: boolean;
+  /** The 30-day programmes a new person can begin with, in place of the starter challenges. */
+  programmes?: Programme[];
+  programmeSteps?: ProgrammeStep[];
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initialAnswers));
@@ -461,6 +467,8 @@ export function OnboardingFlow({
             plan={plan}
             fromLibrary={fromLibrary}
             isRedo={isRedo}
+            programmes={programmes}
+            programmeSteps={programmeSteps}
             headingRef={headingRef}
             onRegenerate={generate}
             onEditAnswers={() => {
@@ -483,6 +491,8 @@ function Review({
   plan,
   fromLibrary,
   isRedo,
+  programmes,
+  programmeSteps,
   headingRef,
   onRegenerate,
   onEditAnswers,
@@ -491,6 +501,8 @@ function Review({
   plan: Plan;
   fromLibrary: boolean;
   isRedo: boolean;
+  programmes: Programme[];
+  programmeSteps: ProgrammeStep[];
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onRegenerate: () => void;
   onEditAnswers: () => void;
@@ -500,6 +512,9 @@ function Review({
   const [mission, setMission] = useState(plan.mission_statement);
   const [challenges, setChallenges] = useState<PlanChallenge[]>(plan.challenges);
   const [editing, setEditing] = useState<number | null>(null);
+  // Begin with the starter challenges, or with one 30-day programme in their place.
+  const [programme, setProgramme] = useState<string | null>(null);
+  const offered = isRedo ? [] : programmes;
   const [replacing, setReplacing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [accepting, startAccepting] = useTransition();
@@ -524,7 +539,7 @@ function Review({
   function accept() {
     setError(null);
     startAccepting(async () => {
-      const result = await acceptPlan({ mission_statement: mission, challenges });
+      const result = await acceptPlan(programme ? { mission_statement: mission, programme } : { mission_statement: mission, challenges });
       if (result && !result.ok) setError(result.error);
     });
   }
@@ -589,7 +604,81 @@ function Review({
         </section>
       ) : null}
 
-      <section className="mt-8" aria-labelledby="challenges-heading">
+      {offered.length ? (
+        <section className="mt-8" aria-labelledby="begin-heading" data-begin-with>
+          <h2 id="begin-heading" className="text-sm font-medium text-ink">
+            {t("How do you want to begin?")}
+          </h2>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="begin-heading">
+            {[
+              { id: "challenges", on: programme === null, title: t("Starter challenges"), hint: t("A few challenges drafted from your answers."), pick: () => setProgramme(null) },
+              { id: "programme", on: programme !== null, title: t("A 30-day programme"), hint: t("One part of your life, already broken into small weekly steps."), pick: () => setProgramme(programme ?? offered[0].id) },
+            ].map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={o.on}
+                disabled={busy}
+                onClick={o.pick}
+                data-begin={o.id}
+                className={cn("rounded-[10px] border px-4 py-3 text-left transition-colors", o.on ? "border-line-strong bg-surface-2" : "border-line hover:border-line-strong")}
+              >
+                <span className="block text-sm font-medium text-ink">{o.title}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{o.hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {programme !== null ? (
+        <section className="mt-6" aria-labelledby="programme-heading" data-begin-programmes>
+          <h2 id="programme-heading" className="text-sm font-medium text-ink">
+            {t("Choose one programme")}
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {offered.map((p) => {
+              const on = programme === p.id;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    disabled={busy}
+                    onClick={() => setProgramme(p.id)}
+                    data-begin-programme={p.id}
+                    className={cn("w-full rounded-[14px] border px-4 py-3.5 text-left transition-colors", on ? "border-line-strong bg-surface" : "border-line hover:border-line-strong")}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+                      <PillarIcon pillar={p.pillar} size={13} muted />
+                      {t(PILLAR_META[p.pillar].label)}
+                    </span>
+                    <span className="mt-1.5 block font-semibold text-ink">{t(p.title)}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{t(p.summary)}</span>
+                    {on ? (
+                      <span className="mt-3 block space-y-1 text-sm text-ink-muted" data-begin-weeks>
+                        {[1, 2, 3, 4].map((week) => (
+                          <span key={week} className="block">
+                            <span className="text-ink">{t("Week {n}", { n: week })}:</span>{" "}
+                            {programmeSteps
+                              .filter((s) => s.programme_id === p.id && s.week === week)
+                              .map((s) => t(s.title))
+                              .join(" · ")}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-xs leading-relaxed text-ink-faint">{t("Week 1 begins today. Nothing later starts until the week before it is done. You can leave the programme at any time.")}</p>
+        </section>
+      ) : null}
+
+      <section className={cn("mt-8", programme !== null && "hidden")} aria-labelledby="challenges-heading">
         <div className="flex items-end justify-between gap-3">
           <h2 id="challenges-heading" className="text-sm font-medium text-ink">
             {t("Starter challenges")}
@@ -693,7 +782,7 @@ function Review({
             {t("Regenerate plan")}
           </Button>
         </div>
-        <Button size="lg" onClick={accept} disabled={busy || editing !== null || !missionValid || !challengesValid}>
+        <Button size="lg" onClick={accept} disabled={busy || !missionValid || (programme === null && (editing !== null || !challengesValid))} data-accept-plan>
           {accepting ? t("Starting…") : isRedo ? t("Add these challenges") : t("Start my ascent")}
           {!accepting ? <ArrowRight size={16} aria-hidden /> : null}
         </Button>

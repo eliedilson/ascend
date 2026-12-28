@@ -27,7 +27,7 @@ const AFTER_NAME = [
 ];
 
 // "Something: {title}": the part before the title or name. A title from the ASCEND library is in the dictionary too.
-const BEFORE_TITLE = ["New squad mission: ", "Due today: ", "Due tomorrow: ", "Due in 3 days: ", "You won your duel with "];
+const BEFORE_TITLE = ["New squad mission: ", "Due today: ", "Due tomorrow: ", "Due in 3 days: ", "You won your duel with ", "Programme finished: "];
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const REPORTED_THINGS = ["post", "comment", "message", "mission", "duel", "member", "profile", "template"];
@@ -41,6 +41,10 @@ function title(t: T, text: string): string {
   if (m) return t("Your {n}-week streak is at risk", { n: m[1] });
   m = /^Your (\d+)-week streak: one verified challenge keeps it going$/.exec(text);
   if (m) return t("Your {n}-week streak: one verified challenge keeps it going", { n: m[1] });
+  m = /^Week (\d) of “(.+)” is open$/.exec(text);
+  if (m) return t("Week {n} of “{title}” is open", { n: m[1], title: t(m[2]) });
+  m = /^(.+) started “(.+)”$/.exec(text);
+  if (m) return t("{name} started “{title}”", { name: m[1], title: t(m[2]) });
   m = /^Your premium ends in (\d+) days$/.exec(text);
   if (m) return t("Your premium ends in {n} days", { n: m[1] });
   for (const tail of AFTER_NAME) if (text.endsWith(tail) && text.length > tail.length) return t(`{name}${tail}`, { name: text.slice(0, -tail.length) });
@@ -91,6 +95,8 @@ export function translateNotification(t: T, titleText: string, bodyText: string 
 export const NOTIFICATION_SENTENCES: string[] = [
   "Badge earned: {name}",
   "Level {n} reached: {name}",
+  "Week {n} of “{title}” is open",
+  "{name} started “{title}”",
   "Your {n}-week streak is at risk",
   "Your {n}-week streak: one verified challenge keeps it going",
   ...AFTER_NAME.map((tail) => `{name}${tail}`),

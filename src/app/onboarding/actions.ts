@@ -33,6 +33,11 @@ const acceptInput = z.object({
   mission_statement: planSchema.shape.mission_statement,
   challenges: z.array(planChallengeSchema).min(1, "Keep at least one challenge to begin with.").max(5),
 });
+/** Beginning with a 30-day programme in place of the starter challenges. */
+const acceptProgramme = z.object({
+  mission_statement: planSchema.shape.mission_statement,
+  programme: z.string().regex(/^[a-z0-9_]{3,40}$/),
+});
 
 /**
  * Accepts the reviewed plan: creates the challenges as active, then applies the
@@ -40,8 +45,12 @@ const acceptInput = z.object({
  */
 export async function acceptPlan(input: unknown): Promise<Result> {
   const t = await getT();
-  const parsed = acceptInput.safeParse(input);
+  const withProgramme = acceptProgramme.safeParse(input);
+  const parsed = withProgramme.success
+    ? ({ success: true, data: { mission_statement: withProgramme.data.mission_statement, challenges: [] } } as const)
+    : acceptInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: t(parsed.error.issues[0].message) };
+  const programme = withProgramme.success ? withProgramme.data.programme : null;
 
   const supabase = await createClient();
   const {
@@ -61,6 +70,22 @@ export async function acceptPlan(input: unknown): Promise<Result> {
   }
 
   const start = todayIso();
+  if (programme) {
+    // The programme's first week becomes the starting challenges.
+    const { error: programmeError } = await supabase.rpc("start_programme", { p_programme: programme, p_pace: "steady", p_skip: [] });
+    if (programmeError) return { ok: false, error: t("The programme could not be started. Try again.") };
+    const { error: doneError } = await supabase.rpc("complete_onboarding", {
+      p_mission_statement: parsed.data.mission_statement,
+      p_starting_scores: stored.data.starting_scores,
+    });
+    if (doneError) {
+      await supabase.rpc("leave_programme");
+      return { ok: false, error: t("Your plan could not be saved. Try again.") };
+    }
+    await supabase.from("onboarding_answers").update({ generated_plan: null }).eq("user_id", user.id);
+    revalidatePath("/", "layout");
+    redirect("/dashboard?welcome=1");
+  }
   const { data: created, error: challengeError } = await supabase
     .from("challenges")
     .insert(
