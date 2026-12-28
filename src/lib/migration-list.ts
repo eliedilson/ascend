@@ -25,6 +25,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270114000001_onboarding_reminders.sql", label: "Onboarding reminder emails" },
   { file: "20270115000001_email_templates.sql", label: "Editable email wording" },
   { file: "20270116000001_money.sql", label: "Money log" },
+  { file: "20270117000001_reading_link.sql", label: "Books for reading challenges" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

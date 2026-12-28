@@ -500,6 +500,9 @@ async function judgeTexts(browser, texts) {
     for (const thing of ['comment', 'message', 'mission', 'duel', 'member', 'profile', 'template']) psql(`select public.notify('${U}', 'squad_activity', 'Something was reported in your squad', 'A ${thing} was reported. Review it under Members.', '/squad?tab=members', 'pt27-r-${thing}')`);
     await rpc(tok, 'refresh_my_notifications', {});
   });
+  // A book chosen for the reading challenge, part read, with suggestions beside it.
+  psql(`insert into challenge_books (user_challenge_id, user_id, book_id, title, author, source) values ('${C.book}', '${U}', 'gutenberg:40409', 'Os Maias', 'Eça de Queirós', 'gutenberg') on conflict do nothing;
+        insert into reading_positions (user_id, book_id, title, author, source, chapter, block_offset, percent) values ('${U}', 'gutenberg:40409', 'Os Maias', 'Eça de Queirós', 'gutenberg', 2, 0, 18) on conflict do nothing;`);
   // A money log with something in every part of the page and the report.
   psql(`insert into money_settings (user_id, month_budget) values ('${U}', 2000) on conflict (user_id) do update set month_budget = 2000;
         insert into money_category_budgets (user_id, category, amount) values ('${U}', 'food', 500) on conflict do nothing;

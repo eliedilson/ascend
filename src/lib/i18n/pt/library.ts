@@ -103,6 +103,34 @@ const library: Messages = {
   "The text of that book did not arrive; try again.": "O texto desse livro não chegou; tenta novamente.",
   "<b>Books you add yourself</b>: a file you add to the Library is read on your own device and is not sent to us. Only the book’s text and its cover picture are stored, privately: only you can see or read them, and nobody else in ASCEND can. They are deleted when you remove the book or delete your account.": "<b>Livros que tu adicionas</b>: um ficheiro que adicionas à Biblioteca é lido no teu próprio dispositivo e não nos é enviado. Só o texto do livro e a imagem da capa ficam guardados, de forma privada: só tu os podes ver ou ler, e mais ninguém no ASCEND. São apagados quando removes o livro ou apagas a tua conta.",
   "The same goes for books you add to the Library yourself: add only books you have the right to use, such as ones you bought without copy protection, wrote yourself, or that are in the public domain. They are stored for your own reading only and are never shown to anyone else.": "O mesmo vale para os livros que tu próprio adicionas à Biblioteca: adiciona apenas livros que tens o direito de usar, como os que compraste sem proteção contra cópia, os que escreveste ou os que estão em domínio público. Ficam guardados apenas para a tua leitura e nunca são mostrados a mais ninguém.",
+  // ───────── Books chosen for a reading challenge
+  "Books for this challenge": "Livros para este desafio",
+  "Choose what you will read. A chosen book counts by itself when you finish it in the Library.":
+    "Escolhe o que vais ler. Um livro escolhido conta sozinho quando o terminas na Biblioteca.",
+  "Choose what you will read. Each chapter you read of a chosen book in the Library counts by itself.":
+    "Escolhe o que vais ler. Cada capítulo que leres de um livro escolhido na Biblioteca conta sozinho.",
+  "Books you chose": "Livros que escolheste",
+  "{n}% read": "{n}% lido",
+  "Finished and counted": "Terminado e contado",
+  "Not started": "Por começar",
+  "{n} chapter counted": "{n} capítulo contado",
+  "{n} chapters counted": "{n} capítulos contados",
+  "Read again": "Ler outra vez",
+  "Start reading": "Começar a ler",
+  "Take {title} off this challenge": "Tirar {title} deste desafio",
+  "Add another": "Acrescentar outro",
+  "Suggestions for you": "Sugestões para ti",
+  "In your books": "Nos teus livros",
+  "Choose {title}": "Escolher {title}",
+  Choose: "Escolher",
+  "Looking for something else? Open any book in the Library, or add your own, and it will be offered here.":
+    "Procuras outra coisa? Abre qualquer livro na Biblioteca, ou acrescenta o teu, e ele passa a ser sugerido aqui.",
+  "Open the Library": "Abrir a Biblioteca",
+  "A book read on paper is logged by hand below.": "Um livro lido em papel regista-se à mão, mais abaixo.",
+  "read in the Library": "lido na Biblioteca",
+  "Books cannot be chosen for a challenge on this site yet.": "Ainda não é possível escolher livros para um desafio neste site.",
+  "Books can be chosen on a running challenge measured in books or chapters.": "Só se podem escolher livros num desafio a decorrer, medido em livros ou capítulos.",
+  "A challenge holds up to 12 books; remove one to add another.": "Um desafio leva até 12 livros; tira um para acrescentar outro.",
 };
 
 export default library;

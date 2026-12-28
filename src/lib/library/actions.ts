@@ -89,6 +89,73 @@ export async function saveReadingPosition(input: PositionInput): Promise<Result>
   }
 }
 
+const chosenBook = z
+  .object({
+    bookId,
+    title: z.string().trim().min(1).max(300),
+    author: z
+      .string()
+      .trim()
+      .max(200)
+      .nullable()
+      .transform((v) => v || null),
+    cover,
+    source: z.enum(["gutenberg", "archive", "openlibrary", "wikisource", "upload"]),
+  })
+  .refine((v) => v.bookId.startsWith(`${v.source}:`));
+const challengeId = z.string().uuid();
+
+/**
+ * Chooses a book for one of the signed-in person's running reading challenges. From then on
+ * reading it counts on the challenge. Choosing gives no XP and counts nothing by itself.
+ */
+export async function chooseChallengeBook(userChallengeId: string, input: { bookId: string; title: string; author: string | null; cover: string | null; source: string }): Promise<Result> {
+  const t = await getT();
+  const fallback = t("That book could not be added. Try again.");
+  try {
+    const id = challengeId.safeParse(userChallengeId);
+    const parsed = chosenBook.safeParse(input);
+    if (!id.success || !parsed.success) return { ok: false, error: fallback };
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ok: false, error: t("Your session has expired. Sign in again.") };
+    const b = parsed.data;
+    const { error } = await supabase.rpc("choose_challenge_book", {
+      p_user_challenge_id: id.data,
+      p_book: b.bookId,
+      p_title: b.title,
+      p_author: b.author,
+      p_cover: b.source === "upload" ? null : b.cover,
+      p_source: b.source,
+    });
+    if (error) return { ok: false, error: sentence(t, error, fallback, t("Books cannot be chosen for a challenge on this site yet.")) };
+    revalidatePath(`/challenges/${id.data}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: fallback };
+  }
+}
+
+/** Takes a book off a challenge. What was already counted stays. */
+export async function removeChallengeBook(userChallengeId: string, book: string): Promise<Result> {
+  const t = await getT();
+  const fallback = t("That book could not be removed. Try again.");
+  try {
+    const id = challengeId.safeParse(userChallengeId);
+    const parsed = bookId.safeParse(book);
+    if (!id.success || !parsed.success) return { ok: false, error: fallback };
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ok: false, error: t("Your session has expired. Sign in again.") };
+    const { error } = await supabase.rpc("remove_challenge_book", { p_user_challenge_id: id.data, p_book: parsed.data });
+    if (error) return { ok: false, error: fallback };
+    revalidatePath(`/challenges/${id.data}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: fallback };
+  }
+}
+
 /** Takes a book off the signed-in person's reading list. */
 export async function removeFromReadingList(id: string): Promise<Result> {
   const t = await getT();

@@ -11,7 +11,9 @@ import { cn } from "@/lib/cn";
 import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
 import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
+import { getChallengeBooks } from "@/lib/library/challenge-books";
 import { moneyCountsOn, needsBudget } from "@/lib/money";
+import { readingCountsAs } from "@/lib/reading";
 import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, tx } from "@/lib/plan";
@@ -20,6 +22,7 @@ import { MOMENT_TEXT } from "@/lib/moment-text";
 import { getMoments } from "@/lib/records";
 import { getRhythm } from "@/lib/rhythm";
 import { ChallengeActions } from "./challenge-actions";
+import { ChallengeBooks } from "./challenge-books";
 import { ProgressLogSection } from "./progress-log";
 import { ProofSection } from "./proof-section";
 import { PublishControl } from "./publish-control";
@@ -58,6 +61,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const requested = Boolean(row.verification_requested_at);
   const xp = self ? c.xp_reward / 2 : peer ? Math.round(c.xp_reward * 1.1) : c.xp_reward;
   const reached = progress >= target;
+  // A running reading challenge measured in books or chapters: books can be chosen for it, and reading them counts.
+  const reading = row.status !== "draft" && !duel ? readingCountsAs(c.tag, c.unit) : null;
+  const books = reading ? await getChallengeBooks(row.id, c.pillars, t.locale) : { ready: false, chosen: [], suggested: [] };
   const hasProof = proofs.length > 0;
   const canComplete = active && reached && (self || hasProof) && (!peer || squadSize >= 3);
   const completeHint = !active || canComplete
@@ -266,6 +272,13 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             </div>
           ) : null}
         </Card>
+
+        {reading && books.ready && (editable || books.chosen.length) ? (
+          <Card>
+            <CardHeader title={t("Books for this challenge")} />
+            <ChallengeBooks id={row.id} counts={reading} chosen={books.chosen} suggested={books.suggested} editable={editable} />
+          </Card>
+        ) : null}
 
         {row.status !== "draft" ? (
           <>

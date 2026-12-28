@@ -124,6 +124,18 @@ const STAGES = {
   invites: { mocks: ["ai"], suites: ["29-team-invites"] },
   // The money log: private entries, the month, the report, and the days it counts on budget challenges.
   money: { mocks: ["ai"], suites: ["30-money"] },
+  // Books chosen for a reading challenge: reading them in the library counts on the challenge.
+  reading: {
+    mocks: ["ai", "library", "storage"],
+    env: {
+      GUTENDEX_URL: "http://127.0.0.1:4040/gutendex",
+      GUTENBERG_URL: "http://127.0.0.1:4040/gutenberg",
+      ARCHIVE_URL: "http://127.0.0.1:4040/archive",
+      OPENLIBRARY_URL: "http://127.0.0.1:4040/ol",
+      WIKISOURCE_URL: "http://127.0.0.1:4040/wikisource",
+    },
+    suites: ["31-reading-link"],
+  },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {

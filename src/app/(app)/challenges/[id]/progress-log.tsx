@@ -97,7 +97,7 @@ export function ProgressLogSection({ id, unit, logs, editable, today, minDate, b
                   <span className="ml-2 text-ink-faint">{t.date(log.logged_on)}</span>
                   {log.source !== "manual" ? (
                     <span className="ml-2 rounded-[8px] bg-surface-3 px-2 py-0.5 text-xs font-medium text-ink-muted" data-source={log.source}>
-                      {log.source === "money" ? t("from your money log") : t("from {app}", { app: APPS[log.source].name })}
+                      {log.source === "money" ? t("from your money log") : log.source === "library" ? t("read in the Library") : t("from {app}", { app: APPS[log.source].name })}
                     </span>
                   ) : null}
                 </p>
