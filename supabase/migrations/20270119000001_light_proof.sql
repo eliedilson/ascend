@@ -11,8 +11,11 @@
 -- Safe to run twice.
 
 insert into public.migration_files (file, label, marker) values
-  ('20270119000001_light_proof.sql', 'One-tap squad confirmation', 'public.pending_reviews')
-on conflict (file) do nothing;
+  ('20270119000001_light_proof.sql', 'One-tap squad confirmation', 'public.peer_approvals_request_idx')
+on conflict (file) do update set marker = excluded.marker;
+
+-- Answers are looked up by request on every notification and feed page.
+create index if not exists peer_approvals_request_idx on public.peer_approvals (user_challenge_id, reviewer_id);
 
 -- How many squad mates must agree.
 create or replace function public.peer_approvals_needed(p_difficulty integer)

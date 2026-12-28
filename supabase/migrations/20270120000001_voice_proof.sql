@@ -9,8 +9,8 @@
 -- Safe to run twice.
 
 insert into public.migration_files (file, label, marker) values
-  ('20270120000001_voice_proof.sql', 'Voice notes as proof', 'public.expired_voice_proofs')
-on conflict (file) do nothing;
+  ('20270120000001_voice_proof.sql', 'Voice notes as proof', 'public.proofs_file_removed_idx')
+on conflict (file) do update set marker = excluded.marker;
 
 alter type public.proof_type add value if not exists 'voice';
 
@@ -21,6 +21,7 @@ where id = 'proofs';
 
 -- A file proof whose file was removed on purpose is still a proof.
 alter table public.proofs add column if not exists file_removed_at timestamptz;
+create index if not exists proofs_file_removed_idx on public.proofs (file_removed_at) where file_removed_at is not null;
 alter table public.proofs drop constraint if exists proof_has_evidence;
 alter table public.proofs add constraint proof_has_evidence check (
   case kind::text
