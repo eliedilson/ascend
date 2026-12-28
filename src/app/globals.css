@@ -1040,7 +1040,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ───────── Premium: the payment confirmation, printed ─────────
- * Only on the page that holds the confirmation ([data-confirmation]). The app's sidebar,
+ * Only on the page that holds the confirmation ([data-confirmation]) or the money report ([data-money-report]). The app's sidebar,
  * top bar, bottom tabs, install banner and the print button are left out, and the
  * document prints black on white on one A4 page, whichever theme is on.
  */
@@ -1049,7 +1049,7 @@ input[type="range"]::-moz-range-thumb {
     size: A4;
     margin: 16mm;
   }
-  html:has([data-confirmation]) {
+  html:has(:is([data-confirmation], [data-money-report])) {
     color-scheme: light !important;
     --bg: #ffffff !important;
     --surface: #ffffff !important;
@@ -1063,24 +1063,32 @@ input[type="range"]::-moz-range-thumb {
     --primary: #000000 !important;
     background: #ffffff !important;
   }
-  html:has([data-confirmation]) body {
+  html:has(:is([data-confirmation], [data-money-report])) body {
     background: #ffffff !important;
     color: #000000 !important;
   }
-  html:has([data-confirmation]) :is([data-app-chrome], [data-install-banner], [data-print-hide], [data-nav-progress]) {
+  html:has(:is([data-confirmation], [data-money-report])) :is([data-app-chrome], [data-install-banner], [data-print-hide], [data-nav-progress]) {
     display: none !important;
   }
-  html:has([data-confirmation]) [data-app-shell] {
+  html:has(:is([data-confirmation], [data-money-report])) [data-app-shell] {
     min-height: 0 !important;
     padding: 0 !important;
   }
-  html:has([data-confirmation]) main {
+  html:has(:is([data-confirmation], [data-money-report])) main {
     max-width: none !important;
     padding: 0 !important;
   }
   [data-confirmation] {
     border: 0 !important;
     padding: 0 !important;
+    break-inside: avoid;
+  }
+  /* The money report prints the same way, over as many pages as it needs. */
+  [data-money-report] {
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  [data-money-report] :is(section, tr) {
     break-inside: avoid;
   }
 }

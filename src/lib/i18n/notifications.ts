@@ -1,3 +1,4 @@
+import { monthLabel } from "../money";
 import type { T } from "./translate";
 
 /**
@@ -28,6 +29,7 @@ const AFTER_NAME = [
 // "Something: {title}": the part before the title or name. A title from the ASCEND library is in the dictionary too.
 const BEFORE_TITLE = ["New squad mission: ", "Due today: ", "Due tomorrow: ", "Due in 3 days: ", "You won your duel with "];
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const REPORTED_THINGS = ["post", "comment", "message", "mission", "duel", "member", "profile", "template"];
 
 function title(t: T, text: string): string {
@@ -64,6 +66,12 @@ function body(t: T, text: string): string {
   if (m) return t("It ends on {date} and does not renew by itself. Everything you made stays.", { date: t.date(m[1]) });
   m = /^Plan: (.+)\. Open Payments in the admin area to review it\.$/.exec(text);
   if (m) return t("Plan: {plan}. Open Payments in the admin area to review it.", { plan: m[1] });
+  // The money report: the database writes the month in English ("November 2026").
+  m = /^Your report for ([A-Z][a-z]+) (\d{4}) is ready: what came in, what went out and where it went\.$/.exec(text);
+  if (m && MONTHS.includes(m[1])) {
+    const month = `${m[2]}-${String(MONTHS.indexOf(m[1]) + 1).padStart(2, "0")}`;
+    return t("Your report for {month} is ready: what came in, what went out and where it went.", { month: monthLabel(month, t.intl).toLowerCase() });
+  }
   // What an admin wrote as the reason stays as they wrote it.
   m = /^Reason: ([\s\S]*)$/.exec(text);
   if (m) return t("Reason: {reason}", { reason: m[1] });
@@ -104,6 +112,8 @@ export const NOTIFICATION_SENTENCES: string[] = [
   "Your weekly report is ready",
   "See what you completed last week and your three priorities for this one.",
   "Your monthly report is ready",
+  "Your monthly money report is ready",
+  "Your report for {month} is ready: what came in, what went out and where it went.",
   "A pillar-by-pillar look at last month.",
   "Your duel ended in a draw",
   "Something was reported in your squad",

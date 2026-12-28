@@ -1,7 +1,7 @@
 import type { T } from "./i18n/translate";
 
 /** When the privacy policy and terms were last changed. Update it whenever their text changes. */
-export const LEGAL_UPDATED = "16 December 2026";
+export const LEGAL_UPDATED = "28 December 2026";
 
 /** The same date written for the reader's language. English keeps the wording above. */
 export function legalUpdated(t: T): string {

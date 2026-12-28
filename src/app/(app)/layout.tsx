@@ -1,4 +1,4 @@
-import { Globe, LibraryBig, Shield } from "lucide-react";
+import { Globe, LibraryBig, Shield, Wallet } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -66,12 +66,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {admin ? (
             <Link href="/admin" aria-label={t("Admin")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
               <Shield size={18} aria-hidden />
             </Link>
           ) : null}
+          <Link href="/money" aria-label={t("Money")} data-money-link="" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+            <Wallet size={18} aria-hidden />
+          </Link>
           <Link href="/library" aria-label={t("Library")} data-library-link="" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
             <LibraryBig size={18} aria-hidden />
           </Link>

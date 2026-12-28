@@ -12,8 +12,10 @@ import { APPS, type AppId } from "@/lib/integration-meta";
 import { deleteLog, logProgress } from "../actions";
 
 export type AutoInfo = { on: boolean; connected: AppId[]; possible: AppId[] };
+/** A budget challenge measured in days: the money log counts them. `budget` is true when the days also have to fit the month's budget. */
+export type MoneyInfo = { on: boolean; budget: boolean };
 
-export function ProgressLogSection({ id, unit, logs, editable, today, minDate, book = false, auto = null }: { id: string; unit: string; logs: ProgressLog[]; editable: boolean; today: string; minDate: string; book?: boolean; auto?: AutoInfo | null }) {
+export function ProgressLogSection({ id, unit, logs, editable, today, minDate, book = false, auto = null, money = null }: { id: string; unit: string; logs: ProgressLog[]; editable: boolean; today: string; minDate: string; book?: boolean; auto?: AutoInfo | null; money?: MoneyInfo | null }) {
   const t = useT();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -50,6 +52,18 @@ export function ProgressLogSection({ id, unit, logs, editable, today, minDate, b
           </Link>
         </p>
       ) : null}
+      {editable && money ? (
+        <p className="mb-4 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-ink-muted" data-money-auto={money.on ? "on" : "off"}>
+          {!money.on
+            ? t("Automatic logging is switched off for this challenge.")
+            : money.budget
+              ? t("Your money log counts this for you: each day you write down your spending and the month is still inside your budget counts as one day.")
+              : t("Your money log counts this for you: each day you write down your spending counts as one day.")}{" "}
+          <Link href="/money" className="text-primary hover:underline">
+            {t("Open Money")}
+          </Link>
+        </p>
+      ) : null}
       {editable ? (
         <form onSubmit={submit} noValidate className="space-y-3">
           {book ? <BookPicker id="log-book" label={t("Finished a book? Find it")} onPick={(b) => setNote(b.author ? `${b.title} — ${b.author}` : b.title)} /> : null}
@@ -83,7 +97,7 @@ export function ProgressLogSection({ id, unit, logs, editable, today, minDate, b
                   <span className="ml-2 text-ink-faint">{t.date(log.logged_on)}</span>
                   {log.source !== "manual" ? (
                     <span className="ml-2 rounded-[8px] bg-surface-3 px-2 py-0.5 text-xs font-medium text-ink-muted" data-source={log.source}>
-                      {t("from {app}", { app: APPS[log.source].name })}
+                      {log.source === "money" ? t("from your money log") : t("from {app}", { app: APPS[log.source].name })}
                     </span>
                   ) : null}
                 </p>

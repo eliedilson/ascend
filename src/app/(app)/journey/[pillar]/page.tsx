@@ -19,6 +19,8 @@ import { getPillarJourney } from "@/lib/pillar-journey";
 import { PILLAR_RANKS, pillarRank } from "@/lib/pillar-rank";
 import { PILLARS, PILLAR_META, isPillar } from "@/lib/pillars";
 import { getRhythm } from "@/lib/rhythm";
+import { formatMoney, monthLabel } from "@/lib/money";
+import { getMoneyGlance } from "@/lib/money-data";
 
 export async function generateMetadata({ params }: { params: Promise<{ pillar: string }> }): Promise<Metadata> {
   const { pillar } = await params;
@@ -35,7 +37,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
   const t = await getT();
   const label = t(meta.label);
 
-  const [{ profile }, scores, levels, challenges, badges, data, rhythm] = await Promise.all([
+  const [{ profile }, scores, levels, challenges, badges, data, rhythm, glance] = await Promise.all([
     getSession(),
     getPillarScores(),
     getLevels(),
@@ -43,6 +45,8 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
     getBadges(),
     getPillarJourney(pillar),
     getRhythm(),
+    // The money log belongs to the Financial pillar only.
+    pillar === "wealth" ? getMoneyGlance() : null,
   ]);
 
   const score = scores[pillar];
@@ -200,6 +204,23 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
         </div>
 
         <div className="min-w-0 space-y-4">
+          {glance ? (
+            <Card data-pillar-money>
+              <CardHeader
+                title={t("Money")}
+                action={
+                  <Link href="/money" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
+                    {t("Open")} <ArrowRight size={14} aria-hidden />
+                  </Link>
+                }
+              />
+              <p className="text-sm leading-relaxed text-ink-muted">
+                {glance.daysTracked > 0
+                  ? t("{month}: {amount} spent, {n} days recorded. Only you can see this.", { month: monthLabel(glance.month, t.intl), amount: formatMoney(glance.spent, glance.currency, t.intl), n: glance.daysTracked })
+                  : t("Write down what you spend and see where it went at the end of the month. Only you can see it.")}
+              </p>
+            </Card>
+          ) : null}
           {journey ? (
             <Card data-pillar-analytics>
               <CardHeader title={t("Verified work")} />

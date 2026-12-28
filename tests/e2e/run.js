@@ -122,6 +122,8 @@ const STAGES = {
   // A provider that works, for the one feature with no built-in answer: translating a member's saved text.
   translate: { mocks: ["ai"], suites: ["28-translate-saved"] },
   invites: { mocks: ["ai"], suites: ["29-team-invites"] },
+  // The money log: private entries, the month, the report, and the days it counts on budget challenges.
+  money: { mocks: ["ai"], suites: ["30-money"] },
   // Premium paid by hand: the receipt goes to file storage, and the notice to the operator's
   // WhatsApp goes to a stand-in that remembers what it was sent.
   premium: {

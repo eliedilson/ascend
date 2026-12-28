@@ -95,6 +95,12 @@ export default async function PrivacyPage() {
             { b },
           )}
         </li>
+        <li>
+          {t.rich(
+            "<b>Your money log, only if you use it:</b> the amounts you write down, their category, date, how you paid and your note, and the budget you set. It is visible only to you, has no squad or public setting, and is never used for a ranking.",
+            { b },
+          )}
+        </li>
         <li>{t.rich("<b>Conversations with the AI coach,</b> and the requests you make for AI plans and suggestions.", { b })}</li>
         <li>
           {t.rich(

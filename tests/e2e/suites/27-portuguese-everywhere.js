@@ -107,6 +107,7 @@ async function leftovers(pg, scope = 'body') {
       if (long.some((s) => text.includes(s))) return text;
       let rest = text.replace(/\b[\w.-]+\.(?:org|com|pt|net|app|example)(?:\/\S*)?/g, ' ');
       for (const name of d.names) rest = rest.split(name).join(' ');
+      rest = rest.replace(/\bASC-[0-9A-F]{6}\b/g, ' '); // a payment reference is random letters and digits, not words
       const found = new Set();
       for (const token of rest.toLowerCase().match(/[a-zà-ÿ]+(?:[-'’][a-zà-ÿ]+)*/g) || []) {
         if (token === 'to' && /[ãõçáéíóúâêôà]/i.test(text)) continue; // "sem que to peçam": te + o
@@ -317,7 +318,7 @@ async function judgeTexts(browser, texts) {
   await part('empty states', async () => {
     const n = nova.page;
     for (const route of ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/dreams', '/coach', '/coach?tab=reports', '/coach?tab=patterns', '/squad', '/community', '/community?tab=people',
-      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
+      '/community?tab=leaderboard', '/journey', '/journey/body', '/notifications', '/library', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/premium', '/profile', '/profile/integrations', '/profile/translate']) await visit(n, route, `empty ${route}`);
     await n.goto(B + '/squad'); await settle(n);
     const join = n.locator('form').filter({ has: n.locator('input[name=code], #invite-code, #squad-code') });
     if (await join.count()) { await join.locator('input').first().fill('nao-existe'); await join.locator('button[type=submit]').click(); await settle(n, 900); await scan(n, 'empty /squad: a code that does not exist'); }
@@ -499,6 +500,15 @@ async function judgeTexts(browser, texts) {
     for (const thing of ['comment', 'message', 'mission', 'duel', 'member', 'profile', 'template']) psql(`select public.notify('${U}', 'squad_activity', 'Something was reported in your squad', 'A ${thing} was reported. Review it under Members.', '/squad?tab=members', 'pt27-r-${thing}')`);
     await rpc(tok, 'refresh_my_notifications', {});
   });
+  // A money log with something in every part of the page and the report.
+  psql(`insert into money_settings (user_id, month_budget) values ('${U}', 2000) on conflict (user_id) do update set month_budget = 2000;
+        insert into money_category_budgets (user_id, category, amount) values ('${U}', 'food', 500) on conflict do nothing;
+        insert into money_entries (user_id, kind, amount, category, method, note, spent_on) values
+          ('${U}', 'expense', 1500, 'food', 'cash', 'Almoço', current_date), ('${U}', 'expense', 900, 'transport', 'mobile', null, current_date),
+          ('${U}', 'expense', 300, 'giving', 'card', null, date_trunc('month', current_date)::date), ('${U}', 'expense', 200, 'bills', 'transfer', null, date_trunc('month', current_date)::date),
+          ('${U}', 'income', 9000, 'salary', 'cash', null, date_trunc('month', current_date)::date), ('${U}', 'income', 100, 'side_work', 'cash', null, current_date), ('${U}', 'saving', 400, 'savings', 'cash', null, current_date),
+          ('${U}', 'expense', 700, 'food', 'cash', null, (date_trunc('month', current_date) - interval '3 days')::date);
+        select public.notify('${U}', 'report_ready', 'Your monthly money report is ready', 'Your report for November 2026 is ready: what came in, what went out and where it went.', '/money/report/2026-11', 'pt27-money');`);
   const kinds = psql(`select string_agg(distinct type, ',' order by type) from notifications where user_id='${U}'`);
   check('the member has notifications of every kind a member gets', ['achievement', 'ai_suggestion', 'announcement', 'deadline', 'partner', 'premium_approved', 'premium_changed', 'premium_ended', 'premium_ending', 'premium_rejected', 'premium_voided', 'report_ready', 'squad_activity', 'streak_risk', 'verification_request', 'verification_result'].every((k) => kinds.split(',').includes(k)), kinds);
   const states = psql(`select string_agg(status || ':' || n, ',' order by status) from (select status, count(*) n from user_challenges where user_id='${U}' group by 1) x`);
@@ -517,7 +527,7 @@ async function judgeTexts(browser, texts) {
       '/community', '/community?tab=people', '/community?tab=people&sort=level', '/community?tab=people&q=marta', '/community?tab=leaderboard', '/community?tab=leaderboard&period=month', '/community?tab=leaderboard&period=all',
       `/community/u/${marta.username}`, `/community/u/${tiago.username}`,
       '/journey', '/journey/body', '/journey/mind', '/journey/wealth', '/journey/spirit', '/journey/heart', '/journey/freedom',
-      '/library', '/library?q=pride', '/library?q=zzzzqqqq', '/notifications', '/premium', '/profile', '/profile/translate', '/profile/integrations', '/profile/integrations?error=denied&app=strava', '/profile/integrations?connected=strava',
+      '/library', '/library?q=pride', '/library?q=zzzzqqqq', '/money', `/money/report/${new Date().toISOString().slice(0, 7)}`, '/notifications', '/premium', '/profile', '/profile/translate', '/profile/integrations', '/profile/integrations?error=denied&app=strava', '/profile/integrations?connected=strava',
       '/onboarding', '/suspended', '/privacy', '/terms', '/contact'];
     for (const route of routes) { await visit(p, route); await celebrate(`${route}: celebration`); }
     await p.screenshot({ path: OUT + '27-last.png', fullPage: true });
@@ -706,7 +716,7 @@ async function judgeTexts(browser, texts) {
     const phoneContext = await browser.newContext({ ...devices['iPhone 13'], locale: 'pt-PT', storageState: await tiago.context.storageState() });
     const ph = await phoneContext.newPage();
     await ph.addLocatorHandler(ph.locator('dialog[open] button:has-text("Continuar a subir")'), async (b) => { await b.click(); });
-    for (const route of ['/dashboard', '/challenges', '/challenges?tab=library', `/challenges/${C.steps}`, '/challenges/new', '/dreams', `/dreams/${C.dream}`, '/coach', '/squad', '/squad?tab=duels', '/community', '/journey', '/journey/body', '/library', '/notifications', '/premium', '/profile', '/profile/integrations']) {
+    for (const route of ['/dashboard', '/challenges', '/challenges?tab=library', `/challenges/${C.steps}`, '/challenges/new', '/dreams', `/dreams/${C.dream}`, '/coach', '/squad', '/squad?tab=duels', '/community', '/journey', '/journey/body', '/library', '/money', '/notifications', '/premium', '/profile', '/profile/integrations']) {
       await visit(ph, route, `phone ${route}`);
       const over = await ph.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       // Names what sticks out, so a failure says which words are too wide.

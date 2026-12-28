@@ -65,7 +65,7 @@ export type ChallengeRow = {
   };
 };
 
-export type ProgressLog = { id: string; amount: number; note: string | null; logged_on: string; created_at: string; source: "manual" | "strava" | "fitbit" | "openlibrary" };
+export type ProgressLog = { id: string; amount: number; note: string | null; logged_on: string; created_at: string; source: "manual" | "strava" | "fitbit" | "openlibrary" | "money" };
 export type Proof = {
   id: string;
   kind: string;

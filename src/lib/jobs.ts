@@ -33,6 +33,14 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
       },
       () => undefined,
     );
+    // The money log: in the first week of a month, "your report is ready" for those who kept a record.
+    // Before its database file is run this function does not exist either.
+    await admin.rpc("money_report_notices").then(
+      ({ error: moneyError }) => {
+        if (moneyError && !["PGRST202", "42883"].includes(moneyError.code ?? "")) console.error("[job/daily] money report notices:", moneyError.message);
+      },
+      () => undefined,
+    );
     // Connected apps: refresh the connections that have not been imported for a while.
     let imported = 0;
     const { data: due } = await admin.rpc("integrations_due", { p_limit: 40 });

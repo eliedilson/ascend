@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { getChallengeDetail, getLevels, getPublishedTemplate, getSession } from "@/lib/data";
 import { getConnections } from "@/lib/integration-data";
 import { appsForTag } from "@/lib/integration-meta";
+import { moneyCountsOn, needsBudget } from "@/lib/money";
 import { addDays, countdownLabel, daysUntil, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, tx } from "@/lib/plan";
@@ -278,6 +279,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                 today={today}
                 minDate={row.start_date ?? today}
                 book={c.tag === "book"}
+                money={moneyCountsOn(c.tag, c.unit) ? { on: row.auto_import, budget: needsBudget(c.unit) } : null}
                 auto={appsForTag(c.tag).length ? { on: row.auto_import, possible: appsForTag(c.tag), connected: appsForTag(c.tag).filter((a) => connections.some((x) => x.provider === a && x.status === "connected")) } : null}
               />
             </Card>
