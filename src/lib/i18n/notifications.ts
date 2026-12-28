@@ -24,6 +24,8 @@ const AFTER_NAME = [
   " follows you",
   " invited you to their squad",
   " joined your squad",
+  " is doing a challenge with you",
+  " verified their first challenge",
 ];
 
 // "Something: {title}": the part before the title or name. A title from the ASCEND library is in the dictionary too.

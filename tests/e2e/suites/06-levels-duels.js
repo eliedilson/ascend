@@ -26,7 +26,7 @@ const stamp = Date.now();
   await page.fill('#squad-name', 'Gaps ' + stamp); await page.click('button:has-text("Create squad")'); await page.waitForSelector('h1:has-text("Gaps")');
   await page.goto(B + '/squad?tab=members'); await page.waitForSelector('#invite-link');
   const link = await page.inputValue('#invite-link');
-  await b.page.goto(link); await b.page.waitForSelector('button:has-text("Join squad")'); await b.page.click('button:has-text("Join squad")'); await b.page.waitForSelector('h1:has-text("Gaps")');
+  await b.page.goto(link); await b.page.waitForSelector('[data-invite-accept]'); await b.page.click('[data-invite-accept]'); await b.page.waitForSelector('h1:has-text("Gaps")');
 
   // ── special missions locked at level 1
   await page.goto(B + '/challenges?tab=library'); await page.waitForSelector('#library-special');

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { INVITE_COOKIE, invitePath } from "@/lib/invite-link";
 
 // The last three are the installable app's own files: the browser fetches them without a session.
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/sw.js", "/offline.html", "/manifest.webmanifest", "/robots.txt", "/api/health", "/api/errors", "/privacy", "/terms", "/contact", "/reminders/stop"];
@@ -80,7 +81,14 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   // The scheduled job has no session; it authenticates itself with CRON_SECRET.
-  const isPublic = PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/") || pathname.startsWith("/api/cron/");
+  // An invite link can be read by anyone; it is also remembered, so it survives sign-up.
+  const isInvite = pathname.startsWith("/join/");
+  const isPublic = PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/") || pathname.startsWith("/api/cron/") || isInvite;
+  if (isInvite && request.method === "GET") {
+    const by = request.nextUrl.searchParams.get("by");
+    const invite = invitePath(pathname + (by ? `?by=${by}` : ""));
+    if (invite) response.cookies.set(INVITE_COOKIE, invite, { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", maxAge: 60 * 60 * 24 * 7, path: "/" });
+  }
 
   const redirectTo = (path: string, next?: string) => {
     const target = request.nextUrl.clone();

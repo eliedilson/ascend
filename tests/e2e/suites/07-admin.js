@@ -42,7 +42,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await b.page.fill('#squad-name', 'Adm ' + stamp); await b.page.click('button:has-text("Create squad")'); await b.page.waitForSelector('h1:has-text("Adm")');
   await b.page.goto(B + '/squad?tab=members'); await b.page.waitForSelector('#invite-link');
   const link = await b.page.inputValue('#invite-link');
-  await c.page.goto(link); await c.page.waitForSelector('button:has-text("Join squad")'); await c.page.click('button:has-text("Join squad")'); await c.page.waitForSelector('h1:has-text("Adm")');
+  await c.page.goto(link); await c.page.waitForSelector('[data-invite-accept]'); await c.page.click('[data-invite-accept]'); await c.page.waitForSelector('h1:has-text("Adm")');
   const squad = psql(`select squad_id from squad_members where user_id='${b.id}'`);
   const post = psql(`insert into posts (squad_id, author_id, kind, body) values ('${squad}','${b.id}','update','Buy my miracle course now') returning id`).split('\n')[0];
   const tc = await token(c.email), tb = await token(b.email);

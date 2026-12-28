@@ -73,6 +73,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div>
       {pushConfigured() ? <PushPrompt vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} /> : null}
 
+      {/* Someone who came in through an invite skipped the questions. They are offered once here, never required. */}
+      {!profile.mission_statement ? (
+        <Link href="/onboarding" className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[10px] bg-surface-2/60 px-4 py-3 text-sm" data-plan-offer>
+          <span className="text-ink-muted">{t("Want a plan of your own? Answer a few questions and ASCEND drafts your first challenges.")}</span>
+          <span className="font-medium text-primary">{t("Make my plan")}</span>
+        </Link>
+      ) : null}
+
       <div className="mb-4">
         <MissionHero
           greeting={welcome ? t("Welcome to ASCEND, {name}.", { name }) : t("Welcome back, {name}.", { name })}

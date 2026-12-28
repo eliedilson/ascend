@@ -1,8 +1,9 @@
 "use client";
 
-import { Copy, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
+import { ShareInvite } from "@/components/share-invite";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
@@ -25,7 +26,6 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
   const t = useT();
   const label = (p: MemberProfile | null | undefined) => (p ? p.display_name || p.username : t("Former member"));
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [name, setName] = useState(squad.name);
   const [description, setDescription] = useState(squad.description);
@@ -34,7 +34,8 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
   const [reason, setReason] = useState("");
   const [reported, setReported] = useState(false);
   const [pending, start] = useTransition();
-  const link = `${origin}/squad/join/${squad.invite_code}`;
+  const mine = profiles[me]?.username;
+  const link = `${origin}/join/${squad.invite_code}${mine ? `?by=${mine}` : ""}`;
   const admins = members.filter((m) => m.role === "admin").length;
 
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>, after?: () => void) =>
@@ -53,27 +54,10 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
       <Card>
         <CardHeader title={t("Bring a friend in")} />
         <p className="-mt-2 text-sm text-ink-muted">
-          {t("Anyone with this link can join until the squad is full ({n}/15). Share it only with people you trust.", { n: members.length })}
+          {t("Anyone with this link can join until the squad is full ({n}/15), even before they have an account. Share it only with people you trust.", { n: members.length })}
         </p>
-        <div className="mt-4 flex gap-2">
-          <label htmlFor="invite-link" className="sr-only">
-            {t("Invite link")}
-          </label>
-          <Input id="invite-link" readOnly value={link} className="min-w-0 flex-1 font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              } catch {
-                setError(t("Copying isn’t available here. Select the link and copy it."));
-              }
-            }}
-          >
-            <Copy size={15} aria-hidden /> {copied ? t("Copied") : t("Copy")}
-          </Button>
+        <div className="mt-4">
+          <ShareInvite link={link} message={t("Join my squad “{name}” on ASCEND. We set real challenges and hold each other to them:", { name: squad.name })} />
         </div>
         {isAdmin ? (
           <Button variant="ghost" size="sm" className="mt-3" disabled={pending} onClick={() => run(rotateInvite)}>

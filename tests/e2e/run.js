@@ -121,7 +121,7 @@ const STAGES = {
   },
   // A provider that works, for the one feature with no built-in answer: translating a member's saved text.
   translate: { mocks: ["ai"], suites: ["28-translate-saved"] },
-  invites: { mocks: ["ai"], suites: ["29-team-invites"] },
+  invites: { mocks: ["ai"], suites: ["29-team-invites", "36-squad-growth"] },
   // The money log: private entries, the month, the report, and the days it counts on budget challenges.
   money: { mocks: ["ai"], suites: ["30-money"] },
   // Books chosen for a reading challenge: reading them in the library counts on the challenge.

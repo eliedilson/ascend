@@ -27,7 +27,7 @@ const stamp = Date.now();
   await page.fill('#squad-name', 'Coached ' + stamp); await page.click('button:has-text("Create squad")'); await page.waitForSelector('h1:has-text("Coached")');
   await page.goto(B + '/squad?tab=members'); await page.waitForSelector('#invite-link');
   const link = await page.inputValue('#invite-link');
-  await b.page.goto(link); await b.page.waitForSelector('button:has-text("Join squad")'); await b.page.click('button:has-text("Join squad")'); await b.page.waitForSelector('h1:has-text("Coached")');
+  await b.page.goto(link); await b.page.waitForSelector('[data-invite-accept]'); await b.page.click('[data-invite-accept]'); await b.page.waitForSelector('h1:has-text("Coached")');
 
   // ── coach chat (built-in coach: the AI account has no credit)
   await page.goto(B + '/coach'); await page.waitForSelector('text=Ask me anything about your climb');

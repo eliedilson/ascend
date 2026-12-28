@@ -28,6 +28,8 @@ import { ChallengeActions } from "./challenge-actions";
 import { ChallengeBooks } from "./challenge-books";
 import { ProgressLogSection } from "./progress-log";
 import { ProofSection } from "./proof-section";
+import { DoItTogether } from "./do-it-together";
+import { siteOrigin } from "@/lib/origin";
 import { PublishControl } from "./publish-control";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,7 +41,7 @@ const STATUS: Record<string, string> = { draft: "Draft", active: "Active", compl
 
 export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, levels, { user }, connections, rhythm, t] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm(), getT()]);
+  const [detail, levels, { user, supabase }, connections, rhythm, t] = await Promise.all([getChallengeDetail(id), getLevels(), getSession(), getConnections(), getRhythm(), getT()]);
   const moments = await getMoments({ userChallengeId: id });
   const programme = await getProgrammeOfChallenge(id);
   if (!detail) notFound();
@@ -324,6 +326,19 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               <ProofSection id={row.id} userId={user.id} defaultKind={c.proof_type} proofs={proofs} editable={editable} media={await signProofFiles(proofs)} />
             </Card>
           </>
+        ) : null}
+
+        {active && !duel ? (
+          <Card>
+            <CardHeader title={t("Do it with someone")} />
+            <DoItTogether
+              id={row.id}
+              title={own(c.title)}
+              origin={await siteOrigin()}
+              inSquad={squadSize > 0}
+              initialToken={((await supabase.from("challenge_invites").select("token").eq("user_challenge_id", row.id).maybeSingle()).data?.token as string | undefined) ?? null}
+            />
+          </Card>
         ) : null}
 
         {canPublish ? (

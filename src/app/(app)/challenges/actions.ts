@@ -484,3 +484,24 @@ export async function submitRecallQuiz(userChallengeId: string, input: unknown):
   refresh(userChallengeId);
   return { ok: true };
 }
+
+/** A link that lets someone else take a copy of this challenge. Before its database file is run, it says so. */
+export async function createChallengeInvite(userChallengeId: string): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  const t = await getT();
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: t("That challenge was not found.") };
+  const { supabase, user } = await session();
+  if (!user) return { ok: false, error: t(EXPIRED) };
+  const { data, error } = await supabase.rpc("create_challenge_invite", { p_user_challenge_id: userChallengeId });
+  if (error || typeof data !== "string") return { ok: false, error: t(error ? dbMessage(error, "The link could not be made. Try again.") : "The link could not be made. Try again.") };
+  return { ok: true, token: data };
+}
+
+export async function removeChallengeInvite(userChallengeId: string): Promise<ActionResult> {
+  const t = await getT();
+  if (!uuid.safeParse(userChallengeId).success) return { ok: false, error: t("That challenge was not found.") };
+  const { supabase, user } = await session();
+  if (!user) return { ok: false, error: t(EXPIRED) };
+  const { error } = await supabase.rpc("remove_challenge_invite", { p_user_challenge_id: userChallengeId });
+  if (error) return { ok: false, error: t("The link could not be removed. Try again.") };
+  return { ok: true };
+}

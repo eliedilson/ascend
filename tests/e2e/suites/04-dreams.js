@@ -49,7 +49,7 @@ const AI = process.env.EXPECT_AI === '1';
   await page.fill('#squad-name', 'Dreamers ' + stamp); await page.click('button:has-text("Create squad")'); await page.waitForSelector(`h1:has-text("Dreamers")`);
   await page.goto(B + '/squad?tab=members'); await page.waitForSelector('#invite-link');
   const link = await page.inputValue('#invite-link');
-  await b.page.goto(link); await b.page.waitForSelector('button:has-text("Join squad")'); await b.page.click('button:has-text("Join squad")'); await b.page.waitForSelector('h1:has-text("Dreamers")');
+  await b.page.goto(link); await b.page.waitForSelector('[data-invite-accept]'); await b.page.click('[data-invite-accept]'); await b.page.waitForSelector('h1:has-text("Dreamers")');
 
   // empty states
   await page.goto(B + '/dreams'); await page.waitForSelector('text=No dreams yet');

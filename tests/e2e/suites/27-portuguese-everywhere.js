@@ -528,7 +528,7 @@ async function judgeTexts(browser, texts) {
     const routes = ['/dashboard', '/challenges', '/challenges?tab=drafts', '/challenges?tab=history', '/challenges?tab=library', '/challenges?tab=programmes', '/programmes/move_every_day', '/programmes/read_one_book', '/programmes/quiet_ten', '/programmes/closer_to_my_people', '/programmes/own_my_mornings', '/challenges/new', '/challenges/suggest', `/challenges/suggest?smaller=${C.talk}`,
       '/dreams', `/dreams/${C.dream}`, `/dreams/${C.dream}/edit`, '/coach', '/coach?tab=reports', '/coach?tab=patterns',
       '/squad', '/squad?tab=chat', '/squad?tab=missions', '/squad?tab=duels', '/squad?tab=leaderboard', '/squad?tab=leaderboard&period=month', '/squad?tab=leaderboard&period=all', '/squad?tab=partner', '/squad?tab=members',
-      `/squad/review/${C.martas}`, `/squad/join/${C.code}`,
+      `/squad/review/${C.martas}`, `/squad/join/${C.code}`, `/join/${C.code}?by=${psql(`select username from profiles where id='${marta.id}'`)}`,
       '/community', '/community?tab=people', '/community?tab=people&sort=level', '/community?tab=people&q=marta', '/community?tab=leaderboard', '/community?tab=leaderboard&period=month', '/community?tab=leaderboard&period=all',
       `/community/u/${marta.username}`, `/community/u/${tiago.username}`,
       '/journey', '/journey/body', '/journey/mind', '/journey/wealth', '/journey/spirit', '/journey/heart', '/journey/freedom',
