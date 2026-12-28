@@ -234,7 +234,7 @@ const stamp = Date.now();
   // ── journey
   await page.goto(B + '/journey'); await page.waitForSelector('#achievements');
   const j = await page.locator('main').innerText();
-  check('journey: badges, analytics, timeline', /Badges · 1 of 20/.test(j) && j.includes('XP earned, last 8 weeks') && j.includes('Earned the badge First Step') && j.includes('Verified “Run 3 times this week”'), (j.match(/Badges · \d+ of \d+/) || [''])[0]);
+  check('journey: badges, analytics, timeline', /Badges · 1 of 21/.test(j) && j.includes('XP earned, last 8 weeks') && j.includes('Earned the badge First Step') && j.includes('Verified “Run 3 times this week”'), (j.match(/Badges · \d+ of \d+/) || [''])[0]);
   await page.screenshot({ path: 'p5-journey.png', fullPage: true });
 
   // ── delete conversation
