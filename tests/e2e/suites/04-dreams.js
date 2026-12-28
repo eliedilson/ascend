@@ -65,6 +65,7 @@ const AI = process.env.EXPECT_AI === '1';
   await page.fill('#description', 'A safe used car for the family, paid in cash.');
   await page.fill('#estimated_cost', 'abc'); await page.click('button:has-text("Save and build my roadmap")');
   await page.waitForSelector('p[role=alert]:has-text("Enter a number")'); check('number validation', true);
+  await page.fill('#currency', 'USD'); // a new dream starts in kwanza; this one is planned in dollars
   await page.fill('#estimated_cost', '12000'); await page.fill('#saved_amount', '1500'); await page.fill('#monthly_saving', '500');
   await page.selectOption('#visibility', 'squad');
   await page.screenshot({ path: 'p4-new.png', fullPage: true });

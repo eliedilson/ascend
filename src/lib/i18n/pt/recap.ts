@@ -47,6 +47,12 @@ const recap: Messages = {
   "week in a row": "semana seguida",
   "weeks in a row": "semanas seguidas",
   "{n} XP earned": "{n} pontos ganhos",
+  // Mission Control, the short way
+  "XP this week": "Pontos esta semana",
+  "Weeks in a row": "Semanas seguidas",
+  "+{n}% XP on your next verified challenge.": "+{n}% de pontos no teu próximo desafio verificado.",
+  "Your bonus is still +{n}% XP on your next verified challenge.": "O teu bónus continua: +{n}% de pontos no próximo desafio verificado.",
+  "Each verified week adds +10% XP, up to +50%. A missed week only takes one step back.": "Cada semana verificada acrescenta +10% de pontos, até +50%. Uma semana falhada só recua um degrau.",
   // notifications
   "Your week in ASCEND is ready": "A tua semana no ASCEND está pronta",
   "1 challenge verified this week. See your week, and share it if you like.": "1 desafio verificado esta semana. Vê a tua semana e partilha-a, se quiseres.",

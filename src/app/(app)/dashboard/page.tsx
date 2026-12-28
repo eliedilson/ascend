@@ -96,10 +96,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             rhythm.onBreak && streak > 0
               ? t("Held while you are on a break.")
               : streakBonus > 0 && streak > 0
-                ? t("+{n}% XP bonus on your next verified challenge.", { n: streakBonus })
+                ? t("+{n}% XP on your next verified challenge.", { n: streakBonus })
                 : streakBonus > 0
-                  ? t("A missed week only took one step off your bonus: +{n}% XP on your next verified challenge.", { n: streakBonus })
-                  : t("Verify one challenge in a week to start a streak. Each week adds +10% XP, up to +50%, and a missed week only takes one step back.")
+                  ? t("Your bonus is still +{n}% XP on your next verified challenge.", { n: streakBonus })
+                  : t("Each verified week adds +10% XP, up to +50%. A missed week only takes one step back.")
           }
         />
       </div>
