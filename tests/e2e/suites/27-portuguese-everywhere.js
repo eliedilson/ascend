@@ -554,7 +554,7 @@ async function judgeTexts(browser, texts) {
   // ───────────────────────────── forms, flows and what the database answers ─────────────────────────────
   const noValidate = (pg) => pg.evaluate(() => document.querySelectorAll('form').forEach((f) => f.setAttribute('novalidate', '')));
   await part('a new challenge: what the form says when it refuses', async () => {
-    await p.goto(B + '/challenges/new'); await settle(p); await noValidate(p);
+    await p.goto(B + '/challenges/new?full=1'); await settle(p); await noValidate(p);
     await p.locator('form button[type=submit]').last().click(); await sleep(800);
     await scan(p, '/challenges/new: sent empty');
     await p.fill('#title', 'ab'); await p.fill('#target_value', '-3'); await p.fill('#unit', ''); await p.fill('#duration_days', '99999');

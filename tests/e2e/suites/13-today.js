@@ -122,7 +122,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const names = ['Financial', 'Physical', 'Intellectual', 'Spiritual', 'Social', 'Lifestyle'];
   const radar = await page.locator('svg text').allTextContents();
   check('the Life Radar uses the new short names', names.every(n => radar.includes(n)), radar.join(','));
-  await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
+  await page.goto(B + '/challenges/new?full=1'); await page.waitForSelector('#title');
   t = await page.locator('main').innerText();
   check('the challenge form offers the new pillar names', names.every(n => t.includes(n)) && !/\b(Wealth|Body|Mind|Heart)\b/.test(t), t.match(/\b(Wealth|Body|Mind|Heart)\b/));
   await ctx.newPage().then(async (v) => { await v.goto(B + '/journey'); await v.waitForSelector('h1'); const j = await v.locator('main').innerText();
@@ -190,6 +190,31 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const started = page.url().split('/').pop();
   check('“Start now” on a template starts it in one tap', psql(`select status || '|' || (start_date = current_date) || '|' || (deadline > current_date) from user_challenges where id='${started}'`) === 'active|true|true', startLabel);
   await page.screenshot({ path: OUT + '13-one-tap.png' });
+
+  // ───────────── one line becomes a challenge
+  await page.goto(B + '/challenges/new'); await page.waitForSelector('[data-quick-create]'); await page.waitForLoadState('networkidle');
+  check('the page opens on one line; the full form waits under “More options”', !(await page.locator('#title').isVisible()) && await page.locator('[data-quick-start]').isDisabled());
+  await page.fill('#quick-line', 'Read 12 chapters this month');
+  let read = (await page.locator('[data-quick-read]').innerText()).replace(/\s+/g, ' ');
+  check('it shows what it understood: how much and for how long', /^12 chapters · 30 days · Monthly · starts today$/.test(read) && (await page.locator('[data-quick-pillar=mind]').getAttribute('aria-checked')) === 'true', read);
+  await page.fill('#quick-line', 'Walk 30 minutes a day for two weeks');
+  read = (await page.locator('[data-quick-read]').innerText()).replace(/\s+/g, ' ');
+  check('“a day for two weeks” is fourteen days, one tap each', /^14 days · 14 days · Daily · starts today$/.test(read) && (await page.locator('[data-quick-pillar=body]').getAttribute('aria-checked')) === 'true', read);
+  await page.click('[data-quick-pillar=heart]');
+  await page.click('[data-quick-start]'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
+  const made = page.url().split('/').pop();
+  const row = psql(`select uc.status, c.title, c.target_value::int, c.unit, c.duration_days, c.cadence, c.pillars, c.verification_level, c.source, (uc.start_date = current_date), (uc.deadline = current_date + 14) from user_challenges uc join challenges c on c.id = uc.challenge_id where uc.id='${made}'`);
+  check('one tap starts it today with the pillar that was picked', row === 'active|Walk 30 minutes a day for two weeks|14|days|14|daily|{heart}|self|user|t|t', row);
+  await open();
+  check('and it is on Mission Control with its own one-tap button', /Walk 30 minutes a day for two weeks/.test(await text('[data-today]')));
+  await page.goto(B + '/challenges/new'); await page.waitForSelector('[data-full-form]'); await page.waitForLoadState('networkidle');
+  await page.locator('[data-full-form] summary').click();
+  check('“More options” opens the full form', await page.locator('#title').isVisible());
+  await page.goto(B + '/challenges/new?title=' + encodeURIComponent('Read “Walden”')); await page.waitForSelector('#title');
+  check('a title handed over by the Library opens the full form, filled in', await page.locator('#title').isVisible() && (await page.inputValue('#title')) === 'Read “Walden”');
+  const jar = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  check('a line of two letters starts nothing', await page.evaluate(() => { document.querySelector('#quick-line').focus(); return true; }) && (await (async () => { await page.fill('#quick-line', 'ab'); return page.locator('[data-quick-start]').isDisabled(); })()) && jar.length > 0);
+  await page.screenshot({ path: OUT + '13-one-line.png' });
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');

@@ -153,7 +153,7 @@ const stamp = Date.now();
   check('other user cannot open the conversation', (await b.page.locator('body').innerText()).includes('isn’t on the map') && !(await b.page.locator('[data-role=assistant]').count()));
 
   // ── complete a challenge -> level up + first badge celebration
-  await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
+  await page.goto(B + '/challenges/new?full=1'); await page.waitForSelector('#title');
   await page.fill('#title', 'Run 3 times this week'); await page.click('button:has-text("Physical")');
   await page.fill('#target_value', '3'); await page.fill('#unit', 'runs'); await page.fill('#duration_days', '7');
   await page.click('button:has-text("Create and start today")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
@@ -182,7 +182,7 @@ const stamp = Date.now();
   const types = psql(`select string_agg(type||':'||title, ' ; ' order by created_at) from notifications where user_id='${a.id}'`);
   check('achievement + suggestion notifications created', types.includes('achievement:Badge earned: First Step') && types.includes('achievement:Level 2 reached: Apprentice') && types.includes('ai_suggestion'), types);
   // a second challenge with a deadline tomorrow -> reminder appears on next page load, once
-  await page.goto(B + '/challenges/new'); await page.waitForSelector('#title');
+  await page.goto(B + '/challenges/new?full=1'); await page.waitForSelector('#title');
   await page.fill('#title', 'Read 2 chapters'); await page.click('button:has-text("Intellectual")');
   await page.fill('#target_value', '2'); await page.fill('#unit', 'chapters'); await page.fill('#duration_days', '1');
   await page.click('button:has-text("Create and start today")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);

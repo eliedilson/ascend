@@ -9,7 +9,9 @@ import {
   type CompletionResult,
 } from "@/lib/challenge-schema";
 import { addDays, todayIso } from "@/lib/dates";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { isPillar } from "@/lib/pillars";
+import { parseQuickChallenge } from "@/lib/quick-challenge";
 import { planChallengeSchema } from "@/lib/plan";
 import { RECORD_LABEL, freshRecords, recordUnit, type PersonalRecord } from "@/lib/records";
 import { createClient } from "@/lib/supabase/server";
@@ -243,6 +245,21 @@ export async function startSuggestions(input: unknown): Promise<ActionResult<{ i
   let started = 0;
   for (const id of toStart) if ((await startChallenge(id)).ok) started++;
   return { ok: true, ids: saved.ids, started };
+}
+
+/**
+ * One line, one tap: reads the sentence with plain rules (no AI), fills in the rest with the
+ * form's own defaults, and starts the challenge today. The pillar is the one the page showed.
+ */
+export async function quickChallenge(text: unknown, pillar: unknown): Promise<ActionResult<{ id: string }>> {
+  const t = await getT();
+  const parsed = typeof text === "string" ? parseQuickChallenge(text, (await getLocale()) === "pt" ? "pt" : "en") : null;
+  if (!parsed) return { ok: false, error: t("Say what you want to do in a few words.") };
+  const { pillar: guessed, ...definition } = parsed;
+  return createChallenge(
+    { ...definition, description: "", pillars: [isPillar(pillar) ? pillar : guessed], difficulty: 2, proof_type: "reflection", verification_level: "self", visibility: "private", goal_link: "", tag: "auto" },
+    true,
+  );
 }
 
 // ───────────────────────────── Lifecycle ─────────────────────────────
