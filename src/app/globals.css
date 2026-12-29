@@ -4,6 +4,11 @@
   color-scheme: dark;
 
   --bg: #060a13;
+  /* The faint light behind Mission Control's glass panels. The light theme has none: it stays white. */
+  --glass-field:
+    radial-gradient(48rem 30rem at 12% -6%, color-mix(in srgb, var(--primary) 38%, transparent), transparent 70%),
+    radial-gradient(40rem 28rem at 96% 28%, color-mix(in srgb, #7a6cff 24%, transparent), transparent 72%),
+    radial-gradient(44rem 30rem at 40% 108%, color-mix(in srgb, #22b8a6 16%, transparent), transparent 72%);
   --surface: #0c1220;
   --surface-2: #121a2c;
   --surface-3: #1a2439;
@@ -85,6 +90,7 @@
  */
 @utility theme-light {
   color-scheme: light;
+  --glass-field: none;
 
   --bg: #ffffff;
   --surface: #f7f8fa;
@@ -305,6 +311,15 @@ body {
     stroke-dashoffset: 386.4;
   }
 }
+/* The pillar rings do the same, at their own size. */
+.ring-fill-sm {
+  animation: ring-fill-sm 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ring-fill-sm {
+  from {
+    stroke-dashoffset: 194.8;
+  }
+}
 .bar-fill {
   transform-origin: left;
   animation: bar-fill 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -376,6 +391,7 @@ input[type="range"]::-moz-range-thumb {
   .moment-in,
   .bar-rise,
   .ring-fill,
+  .ring-fill-sm,
   .bar-fill,
   .orbit-pulse {
     animation: none;
@@ -1281,10 +1297,7 @@ input[type="range"]::-moz-range-thumb {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(48rem 30rem at 12% -6%, color-mix(in srgb, var(--primary) 38%, transparent), transparent 70%),
-    radial-gradient(40rem 28rem at 96% 28%, color-mix(in srgb, #7a6cff 24%, transparent), transparent 72%),
-    radial-gradient(44rem 30rem at 40% 108%, color-mix(in srgb, #22b8a6 16%, transparent), transparent 72%);
+  background: var(--glass-field);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-glass] .bg-surface {

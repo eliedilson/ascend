@@ -15,6 +15,10 @@ const ROUND = 2 * Math.PI * RADIUS;
  * fills with points, this week's points beside the last eight weeks, the streak, and the
  * six pillars in their own colours. Everything here is earned by verified work.
  */
+// The small ring each pillar sits in.
+const P_RADIUS = 31;
+const P_ROUND = 2 * Math.PI * P_RADIUS;
+
 export async function MissionHero({
   greeting,
   mission,
@@ -148,19 +152,37 @@ export async function MissionHero({
         </p>
       ) : null}
 
-      {/* The six pillars as one quiet strip: the score first, the name under it, colour only in the bar. */}
-      <ul className="mt-2 grid grid-cols-3 gap-x-5 gap-y-5 rounded-[12px] bg-surface-2/60 p-3 sm:mt-3 sm:p-4 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
-        {PILLARS.map((p) => (
-          <li key={p} className="min-w-0">
-            <Link href={`/journey/${p}`} className="group block rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-              <span className="block text-lg font-semibold leading-none tabular-nums text-ink">{scores[p]}</span>
-              <span className="mt-1.5 block truncate text-xs text-ink-muted group-hover:text-ink">{t(PILLAR_META[p].short)}</span>
-              <span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-3">
-                <span className="bar-fill block h-full rounded-full" data-pillar-fill={p} style={{ width: `${Math.max(scores[p], scores[p] > 0 ? 3 : 0)}%`, background: PILLAR_META[p].fill }} />
-              </span>
-            </Link>
-          </li>
-        ))}
+      {/* The six pillars, each in a ring of its own like the level: the score inside, the name under it, colour only in the arc. */}
+      <ul className="mt-2 grid grid-cols-3 gap-x-2 gap-y-5 rounded-[12px] bg-surface-2/60 px-2 py-4 sm:mt-3 sm:px-4 sm:py-5 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
+        {PILLARS.map((p) => {
+          const share = Math.min(1, Math.max(scores[p], scores[p] > 0 ? 3 : 0) / 100);
+          return (
+            <li key={p} className="min-w-0">
+              <Link href={`/journey/${p}`} className="group flex flex-col items-center rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                <span className="relative block size-16 sm:size-[72px]" data-pillar-ring={p}>
+                  <svg viewBox="0 0 72 72" className="size-full -rotate-90" aria-hidden>
+                    <circle cx="36" cy="36" r={P_RADIUS} fill="none" stroke="var(--surface-3)" strokeWidth="5" />
+                    <circle
+                      cx="36"
+                      cy="36"
+                      r={P_RADIUS}
+                      fill="none"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray={P_ROUND}
+                      strokeDashoffset={P_ROUND * (1 - share)}
+                      className="ring-fill-sm"
+                      data-pillar-fill={p}
+                      style={{ stroke: PILLAR_META[p].fill }}
+                    />
+                  </svg>
+                  <span className="absolute inset-0 grid place-items-center text-lg font-semibold tabular-nums text-ink">{scores[p]}</span>
+                </span>
+                <span className="mt-2 block max-w-full truncate text-xs text-ink-muted group-hover:text-ink">{t(PILLAR_META[p].short)}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
 
       {next && state.blockingPillars.length > 0 ? (
