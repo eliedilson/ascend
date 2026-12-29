@@ -315,10 +315,11 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await d.page.screenshot({ path: OUT + '10-done-phone.png' });
   const app = await d.ctx.newPage();
   await app.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q)); });
-  await app.goto(B + '/done'); await app.waitForSelector('[data-done-now="logged"]');
+  await app.goto(B + '/done'); await app.waitForSelector('[data-done-now="logged"]', { timeout: 20000 });
   check('opened from the installed app’s shortcut, it logs the next challenge with no tap at all', logs() === '2' && psql(`select count(distinct user_challenge_id) from progress_logs where user_id='${d.id}'`) === '2');
+  check('and what was just logged stays on screen', /Stretch every day|Walk every day/.test(await app.locator('[data-done-now="logged"]').innerText()) && /1 \/ 30 walks/.test((await app.locator('[data-done-progress]').innerText()).replace(/\s+/g, ' ')));
   await app.reload(); await app.waitForSelector('[data-done-page]'); await app.waitForTimeout(800);
-  check('coming back to the page does not log again', logs() === '2' && (await app.getAttribute('[data-done-page]', 'data-done-page')) === 'all-done', await app.getAttribute('[data-done-page]', 'data-done-page'));
+  check('coming back to the page does not log again', logs() === '2' && (await app.locator('[data-done-now]').count()) === 0 && /Today is done/.test(await app.locator('main').innerText()));
   const fresh = await person('f', 'Fay');
   await fresh.page.goto(B + '/done'); await fresh.page.waitForSelector('[data-done-page="none"]');
   check('with nothing running the shortcut says so and offers a new challenge', (await fresh.page.locator('a[href="/challenges/new"]').count()) >= 1);

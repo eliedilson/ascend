@@ -93,7 +93,7 @@ export function NotificationList({ notifications, reviews = [], media = {} }: { 
                 <span className="min-w-0 break-words">{shown.title}</span>
               </p>
               {shown.body ? <p className="mt-0.5 break-words text-sm text-ink-muted">{shown.body}</p> : null}
-              <p className="mt-1 text-xs text-ink-faint">{when(n.created_at, t)}</p>
+              <p className="mt-1 text-xs text-ink-faint" suppressHydrationWarning>{when(n.created_at, t)}</p>
             </>
           );
           return (

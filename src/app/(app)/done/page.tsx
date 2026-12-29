@@ -22,20 +22,21 @@ export default async function DonePage() {
   const today = await getToday(challenges, rhythm);
   const next = today.next;
   const running = challenges.some((c) => c.status === "active");
+  const item =
+    next && next.kind !== "complete" && next.suggested > 0
+      ? {
+          id: next.row.id,
+          title: challengeText(next.row.challenge, next.row.challenge.title, t),
+          unit: challengeText(next.row.challenge, next.row.challenge.unit, t),
+          suggested: next.suggested,
+          progress: Number(next.row.progress),
+          target: Number(next.row.challenge.target_value),
+        }
+      : null;
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center" data-done-page={next ? next.kind : running ? "all-done" : "none"}>
-      {next && next.kind !== "complete" && next.suggested > 0 ? (
-        <DoneNow
-          id={next.row.id}
-          title={challengeText(next.row.challenge, next.row.challenge.title, t)}
-          unit={challengeText(next.row.challenge, next.row.challenge.unit, t)}
-          suggested={next.suggested}
-          progress={Number(next.row.progress)}
-          target={Number(next.row.challenge.target_value)}
-          date={today.date}
-        />
-      ) : (
+      <DoneNow next={item} date={today.date}>
         <div className="rounded-[14px] bg-surface-2/60 p-6 text-center">
           <h1 className="text-xl font-semibold tracking-tight text-ink">
             {next ? t("Target reached. It is ready to complete.") : running ? t("Today is done.") : t("Nothing is running yet.")}
@@ -47,7 +48,7 @@ export default async function DonePage() {
             {next ? t("Open it") : running ? t("Open Mission Control") : t("New challenge")}
           </Link>
         </div>
-      )}
+      </DoneNow>
     </div>
   );
 }
