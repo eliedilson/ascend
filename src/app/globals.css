@@ -4,7 +4,7 @@
   color-scheme: dark;
 
   --bg: #060a13;
-  /* The faint light behind Mission Control's glass panels. The light theme has none: it stays white. */
+  /* The faint light behind the app's glass panels. The light theme has none: it stays white. */
   --glass-field:
     radial-gradient(48rem 30rem at 12% -6%, color-mix(in srgb, var(--primary) 38%, transparent), transparent 70%),
     radial-gradient(40rem 28rem at 96% 28%, color-mix(in srgb, #7a6cff 24%, transparent), transparent 72%),
@@ -42,15 +42,16 @@
   --pillar-freedom: var(--text-muted);
 
   /*
-   * Colour is kept for progress: a pillar's bar, its line on the radar, the medal of a
-   * moment reached. Names, icons and chips stay in the muted colour above.
+   * Progress is drawn in the one blue of the app, whatever the pillar: bars, rings, the
+   * radar, a medal. Names, icons and chips stay in the muted colour above. The six variables
+   * remain so that a colour per pillar can be brought back in one place.
    */
-  --pillar-wealth-fill: #f2b84b;
-  --pillar-body-fill: #ff7a66;
-  --pillar-mind-fill: #a48bff;
-  --pillar-spirit-fill: #4fd1e8;
-  --pillar-heart-fill: #ff7eb6;
-  --pillar-freedom-fill: #4ade80;
+  --pillar-wealth-fill: var(--primary);
+  --pillar-body-fill: var(--primary);
+  --pillar-mind-fill: var(--primary);
+  --pillar-spirit-fill: var(--primary);
+  --pillar-heart-fill: var(--primary);
+  --pillar-freedom-fill: var(--primary);
 
   /* Colours that used to be written in place. Named here so the light theme can answer them. */
   --text-strong: #ffffff;
@@ -103,12 +104,12 @@
   --text-faint: #566278;
 
   /* The pillar colours for progress, deep enough to stand on white (3:1 or more). */
-  --pillar-wealth-fill: #b9770a;
-  --pillar-body-fill: #d9482f;
-  --pillar-mind-fill: #6d4fd8;
-  --pillar-spirit-fill: #0e8aa3;
-  --pillar-heart-fill: #d43f84;
-  --pillar-freedom-fill: #178a48;
+  --pillar-wealth-fill: var(--primary);
+  --pillar-body-fill: var(--primary);
+  --pillar-mind-fill: var(--primary);
+  --pillar-spirit-fill: var(--primary);
+  --pillar-heart-fill: var(--primary);
+  --pillar-freedom-fill: var(--primary);
 
   --primary: #1a56c9;
   --primary-hover: #1548ab;
@@ -1282,17 +1283,12 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /*
- * Glass on Mission Control. A faint field of light sits behind the page, and each panel lets
+ * Glass, on every page of the app. A faint field of light sits behind the page, and each panel lets
  * it through, blurred. Panels are frosted once: the tiles inside a panel are only tinted, so
  * no blur is stacked on another. Where the device asks for less transparency, or cannot
  * blur, the panels stay solid as before.
  */
-[data-glass] {
-  position: relative;
-  isolation: isolate;
-}
-[data-glass]::before {
-  content: "";
+.glass-field {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -1300,7 +1296,7 @@ input[type="range"]::-moz-range-thumb {
   background: var(--glass-field);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-glass] .bg-surface {
+  [data-glass] .rounded-\[14px\].bg-surface:not(dialog, dialog *) {
     background-color: color-mix(in srgb, var(--surface) 42%, transparent);
     background-image: linear-gradient(160deg, color-mix(in srgb, #ffffff 7%, transparent), color-mix(in srgb, #ffffff 1%, transparent) 45%);
     -webkit-backdrop-filter: blur(22px) saturate(150%);
@@ -1316,10 +1312,10 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  [data-glass]::before {
+  .glass-field {
     display: none;
   }
-  [data-glass] .bg-surface {
+  [data-glass] .rounded-\[14px\].bg-surface:not(dialog, dialog *) {
     background-color: var(--surface);
     background-image: none;
     -webkit-backdrop-filter: none;
@@ -1328,7 +1324,14 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 @media print {
-  [data-glass]::before {
+  .glass-field {
     display: none;
   }
+  [data-glass] .rounded-\[14px\].bg-surface:not(dialog, dialog *) {
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
 }
+

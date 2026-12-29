@@ -76,7 +76,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
 
       <OfflineSync userId={profile.id} />
-      <main id="main" className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
+      {/* The faint light the glass panels let through. It sits behind every page of the app. */}
+      <div className="glass-field" aria-hidden />
+      <main id="main" data-glass className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
         <InstallBanner />
         {children}
       </main>

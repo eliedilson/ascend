@@ -142,7 +142,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
     const P = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
     await v.waitForSelector('main svg text');   // the radar draws once the page has measured itself
     const fills = await v.evaluate(() => [...document.querySelectorAll('main svg text')].map(e => getComputedStyle(e).fill));
-    check('on My Journey each pillar’s bar is in its own colour, and the names on the Life Radar stay muted', coloured.length >= 12 && coloured.every(c => P.includes(c)) && new Set(coloured).size === 6 && fills.length >= 6 && !fills.some(c => P.includes(c)), coloured.slice(0, 3).join(' ') + ' / ' + fills.slice(0, 2).join(' '));
+    check('on My Journey every pillar’s bar is in the one blue, and the names on the Life Radar stay muted', coloured.length >= 12 && !coloured.some(c => P.includes(c)) && new Set(coloured).size === 1 && fills.length >= 6 && !fills.some(c => P.includes(c)), coloured.slice(0, 3).join(' ') + ' / ' + fills.slice(0, 2).join(' '));
     const loud = await v.evaluate((rgb) => [...document.querySelectorAll('main svg, main [data-badge-tile]')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.borderTopColor) || rgb.includes(c.stroke); }).length, ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)']);
     check('icons and badges on My Journey are muted', loud === 0 && (await v.locator('[data-badge-tile]').count()) > 0, loud);
     await v.goto(B + '/challenges'); await v.waitForSelector('nav[aria-label="Challenge lists"]');
