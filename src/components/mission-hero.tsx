@@ -152,7 +152,7 @@ export async function MissionHero({
         </p>
       ) : null}
 
-      {/* The six pillars, each in a ring of its own like the level: the score inside, the name under it, colour only in the arc. */}
+      {/* The six pillars, each in a ring of its own like the level: the score inside, the name under it, and the arc in the one blue of the level ring. */}
       <ul className="mt-2 grid grid-cols-3 gap-x-2 gap-y-5 rounded-[12px] bg-surface-2/60 px-2 py-4 sm:mt-3 sm:px-4 sm:py-5 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
         {PILLARS.map((p) => {
           const share = Math.min(1, Math.max(scores[p], scores[p] > 0 ? 3 : 0) / 100);
@@ -173,7 +173,7 @@ export async function MissionHero({
                       strokeDashoffset={P_ROUND * (1 - share)}
                       className="ring-fill-sm"
                       data-pillar-fill={p}
-                      style={{ stroke: PILLAR_META[p].fill }}
+                      stroke="var(--primary)"
                     />
                   </svg>
                   <span className="absolute inset-0 grid place-items-center text-lg font-semibold tabular-nums text-ink">{scores[p]}</span>
