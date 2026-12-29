@@ -1,5 +1,6 @@
 "use client";
 
+import { QuickStart } from "./quick-start";
 import { ArrowLeft, ArrowRight, Check, Lock, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Logo } from "@/components/logo";
@@ -123,7 +124,12 @@ export function OnboardingFlow({
   isRedo,
   programmes = [],
   programmeSteps = [],
+  name = "",
+  locale = "en",
 }: {
+  /** The name the account already has (from Google, say), to start the short way in with. */
+  name?: string;
+  locale?: "en" | "pt";
   initialAnswers: StoredAnswers;
   initialPlan: Plan | null;
   isRedo: boolean;
@@ -235,6 +241,9 @@ export function OnboardingFlow({
               {t("ASCEND helps you turn what you want from life into small challenges you really do, and shows you how far you have come.")}
             </p>
 
+            {/* The short way in comes first: a name and one thing to do. The plan questions are further down for those who want them. */}
+            <QuickStart name={name} locale={locale} />
+
             <section className="mt-8" aria-labelledby="purpose-heading">
               <h2 id="purpose-heading" className="text-sm font-medium text-ink-faint">
                 {t("What ASCEND is for")}
@@ -268,7 +277,7 @@ export function OnboardingFlow({
 
             <section className="mt-8 border-t border-line pt-6" aria-labelledby="start-heading" data-intro-start>
               <h2 id="start-heading" className="text-base font-medium text-ink">
-                {t("First, your starting plan")}
+                {t("Or get a full plan")}
               </h2>
               <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t("Three quick questions, a few seconds. ASCEND drafts your plan and nothing starts until you approve it.")}</p>
               <ul className="mt-3 space-y-2 text-sm text-ink-muted">
@@ -283,9 +292,8 @@ export function OnboardingFlow({
               </ul>
             </section>
 
-            {/* On a phone the page is longer than the screen, so the way forward stays in reach while reading. */}
-            <div className="sticky bottom-0 -mx-5 mt-auto flex justify-end -mb-10 bg-bg px-5 pb-6 pt-4 sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10" data-intro-begin>
-              <Button size="lg" className="w-full sm:w-auto" onClick={() => setStage("questions")}>
+            <div className="mt-6 flex justify-end" data-intro-begin>
+              <Button size="lg" variant="secondary" className="w-full sm:w-auto" onClick={() => setStage("questions")}>
                 {t("Begin")}
                 <ArrowRight size={16} aria-hidden />
               </Button>

@@ -18,7 +18,15 @@ export type Programme = {
   premium: boolean;
   active: boolean;
   sort_order: number;
+  /** A second month: the programme that has to be finished before this one is offered. */
+  follows: string | null;
 };
+
+/** The programmes a person can begin: every first month, and each second month whose first they finished. */
+export function onOffer<P extends { follows: string | null }>(programmes: P[], finished: Iterable<string> = []): P[] {
+  const done = new Set(finished);
+  return programmes.filter((p) => !p.follows || done.has(p.follows));
+}
 
 export type ProgrammeStep = {
   id: string;

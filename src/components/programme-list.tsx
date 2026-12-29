@@ -6,6 +6,7 @@ import { PILLAR_META } from "@/lib/pillars";
 import { getMyProgrammes, getProgrammes } from "@/lib/programme-data";
 import { tx } from "@/lib/plan";
 import { WEEKS } from "@/lib/programmes";
+import { onOffer } from "@/lib/programmes";
 
 /** The programmes on offer: the one the person is on first, then the rest, one for each pillar. */
 export async function ProgrammeList() {
@@ -24,7 +25,7 @@ export async function ProgrammeList() {
         {t("A programme is thirty days on one part of your life, already broken into small weekly steps. You see every step before you begin, and one programme runs at a time.")}
       </p>
       <ul className="grid gap-3 md:grid-cols-2">
-        {[...programmes].sort((a, b) => Number(b.id === current?.programme_id) - Number(a.id === current?.programme_id)).map((p) => {
+        {onOffer(programmes, done).sort((a, b) => Number(b.id === current?.programme_id) - Number(a.id === current?.programme_id)).map((p) => {
           const mine = current?.programme_id === p.id ? current : null;
           const count = steps.filter((s) => s.programme_id === p.id).length;
           return (

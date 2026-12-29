@@ -5,13 +5,17 @@ import type { MyProgramme, Pace, Programme, ProgrammeStep, StepState } from "@/l
 /** Every programme on offer, with its steps. Empty where the programmes are not installed yet. */
 export async function getProgrammes(): Promise<{ programmes: Programme[]; steps: ProgrammeStep[] }> {
   const { supabase } = await getSession();
-  const [{ data: programmes, error }, { data: steps }] = await Promise.all([
-    supabase.from("programmes").select("id, pillar, title, summary, outcome, badge_id, premium, active, sort_order").eq("active", true).order("sort_order"),
+  const list = (columns: string) => supabase.from("programmes").select(columns).eq("active", true).order("sort_order");
+  const [first, { data: steps }] = await Promise.all([
+    list("id, pillar, title, summary, outcome, badge_id, premium, active, sort_order, follows"),
     supabase.from("programme_steps").select("id, programme_id, week, due_week, position, title, description, target_value, unit, duration_days, difficulty, scales").order("week").order("position"),
   ]);
-  if (error || !programmes) return { programmes: [], steps: [] };
+  // Before the second-month database file is run there is no "follows" column: every programme is then a first month.
+  const answer = first.error ? await list("id, pillar, title, summary, outcome, badge_id, premium, active, sort_order") : first;
+  if (answer.error || !answer.data) return { programmes: [], steps: [] };
+  const programmes = (answer.data as unknown as Omit<Programme, "follows">[]).map((p) => ({ follows: null, ...p })) as Programme[];
   const known = new Set(programmes.map((p) => p.id));
-  return { programmes: programmes as Programme[], steps: ((steps ?? []) as ProgrammeStep[]).filter((s) => known.has(s.programme_id)) };
+  return { programmes, steps: ((steps ?? []) as ProgrammeStep[]).filter((s) => known.has(s.programme_id)) };
 }
 
 type Run = { id: string; programme_id: string; pace: Pace; status: MyProgramme["status"]; week: number; skipped: string[]; started_at: string; completed_at: string | null };

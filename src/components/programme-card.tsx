@@ -17,7 +17,21 @@ export async function ProgrammeCard() {
   const programme = current ? programmes.find((p) => p.id === current.programme_id) : null;
 
   if (!current || !programme) {
-    if (finished.length) return null;
+    if (finished.length) {
+      // A finished programme has a second month: offer it, once, in one quiet line.
+      const done = new Set(finished.map((f) => f.programme_id));
+      const second = programmes.find((p) => p.follows && done.has(p.follows) && !done.has(p.id));
+      if (!second) return null;
+      return (
+        <Link href={`/programmes/${second.id}`} className="flex items-center justify-between gap-4 rounded-[14px] border border-line bg-surface px-5 py-4 transition-colors hover:border-line-strong" data-programme-next={second.id}>
+          <span className="min-w-0">
+            <span className="block font-medium text-ink">{t("Ready for a second month? {title}", { title: t(second.title) })}</span>
+            <span className="mt-0.5 block text-sm text-ink-muted">{t(second.summary)}</span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-ink-muted" aria-hidden />
+        </Link>
+      );
+    }
     return (
       <Link href="/challenges?tab=programmes" className="flex items-center justify-between gap-4 rounded-[14px] border border-line bg-surface px-5 py-4 transition-colors hover:border-line-strong" data-programme-offer>
         <span className="min-w-0">

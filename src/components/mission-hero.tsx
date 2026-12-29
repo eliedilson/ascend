@@ -1,5 +1,5 @@
-import { Flame } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { getT } from "@/lib/i18n/server";
 import type { LevelState, PillarScores } from "@/lib/levels";
 import { PILLARS, PILLAR_META } from "@/lib/pillars";
@@ -44,6 +44,7 @@ export async function MissionHero({
   const filled = Math.max(state.xpProgress, xp > 0 ? 0.02 : 0);
   const thisWeek = weeks[weeks.length - 1] ?? 0;
   const tallest = Math.max(1, ...weeks);
+  const anyWeek = weeks.some((w) => w > 0);
 
   return (
     <section className="rounded-[14px] border border-line bg-surface p-5 sm:p-7" data-mission-hero>
@@ -110,12 +111,13 @@ export async function MissionHero({
         </div>
       </div>
 
-      {/* Three numbers on one line, with air between them instead of boxes. */}
-      <dl className="mt-6 grid grid-cols-3 divide-x divide-line border-t border-line pt-5">
-        <div className="pr-3 sm:pr-6" data-hero-stat="week">
-          <dd className="flex items-end justify-between gap-2">
-            <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-3xl">{t.num(thisWeek)}</span>
-            <span className="hidden h-7 items-end gap-[3px] sm:flex" role="img" aria-label={t("XP earned, last 8 weeks")} data-hero-weeks>
+      {/* Three flat tiles: a small label, one number. The eight-week bars appear once there is something to draw. */}
+      <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="week">
+          <dt className="truncate text-xs text-ink-muted">{t("XP this week")}</dt>
+          <dd className="mt-2 flex items-end justify-between gap-2">
+            <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]">{t.num(thisWeek)}</span>
+            <span className={cn("h-7 items-end gap-[3px]", anyWeek ? "hidden sm:flex" : "hidden")} role="img" aria-label={t("XP earned, last 8 weeks")} data-hero-weeks>
               {weeks.map((value, i) => (
                 <span
                   key={i}
@@ -125,21 +127,19 @@ export async function MissionHero({
               ))}
             </span>
           </dd>
-          <dt className="mt-1.5 text-xs text-ink-muted">{t("XP this week")}</dt>
         </div>
-        <div className="px-3 sm:px-6" data-hero-stat="streak">
-          <dd className="flex items-center gap-1.5">
-            <Flame size={18} className={streak > 0 ? "text-warning" : "text-ink-faint"} aria-hidden />
-            <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-3xl" data-streak data-streak-bonus={streakBonus}>
+        <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="streak">
+          <dt className="truncate text-xs text-ink-muted">{t("Weeks in a row")}</dt>
+          <dd className="mt-2">
+            <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]" data-streak data-streak-bonus={streakBonus}>
               {streak}
               <span className="sr-only"> {t.n(streak, "week", "weeks")}</span>
             </span>
           </dd>
-          <dt className="mt-1.5 text-xs text-ink-muted">{t("Weeks in a row")}</dt>
         </div>
-        <div className="pl-3 sm:pl-6" data-hero-stat="verified">
-          <dd className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-3xl">{t.num(verified)}</dd>
-          <dt className="mt-1.5 text-xs text-ink-muted">{t("Verified challenges")}</dt>
+        <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="verified">
+          <dt className="truncate text-xs text-ink-muted">{t("Verified challenges")}</dt>
+          <dd className="mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]">{t.num(verified)}</dd>
         </div>
       </dl>
       {streakNote ? (
@@ -148,15 +148,14 @@ export async function MissionHero({
         </p>
       ) : null}
 
-      <ul className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
+      {/* The six pillars as one quiet strip: the score first, the name under it, colour only in the bar. */}
+      <ul className="mt-2 grid grid-cols-3 gap-x-5 gap-y-5 rounded-[12px] bg-surface-2/60 p-3 sm:mt-3 sm:p-4 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
         {PILLARS.map((p) => (
-          <li key={p}>
+          <li key={p} className="min-w-0">
             <Link href={`/journey/${p}`} className="group block rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-              <span className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate text-ink-muted group-hover:text-ink">{t(PILLAR_META[p].short)}</span>
-                <span className="tabular-nums text-ink">{scores[p]}</span>
-              </span>
-              <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-3">
+              <span className="block text-lg font-semibold leading-none tabular-nums text-ink">{scores[p]}</span>
+              <span className="mt-1.5 block truncate text-xs text-ink-muted group-hover:text-ink">{t(PILLAR_META[p].short)}</span>
+              <span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-3">
                 <span className="bar-fill block h-full rounded-full" data-pillar-fill={p} style={{ width: `${Math.max(scores[p], scores[p] > 0 ? 3 : 0)}%`, background: PILLAR_META[p].fill }} />
               </span>
             </Link>

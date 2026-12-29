@@ -85,9 +85,20 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const quick = await challenge('One long run', { target: 1, unit: 'run' });
   log(quick, 1, day(0));
   await open();
-  check('a challenge that reached its target is first, with the way to finish it', (await page.locator('[data-today-next="complete"]').count()) === 1 && /Target reached\. It is ready to complete\./.test(await text('[data-today-next]')) && (await page.locator(`[data-today-next] a[href="/challenges/${quick}"]:has-text("Add proof and complete")`).count()) === 1);
-  let r = await rest(tok, 'POST', 'rpc/complete_challenge', { p_user_challenge_id: quick });
-  check('test setup: the challenge is verified through the app’s own rule', r.status === 200, r.text);
+  check('a challenge that reached its target is first, with the way to finish it', (await page.locator('[data-today-next="complete"]').count()) === 1 && /Target reached\. It is ready to complete\./.test(await text('[data-today-next]')) && (await page.locator('[data-today-next] [data-complete-now]').count()) === 1 && (await page.locator('[data-today-next] a:has-text("Add proof and complete")').count()) === 0);
+  await page.waitForLoadState('networkidle');
+  await page.click('[data-complete-now]'); await page.waitForURL(`**/challenges/${quick}`);
+  let r = { status: 200 };
+  check('one tap completes a self-verified challenge, through the app’s own rule', psql(`select status from user_challenges where id='${quick}'`) === 'completed' && Number(psql(`select coalesce(sum(amount), 0) from xp_events where user_id='${U}'`)) > 0, psql(`select status from user_challenges where id='${quick}'`));
+  {
+    const made = await rest(tok, 'POST', 'challenges', { creator_id: U, title: 'Run with a photo', pillars: ['body'], difficulty: 1, cadence: 'weekly', target_value: 1, unit: 'run', duration_days: 30, proof_type: 'photo', verification_level: 'proof' });
+    const cid = made.json[0].id;
+    const uc = await rest(tok, 'POST', 'user_challenges', { user_id: U, challenge_id: cid, status: 'active', visibility: 'private', start_date: day(0), deadline: day(30) });
+    const pid = uc.json[0].id; log(pid, 1, day(0));
+    await open();
+    check('a challenge that needs proof still goes through its proof, not one tap', (await page.locator(`[data-today] a[href="/challenges/${pid}"]:has-text("Add proof and complete")`).count()) >= 1 && (await page.locator(`[data-today-next="complete"] [data-complete-now]`).count()) === 0, await text('[data-today-next]'));
+    psql(`delete from challenges where id='${cid}'`);
+  }
   await open();
   const xp = psql(`select coalesce(sum(amount), 0) from xp_events where user_id='${U}'`);
   check('the week shows what was verified and the XP it earned', (await text('[data-week="verified"]')) === '1' && Number(xp) > 0 && (await text('[data-week="xp"]')).replace(/,/g, '') === xp, (await text('[data-today-week]')).replace(/\n+/g, ' / '));
@@ -199,7 +210,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('it shows what it understood: how much and for how long', /^12 chapters · 30 days · Monthly · starts today$/.test(read) && (await page.locator('[data-quick-pillar=mind]').getAttribute('aria-checked')) === 'true', read);
   await page.fill('#quick-line', 'Walk 30 minutes a day for two weeks');
   read = (await page.locator('[data-quick-read]').innerText()).replace(/\s+/g, ' ');
-  check('“a day for two weeks” is fourteen days, one tap each', /^14 days · 14 days · Daily · starts today$/.test(read) && (await page.locator('[data-quick-pillar=body]').getAttribute('aria-checked')) === 'true', read);
+  check('“a day for two weeks” is fourteen days, one tap each', /^14 days · Daily · starts today$/.test(read) && (await page.locator('[data-quick-pillar=body]').getAttribute('aria-checked')) === 'true', read);
   await page.click('[data-quick-pillar=heart]');
   await page.click('[data-quick-start]'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   const made = page.url().split('/').pop();

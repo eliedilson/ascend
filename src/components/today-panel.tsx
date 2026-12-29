@@ -2,7 +2,7 @@ import { ArrowRight, Check, Circle, Flag, Hourglass } from "lucide-react";
 import Link from "next/link";
 import { PillarChip } from "@/components/pillar";
 import { EndBreakButton, PauseToggle, WelcomeBackActions } from "@/components/rhythm-controls";
-import { QuickDone, TodayLog } from "@/components/today-log";
+import { QuickDone, TodayComplete, TodayLog } from "@/components/today-log";
 import { buttonClass } from "@/components/ui/button";
 import { challengeText } from "@/lib/challenge-text";
 import { cn } from "@/lib/cn";
@@ -183,7 +183,9 @@ export async function TodayPanel({
                 <Contribution item={next} scores={scores} state={state} t={t} />
               </div>
               <div className="mt-4">
-                {next.kind === "complete" ? (
+                {next.kind === "complete" && next.row.challenge.verification_level === "self" ? (
+                  <TodayComplete id={next.row.id} title={titleOf(next.row, t)} />
+                ) : next.kind === "complete" ? (
                   <Link href={`/challenges/${next.row.id}`} className={buttonClass("primary", "sm")}>
                     {t("Add proof and complete")} <ArrowRight size={14} aria-hidden />
                   </Link>

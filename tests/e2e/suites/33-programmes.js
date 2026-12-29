@@ -53,7 +53,8 @@ const stamp = String(Date.now()).slice(-7);
 
   // ───────────────────────────── what is on offer ─────────────────────────────
   await part('the list', async () => {
-    check('six programmes are installed, one for each pillar, four weeks each', psql(`select count(*) || '|' || count(distinct pillar) from programmes where active`) === '6|6' && psql(`select count(*) from (select programme_id from programme_steps group by programme_id having count(distinct due_week) = 4) x`) === '6');
+    check('six programmes are installed, one for each pillar, four weeks each', psql(`select count(*) || '|' || count(distinct pillar) from programmes where active and follows is null`) === '6|6' && psql(`select count(*) from (select programme_id from programme_steps group by programme_id having count(distinct due_week) = 4) x`) === '12');
+    check('each has a second month on the same pillar, kept back until the first is finished', psql(`select count(*) from programmes s join programmes f on f.id = s.follows and f.pillar = s.pillar where s.active`) === '6');
     check('every step is small enough to be verified by the person’s own record', psql(`select count(*) from programme_steps where difficulty > 2 or target_value > duration_days`) === '0');
     await p.goto(B + '/dashboard'); await p.waitForSelector('[data-mission-hero]');
     check('Mission Control says that programmes exist, in one line', (await p.locator('[data-programme-offer]').count()) === 1 && /30-day programme/.test(await p.locator('[data-programme-offer]').innerText()));
@@ -135,11 +136,21 @@ const stamp = String(Date.now()).slice(-7);
     check('the programme’s badge is earned once', psql(`select count(*) from user_badges where user_id='${ana.id}' and badge_id='programme_move_every_day'`) === '1');
     check('the person is told, and nothing is left running', /Programme finished: Move every day/.test(notes(ana.id)) && running(ana.id) === '', notes(ana.id));
     await p.goto(B + '/programmes/move_every_day'); await p.waitForSelector('[data-programme-page][data-programme-state=finished]');
-    check('the page becomes a short record with what could come next', /You finished this programme on/.test(await p.locator('[data-programme-finished]').innerText()) && /4 steps verified/.test(await p.locator('[data-programme-finished]').innerText()) && (await p.locator('[data-programme-next] a').count()) === 2);
+    check('the page becomes a short record with what could come next', /You finished this programme on/.test(await p.locator('[data-programme-finished]').innerText()) && /4 steps verified/.test(await p.locator('[data-programme-finished]').innerText()) && (await p.locator('[data-programme-next] a').count()) === 2 && /Stronger every week/.test(await p.locator('[data-programme-next] a').first().innerText()), await p.locator('[data-programme-next]').innerText());
     await p.goto(B + '/challenges?tab=programmes'); await p.waitForSelector('[data-programme-list]');
     check('the list marks it finished', (await p.locator('[data-programme=move_every_day]').getAttribute('data-programme-state')) === 'finished');
+    check('the list now offers the second month of the pillar just finished, and only that one', (await p.locator('[data-programme]').count()) === 7 && (await p.locator('[data-programme=stronger_every_week]').count()) === 1, (await p.locator('[data-programme]').evaluateAll((els) => els.map((e) => e.getAttribute('data-programme')))).join(','));
     await p.goto(B + '/dashboard'); await p.waitForSelector('[data-mission-hero]');
-    check('Mission Control stops offering programmes once one is finished', (await p.locator('[data-programme-offer], [data-programme-card]').count()) === 0);
+    check('Mission Control offers the second month in one line, and nothing else about programmes', (await p.locator('[data-programme-offer], [data-programme-card]').count()) === 0 && (await p.locator('[data-programme-next=stronger_every_week]').count()) === 1 && /second month/i.test(await p.locator('[data-programme-next]').innerText()), await p.locator('[data-programme-next]').innerText().catch(() => 'none'));
+    await p.goto(B + '/programmes/stronger_every_week'); await p.waitForSelector('[data-programme-page]');
+    check('the second month can be started by the person who finished the first', (await p.locator('[data-start-programme]').count()) === 1 && (await p.locator('[data-programme-second]').count()) === 0);
+    const tried = psql(`begin; select set_config('request.jwt.claims', '{"sub":"${ana.id}","role":"authenticated"}', true); select 'started:' || public.start_programme('stronger_every_week', 'steady', '{}'); rollback;`);
+    check('and the database lets them start it', /started:[0-9a-f-]{36}/.test(tried), tried);
+    let refusal = '';
+    try { psql(`begin; select set_config('request.jwt.claims', '{"sub":"${ana.id}","role":"authenticated"}', true); select public.start_programme('own_my_evenings', 'steady', '{}'); rollback;`); } catch (e) { refusal = String(e.stderr || e.message); }
+    check('a second month whose first is not finished is refused by the database', /finish the first programme/.test(refusal), refusal.slice(0, 200));
+    await p.goto(B + '/programmes/own_my_evenings'); await p.waitForSelector('[data-programme-page]');
+    check('its page says what has to be finished first, with no start button', (await p.locator('[data-start-programme]').count()) === 0 && /Own my mornings/.test(await p.locator('[data-programme-second]').innerText()));
   });
 
   // ───────────────────────────── money and books ─────────────────────────────
@@ -269,7 +280,7 @@ const stamp = String(Date.now()).slice(-7);
   await part('admin', async () => {
     psql(`insert into platform_admins (user_id) values ('${ana.id}') on conflict do nothing`);
     await p.goto(B + '/admin/programmes'); await p.waitForSelector('[data-admin-programme=move_every_day]');
-    check('admins see every programme with how many are on it and finished it', (await p.locator('[data-admin-programme]').count()) === 6 && (await p.locator('[data-admin-programme=move_every_day] [data-programme-count=completed]').innerText()).trim() === '1', await p.locator('[data-admin-programme=move_every_day] [data-programme-count=completed]').innerText());
+    check('admins see every programme with how many are on it and finished it', (await p.locator('[data-admin-programme]').count()) === 12 && (await p.locator('[data-admin-programme=move_every_day] [data-programme-count=completed]').innerText()).trim() === '1', await p.locator('[data-admin-programme=move_every_day] [data-programme-count=completed]').innerText());
     const step = psql(`select id from programme_steps where programme_id='own_my_mornings' and week=1`);
     const form = p.locator(`[data-admin-step="${step}"]`);
     await form.locator('[name=target]').fill('3');

@@ -8,7 +8,7 @@ let fails = 0;
 const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== '' ? ' :: ' + String(x).slice(0, 300) : '')); if (!c) fails++; };
 const stamp = Date.now();
 const token = async (email) => (await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'correct-horse-9' }) })).json()).access_token;
-const rpc = async (tok, fn) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: '{}' }); return { status: r.status, body: await r.json().catch(() => null) }; };
+const rpc = async (tok, fn, args = {}) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); return { status: r.status, body: await r.json().catch(() => null) }; };
 const PILLAR_RGB = ['rgb(242, 184, 75)', 'rgb(255, 122, 102)', 'rgb(164, 139, 255)', 'rgb(79, 209, 232)', 'rgb(255, 126, 182)', 'rgb(74, 222, 128)'];
 const loud = (pg) => pg.evaluate((rgb) => [...document.querySelectorAll('main *:not([data-pillar-fill])')].filter(e => { const c = getComputedStyle(e); return rgb.includes(c.color) || rgb.includes(c.backgroundColor) || rgb.includes(c.borderTopColor); }).length, PILLAR_RGB);
 const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -22,7 +22,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   // ───────────── sign-up says what comes next
   await p.goto(B + '/signup');
   const steps = await p.locator('[data-signup-steps] li').allInnerTexts();
-  check('sign-up shows the three things that happen next', steps.length === 3 && /three quick questions/i.test(steps[0]) && /draft plan/i.test(steps[1]), steps.join(' | '));
+  check('sign-up shows the three things that happen next', steps.length === 3 && /your name/i.test(steps[0]) && /one thing/i.test(steps[1]) && /first challenge/i.test(steps[2]), steps.join(' | '));
   await p.goto(B + '/login');
   check('sign-in does not show them', (await p.locator('[data-signup-steps]').count()) === 0);
   await p.goto(B + '/signup'); await p.fill('#email', email); await p.fill('#password', 'correct-horse-9'); await p.click('button[type=submit]');
@@ -33,7 +33,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   await p.waitForSelector('[data-onboarding-intro]');
   const intro = await p.locator('main').innerText();
   check('the intro says what ASCEND is for before asking anything', /Become everything you are capable of becoming/.test(await p.locator('[data-onboarding-intro] h1').innerText()) && /turn what you want from life into small challenges/.test(await p.locator('[data-purpose]').innerText()) && (await p.locator('[data-purpose-points] li').count()) === 3 && (await p.locator('[data-purpose-areas] li').count()) === 6);
-  check('a new person sees the intro first', /your starting plan/.test(intro) && /three quick questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
+  check('a new person sees the intro first', /get a full plan/.test(intro) && /three quick questions/i.test(intro) && /private/i.test(intro) && /saves as you go/i.test(intro), intro.slice(0, 120));
   check('the intro makes clear nothing starts without approval', /nothing starts until you approve/i.test(intro));
   check('no question counter on the intro', (await p.locator('[data-step-count]').count()) === 0);
   await p.screenshot({ path: OUT + '19-intro.png', fullPage: true });
@@ -132,8 +132,8 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   await p2.waitForSelector('[data-onboarding-intro]');
   check('the intro fits a phone', (await wide(p2)) <= 0, await wide(p2));
   await p2.waitForTimeout(700);
-  const vh = p2.viewportSize().height; const bb = await p2.locator('[data-intro-begin] button').boundingBox();
-  check('on a phone the Begin button is in reach without scrolling', !!bb && bb.y >= 0 && bb.y + bb.height <= vh, JSON.stringify(bb));
+  const vh = p2.viewportSize().height; const bb = await p2.locator('[data-quick-begin]').boundingBox();
+  check('on a phone the short way in, down to its Start button, is in reach without scrolling', !!bb && bb.y >= 0 && bb.y + bb.height <= vh, JSON.stringify(bb));
   await p2.screenshot({ path: OUT + '19-intro-phone.png' });
   await p2.click('button:has-text("Begin")'); await p2.waitForSelector('textarea');
   const U2 = psql(`select id from auth.users where email='${email2}'`);
@@ -164,6 +164,30 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   // ───────────── redoing onboarding skips the intro
   await p.goto(B + '/onboarding'); await p.waitForSelector('textarea');
   check('someone redoing onboarding goes straight to the questions', (await p.locator('[data-onboarding-intro]').count()) === 0);
+
+  // ───────────── the short way in: a name, one line, one tap
+  {
+    const mail = `quick-${Date.now()}@example.com`;
+    const q = await open({ viewport: { width: 1280, height: 900 } });
+    await q.goto(B + '/signup'); await q.fill('#email', mail); await q.fill('#password', 'correct-horse-9'); await q.click('button[type=submit]');
+    await q.waitForURL('**/onboarding'); await q.waitForSelector('[data-quick-start-form]'); await q.waitForLoadState('networkidle');
+    const Q = psql(`select id from auth.users where email='${mail}'`);
+    check('the intro opens with two fields and one button, before anything else is asked', (await q.locator('[data-quick-start-form] input').count()) === 2 && (await q.locator('[data-quick-begin]').isDisabled()) && (await q.locator('[data-quick-preview]').count()) === 0);
+    await q.fill('#quick-name', 'Quitéria'); await q.fill('#quick-first', 'Walk 30 minutes a day for 2 weeks');
+    const read = (await q.locator('[data-quick-read]').innerText()).replace(/\s+/g, ' ');
+    check('what the line means is shown before it starts', /14 days/.test(read) && /starts today/i.test(read) && (await q.locator('[data-quick-pillar][aria-checked=true]').getAttribute('data-quick-pillar')) === 'body', read);
+    check('nothing is created by typing', psql(`select count(*) from challenges where creator_id='${Q}'`) === '0' && psql(`select onboarding_completed_at is null from profiles where id='${Q}'`) === 't');
+    await q.screenshot({ path: OUT + '19-quick-start.png' });
+    await q.click('[data-quick-begin]'); await q.waitForURL('**/dashboard'); await q.waitForSelector('[data-today]');
+    check('one tap lands on Mission Control with the challenge running', psql(`select count(*) from user_challenges where user_id='${Q}' and status='active' and start_date=current_date`) === '1' && psql(`select display_name || '|' || (onboarding_completed_at is not null) from profiles where id='${Q}'`) === 'Quitéria|true', psql(`select uc.status, uc.start_date, current_date, c.title from user_challenges uc join challenges c on c.id = uc.challenge_id where uc.user_id='${Q}'`));
+    check('the challenge is the one written, ready for a first tap', (await q.locator('[data-done-today]').count()) === 1 && /Walk 30 minutes/.test(await q.locator('[data-today-next]').innerText()));
+    check('the full plan is still on offer afterwards', (await q.locator('a[href="/onboarding"]').count()) >= 1);
+    const qt = await token(mail);
+    const bad = await rpc(qt, 'quick_start', { p_name: 'x' });
+    check('a one-letter name is refused by the database', bad.status === 400 && /between 2 and 40/.test(JSON.stringify(bad.body)) && psql(`select display_name from profiles where id='${Q}'`) === 'Quitéria', JSON.stringify(bad.body));
+    const anon = await rpc(null, 'quick_start', { p_name: 'Nobody' });
+    check('quick start is closed to people who are not signed in', anon.status === 401 || anon.status === 403 || anon.status === 404, anon.status);
+  }
 
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

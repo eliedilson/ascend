@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { logProgress } from "@/app/(app)/challenges/actions";
+import { completeChallenge, logProgress } from "@/app/(app)/challenges/actions";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 
@@ -74,6 +74,40 @@ export function TodayLog({ id, unit, suggested, date, title }: Props) {
           </button>
         </div>
       )}
+      {error ? (
+        <p className="mt-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The target is reached and the challenge verifies itself: one tap completes it, then its page shows what it earned. */
+export function TodayComplete({ id, title }: { id: string; title: string }) {
+  const router = useRouter();
+  const t = useT();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div>
+      <Button
+        type="button"
+        disabled={pending}
+        aria-label={t("Complete “{title}”", { title })}
+        onClick={() =>
+          start(async () => {
+            setError(null);
+            const result = await completeChallenge(id);
+            if (!result.ok) return setError(result.error);
+            router.push(`/challenges/${id}`);
+          })
+        }
+        data-complete-now
+      >
+        <Check size={16} aria-hidden />
+        {pending ? t("Completing…") : t("Done · complete it")}
+      </Button>
       {error ? (
         <p className="mt-2 text-sm text-danger" role="alert">
           {error}

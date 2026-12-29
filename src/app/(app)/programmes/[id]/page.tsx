@@ -16,6 +16,7 @@ import { getPremium } from "@/lib/premium";
 import { isFree } from "@/lib/premium-limits";
 import { getMyProgrammes, getProgrammes, getSquadProgrammes } from "@/lib/programme-data";
 import { PACE_META, WEEKS } from "@/lib/programmes";
+import { onOffer } from "@/lib/programmes";
 import { InviteSquad, LeaveProgramme, RetryStep, StartProgramme } from "./programme-forms";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -33,11 +34,17 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
   const mine = current?.programme_id === programme.id ? current : null;
   const past = finished.find((f) => f.programme_id === programme.id) ?? null;
   const other = current && !mine ? programmes.find((p) => p.id === current.programme_id) : null;
+  // A second month waits for its first.
+  const first = programme.follows && !finished.some((f) => f.programme_id === programme.follows) ? (programmes.find((p) => p.id === programme.follows) ?? null) : null;
   const fill = PILLAR_META[programme.pillar].fill;
   const here = mates.filter((m) => m.programme_id === programme.id);
   const { data: badge } = programme.badge_id ? await supabase.from("badges").select("name, icon").eq("id", programme.badge_id).maybeSingle() : { data: null };
   const { data: member } = await supabase.from("squad_members").select("squad_id").eq("user_id", user.id).maybeSingle();
-  const next = programmes.filter((p) => p.id !== programme.id && !finished.some((f) => f.programme_id === p.id)).slice(0, 2);
+  // After finishing, the month that follows this one comes first.
+  const next = onOffer(programmes, finished.map((f) => f.programme_id))
+    .filter((p) => p.id !== programme.id && !finished.some((f) => f.programme_id === p.id))
+    .sort((a, b) => Number(b.follows === programme.id) - Number(a.follows === programme.id))
+    .slice(0, 2);
 
   return (
     <div data-programme-page={programme.id} data-programme-state={mine ? "active" : past ? "finished" : "open"}>
@@ -201,6 +208,13 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
                 {t("Open it")}
               </Link>
             </Notice>
+          ) : first ? (
+            <Notice tone="info">
+              <span data-programme-second>{t("This is a second month. It opens when you finish “{title}”.", { title: t(first.title) })}</span>{" "}
+              <Link href={`/programmes/${first.id}`} className="font-medium underline">
+                {t("Open it")}
+              </Link>
+            </Notice>
           ) : programme.premium && isFree(premium) ? (
             <Notice tone="info">
               {t("This programme is part of premium.")}{" "}
@@ -219,7 +233,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
               <StartProgramme programme={programme.id} steps={steps} />
             </>
           )}
-          {other || (programme.premium && isFree(premium)) ? (
+          {other || first || (programme.premium && isFree(premium)) ? (
             <ol className="mt-5 space-y-4">
               {WEEKS.map((week) => (
                 <li key={week}>

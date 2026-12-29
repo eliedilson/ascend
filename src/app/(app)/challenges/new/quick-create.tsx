@@ -23,6 +23,8 @@ export function QuickCreate({ locale }: { locale: QuickLocale }) {
   const [picked, setPicked] = useState<Pillar | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // "Every day for two weeks" is fourteen days of fourteen: say it once.
+  const daysUnit = locale === "pt" ? "dias" : "days";
   const read = useMemo(() => parseQuickChallenge(text, locale), [text, locale]);
   const pillar = picked ?? read?.pillar ?? null;
 
@@ -63,10 +65,14 @@ export function QuickCreate({ locale }: { locale: QuickLocale }) {
       {read && pillar ? (
         <div className="mt-4" data-quick-preview>
           <p className="text-sm text-ink-muted" aria-live="polite" data-quick-read>
-            <span className="tabular-nums text-ink">
-              {t.num(read.target_value)} {read.unit}
-            </span>
-            {" · "}
+            {read.unit === daysUnit && read.target_value === read.duration_days ? null : (
+              <>
+                <span className="tabular-nums text-ink">
+                  {t.num(read.target_value)} {read.unit}
+                </span>
+                {" · "}
+              </>
+            )}
             {daysLabel(read.duration_days, t)}
             {" · "}
             {t(CADENCE_LABELS[read.cadence])}

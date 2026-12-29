@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { addDays, todayIso } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
+import { quickChallenge } from "@/app/(app)/challenges/actions";
 import { answersSchema, planChallengeSchema, planSchema } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/server";
 
@@ -141,4 +142,32 @@ export async function acceptPlan(input: unknown): Promise<Result> {
 
   revalidatePath("/", "layout");
   redirect("/dashboard?welcome=1");
+}
+
+/**
+ * The short way in: a name and one line. The line becomes a challenge that starts today
+ * (read with plain rules, no AI), and the person lands on Mission Control. The plan
+ * questions remain on offer there. If the challenge cannot be made, nothing is marked as started.
+ */
+export async function quickStart(name: unknown, text: unknown, pillar: unknown): Promise<Result> {
+  const t = await getT();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: t("Your session has expired. Sign in again.") };
+  const clean = typeof name === "string" ? name.replace(/\s+/g, " ").trim() : "";
+  if (clean.length < 2 || clean.length > 40) return { ok: false, error: t("Write your name, between 2 and 40 characters.") };
+
+  const made = await quickChallenge(text, pillar);
+  if (!made.ok) return { ok: false, error: made.error };
+  const { error } = await supabase.rpc("quick_start", { p_name: clean });
+  if (error) {
+    // Not started after all: the challenge goes too, so a second try does not leave two.
+    const { data: row } = await supabase.from("user_challenges").select("challenge_id").eq("id", made.id).maybeSingle();
+    if (row) await supabase.from("challenges").delete().eq("id", row.challenge_id);
+    return { ok: false, error: error.code === "P0001" ? t("Write your name, between 2 and 40 characters.") : t("That could not be saved. Try again.") };
+  }
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
 }
