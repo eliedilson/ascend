@@ -1264,3 +1264,58 @@ input[type="range"]::-moz-range-thumb {
 @media print {
   .splash { display: none !important; }
 }
+
+/*
+ * Glass on Mission Control. A faint field of light sits behind the page, and each panel lets
+ * it through, blurred. Panels are frosted once: the tiles inside a panel are only tinted, so
+ * no blur is stacked on another. Where the device asks for less transparency, or cannot
+ * blur, the panels stay solid as before.
+ */
+[data-glass] {
+  position: relative;
+  isolation: isolate;
+}
+[data-glass]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 30rem at 12% -6%, color-mix(in srgb, var(--primary) 38%, transparent), transparent 70%),
+    radial-gradient(40rem 28rem at 96% 28%, color-mix(in srgb, #7a6cff 24%, transparent), transparent 72%),
+    radial-gradient(44rem 30rem at 40% 108%, color-mix(in srgb, #22b8a6 16%, transparent), transparent 72%);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-glass] .bg-surface {
+    background-color: color-mix(in srgb, var(--surface) 42%, transparent);
+    background-image: linear-gradient(160deg, color-mix(in srgb, #ffffff 7%, transparent), color-mix(in srgb, #ffffff 1%, transparent) 45%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent),
+      0 12px 32px -20px rgba(0, 0, 0, 0.45);
+  }
+  [data-glass] .bg-surface-2\/60,
+  [data-glass] .bg-surface-2\/40 {
+    background-color: color-mix(in srgb, var(--text) 6%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass]::before {
+    display: none;
+  }
+  [data-glass] .bg-surface {
+    background-color: var(--surface);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+@media print {
+  [data-glass]::before {
+    display: none;
+  }
+}

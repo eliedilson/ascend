@@ -73,7 +73,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div>
+    <div data-glass>
       <OfflineSnapshot
         userId={profile.id}
         name={name}
