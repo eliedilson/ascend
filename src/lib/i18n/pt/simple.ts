@@ -8,6 +8,7 @@ const messages: Messages = {
   "Everything else": "Tudo o resto",
   "Challenges, Life Radar, dreams, squad": "Desafios, Radar da Vida, sonhos, equipa",
   "More": "Mais",
+  "Your three priorities for next week": "As tuas três prioridades para a próxima semana",
   "Say what you want to do in a few words.": "Diz em poucas palavras o que queres fazer.",
   "More options": "Mais opções",
   "Proof, difficulty, who sees it, save as a draft": "Prova, dificuldade, quem vê, guardar como rascunho",

@@ -37,7 +37,7 @@ export async function MissionHero({
   verified: number;
   streak: number;
   streakBonus: number;
-  streakNote: string;
+  streakNote: string | null;
 }) {
   const t = await getT();
   const { current, next } = state;
@@ -142,9 +142,11 @@ export async function MissionHero({
           <dt className="mt-1.5 text-xs text-ink-muted">{t("Verified challenges")}</dt>
         </div>
       </dl>
-      <p className="mt-3 text-xs text-ink-faint" data-streak-note>
-        {streakNote}
-      </p>
+      {streakNote ? (
+        <p className="mt-3 text-xs text-ink-faint" data-streak-note>
+          {streakNote}
+        </p>
+      ) : null}
 
       <ul className="mt-5 grid grid-cols-3 gap-x-4 gap-y-4 lg:grid-cols-6" aria-label={t("Six pillars")} data-hero-pillars>
         {PILLARS.map((p) => (

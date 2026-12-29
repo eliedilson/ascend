@@ -59,6 +59,11 @@ export default async function RecapPage({ searchParams }: { searchParams: Promis
       <p className="mt-4 text-lg leading-relaxed text-ink" data-recap-line>
         {coachLine(recap, t)}
       </p>
+      <p className="mt-2 text-sm">
+        <Link href="/coach?tab=reports" className="font-medium text-primary hover:text-primary-hover" data-recap-report>
+          {t("Your three priorities for next week")}
+        </Link>
+      </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4" data-recap-facts>
         <Fact label={t("Challenges verified")} value={t.num(recap.verified)} />

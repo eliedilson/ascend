@@ -169,6 +169,18 @@ const stamp = String(Date.now()).slice(-7);
     for (const who of [cy, dee, eve, gus]) await who.ctx.close();
   });
 
+  await part('one message about the week', async () => {
+    psql(`update user_challenges set created_at = now() - interval '70 days' where user_id='${ana.id}'`);
+    psql(`delete from notifications where user_id='${ana.id}' and (title like 'Your weekly report%' or title like 'Your monthly report%')`);
+    psql(`select public.generate_due_notifications('${ana.id}', date_trunc('week', current_date)::date)`);
+    psql(`select public.generate_due_notifications('${ana.id}', (date_trunc('week', current_date) + interval '3 days')::date)`);
+    check('the Monday “weekly report is ready” notice is no longer sent', psql(`select count(*) from notifications where user_id='${ana.id}' and title='Your weekly report is ready'`) === '0');
+    check('the monthly report is still announced', psql(`select count(*) from notifications where user_id='${ana.id}' and title='Your monthly report is ready'`) === '1');
+    check('the week is told once, by the recap', psql(`select count(*) from notifications where user_id='${ana.id}' and dedupe_key like 'recap:%' and created_at > now() - interval '1 hour'`) === '1');
+    await ana.page.goto(B + '/recap'); await ana.page.waitForSelector('[data-recap-report]');
+    check('the recap links to the weekly report and its three priorities', (await ana.page.locator('[data-recap-report]').getAttribute('href')) === '/coach?tab=reports');
+  });
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

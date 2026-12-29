@@ -33,6 +33,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270122000001_week_recap.sql", label: "Your week in ASCEND" },
   { file: "20270123000001_angola_fit.sql", label: "Local payment methods and kwanza defaults" },
   { file: "20270124000001_offline.sql", label: "Progress logged offline" },
+  { file: "20270125000001_one_weekly_message.sql", label: "One weekly message" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

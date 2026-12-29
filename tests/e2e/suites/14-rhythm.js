@@ -140,7 +140,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   // ───────────── kinder streaks: a missed week lowers the bonus one step, it does not reset it
   psql(`delete from breaks where user_id='${U}'`);
   await open();
-  check('Mission Control says a missed week only takes one step back', /a missed week only takes one step back/i.test(await page.locator('main').innerText()));
+  check('with no bonus running, Mission Control carries no note about streak rules', (await page.locator('[data-streak-note]').count()) === 0 && !/up to \+50%/.test(await page.locator('main').innerText()));
   const bonus = (at = 'now()') => psql(`select streak_bonus_pct('${U}', ${at})`);
   check('one verified week two weeks ago, then a missed week: the single step is gone', bonus() === '0' && bonus(`now() - interval '14 days'`) === '10' && bonus(`now() - interval '7 days'`) === '10');
   // six more verified weeks before it: weeks -8 to -2 verified, week -1 missed, nothing yet this week

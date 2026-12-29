@@ -108,7 +108,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 ? t("+{n}% XP on your next verified challenge.", { n: streakBonus })
                 : streakBonus > 0
                   ? t("Your bonus is still +{n}% XP on your next verified challenge.", { n: streakBonus })
-                  : t("Each verified week adds +10% XP, up to +50%. A missed week only takes one step back.")
+                  : null
           }
         />
       </div>
