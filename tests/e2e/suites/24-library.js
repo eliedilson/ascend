@@ -309,7 +309,9 @@ const rpc = (tok, fn, args) => rest(tok, 'POST', 'rpc/' + fn, args);
     await page.waitForSelector('[data-library-results][data-status=done]', { timeout: 30000 });
     check('a search in the address is run on arrival', (await page.inputValue('[data-library-search]')) === 'pride' && (await page.locator('[data-library-results] [data-book]').count()) > 0);
     check('at 390px the library page is no wider than the screen', (await lib.overflow()) <= 0, String(await lib.overflow()));
-    check('on a phone the Library is one tap away, in the top bar', await page.locator('header a[data-library-link]').isVisible());
+    await page.waitForLoadState('networkidle'); await page.click('[data-mobile-more]');
+    check('on a phone the Library is under “More” in the top bar', await page.locator('#mobile-more a[href="/library"]').isVisible());
+    await page.keyboard.press('Escape');
     check('the phone bottom bar still has five places', (await page.locator('nav.fixed li').count()) === 5);
     await page.screenshot({ path: process.env.E2E_OUT + '/24-library-390.png', fullPage: true });
 

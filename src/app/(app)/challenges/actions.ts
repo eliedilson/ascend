@@ -231,6 +231,20 @@ export async function saveSuggestionsAsDrafts(input: unknown): Promise<ActionRes
   return { ok: true, ids };
 }
 
+/**
+ * One tap on the suggestions: saves them and starts them today. Tapping is the approval. A
+ * chained mission starts its first step only; the rest unlock as each one is verified.
+ */
+export async function startSuggestions(input: unknown): Promise<ActionResult<{ ids: string[]; started: number }>> {
+  const parsed = draftsInput.safeParse(input);
+  const saved = await saveSuggestionsAsDrafts(input);
+  if (!saved.ok) return saved;
+  const toStart = parsed.success && parsed.data.chained ? saved.ids.slice(0, 1) : saved.ids;
+  let started = 0;
+  for (const id of toStart) if ((await startChallenge(id)).ok) started++;
+  return { ok: true, ids: saved.ids, started };
+}
+
 // ───────────────────────────── Lifecycle ─────────────────────────────
 
 export async function startChallenge(userChallengeId: string): Promise<ActionResult> {

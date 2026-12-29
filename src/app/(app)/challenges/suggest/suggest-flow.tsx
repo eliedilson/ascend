@@ -11,7 +11,7 @@ import { Field, Notice, Textarea } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
 import { PILLAR_META, isPillar } from "@/lib/pillars";
 import { BASE_XP, DIFFICULTY_LABELS, PROOF_LABELS, daysLabel, planChallengeSchema, type PlanChallenge } from "@/lib/plan";
-import { saveSuggestionsAsDrafts } from "../actions";
+import { saveSuggestionsAsDrafts, startSuggestions } from "../actions";
 
 type Mode = "next" | "mission" | "smaller";
 type Adjustment = { pillar: string; mode: "easier" | "step_up" | "steady"; maxDifficulty: number };
@@ -63,6 +63,16 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
       const saved = await saveSuggestionsAsDrafts({ challenges: result.challenges, chained: result.mode === "mission" });
       if (!saved.ok) return setError(saved.error);
       router.push(saved.ids.length === 1 ? `/challenges/${saved.ids[0]}` : "/challenges?tab=drafts");
+    });
+  }
+
+  function startNow() {
+    if (!result) return;
+    setError(null);
+    startSaving(async () => {
+      const saved = await startSuggestions({ challenges: result.challenges, chained: result.mode === "mission" });
+      if (!saved.ok) return setError(saved.error);
+      router.push(saved.ids.length === 1 || result.mode === "mission" ? `/challenges/${saved.ids[0]}` : saved.started === saved.ids.length ? "/challenges" : "/challenges?tab=drafts");
     });
   }
 
@@ -147,8 +157,11 @@ export function SuggestFlow({ failed }: { failed: { id: string; title: string } 
 
         {error ? <Notice>{error}</Notice> : null}
         <div className="flex flex-wrap gap-3">
-          <Button disabled={busy || editing !== null} onClick={save}>
-            {saving ? t("Saving…") : result.challenges.length === 1 ? t("Accept as draft") : t("Accept {count} as drafts", { count: result.challenges.length })}
+          <Button disabled={busy || editing !== null} onClick={startNow} data-suggest-start>
+            {saving ? t("Starting…") : chained ? t("Start step 1 now") : result.challenges.length === 1 ? t("Start now") : t("Start all {count} now", { count: result.challenges.length })}
+          </Button>
+          <Button variant="secondary" disabled={busy || editing !== null} onClick={save}>
+            {result.challenges.length === 1 ? t("Accept as draft") : t("Accept {count} as drafts", { count: result.challenges.length })}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={() => setResult(null)}>
             {t("Discard all")}

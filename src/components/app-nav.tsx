@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown, Compass, Globe, LayoutDashboard, LibraryBig, MessagesSquare, Mountain, Shield, Target, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronDown, Compass, Globe, Menu, LayoutDashboard, LibraryBig, MessagesSquare, Mountain, Shield, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CoachSidebarSlot } from "@/components/coach-sidebar-slot";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
@@ -93,6 +93,63 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
     {/* The coach chat fills this with its conversation list (see coach-sidebar-slot.tsx). */}
     {pathname === "/coach" ? <CoachSidebarSlot /> : null}
     </>
+  );
+}
+
+/** The phone's top bar: one button that opens the places the bottom tabs do not hold. */
+export function MobileMore({ admin = false }: { admin?: boolean }) {
+  const pathname = usePathname();
+  const t = useT();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  // Opening is remembered with the page it happened on, so moving to another page closes the list.
+  const open = openAt === pathname;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpenAt(null);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const items = admin ? [...MORE, ADMIN] : MORE;
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-label={t("More")}
+        aria-expanded={open}
+        aria-controls="mobile-more"
+        onClick={() => setOpenAt(open ? null : pathname)}
+        className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink"
+        data-mobile-more
+      >
+        <Menu size={19} aria-hidden />
+      </button>
+      {open ? (
+        <nav id="mobile-more" aria-label={t("More")} className="absolute right-0 top-11 z-40 w-56 rounded-[12px] border border-line-strong bg-surface p-1.5 shadow-lg">
+          {items.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setOpenAt(null)}
+                className={cn("flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium", active ? "bg-surface-2 text-ink" : "text-ink-muted hover:bg-surface-2/60 hover:text-ink")}
+              >
+                <Icon size={17} className={active ? "text-primary" : undefined} aria-hidden />
+                {t(label)}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+    </div>
   );
 }
 

@@ -231,7 +231,8 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
     const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check('mobile no overflow ' + path.replace(b.id, ':id'), over <= 0, String(over));
   }
-  check('mobile header has the admin shortcut', (await mp.locator('header a[aria-label=Admin]').count()) === 1);
+  await mp.waitForLoadState('networkidle'); await mp.click('[data-mobile-more]');
+  check('on a phone, Admin is under “More” in the top bar', (await mp.locator('#mobile-more a[href="/admin"]').count()) === 1);
   await mp.goto(B + '/admin'); await mp.waitForSelector('h1'); await mp.screenshot({ path: OUT + '08-mobile.png' });
 
   fs.writeFileSync('p7-state.json', JSON.stringify({ a: a.id, b: b.id, c: c.id, aEmail: a.email, bEmail: b.email, cEmail: c.email, squad }));

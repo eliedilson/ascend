@@ -7,7 +7,7 @@ import { report } from "@/app/(app)/squad/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
-import { startTemplate, unpublishTemplate, useTemplate as addTemplate } from "./actions";
+import { startChallenge, startTemplate, unpublishTemplate, useTemplate as addTemplate } from "./actions";
 
 export function TemplateButton({ templateId, title }: { templateId: string; title: string }) {
   const router = useRouter();
@@ -48,6 +48,38 @@ export function TemplateButton({ templateId, title }: { templateId: string; titl
         {t("Save as a draft")}
       </button>
       </div>
+      {error ? (
+        <p className="mt-1.5 text-xs text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** On a draft's card: starts it today in one tap, and stays on the list. */
+export function StartDraft({ id, title }: { id: string; title: string }) {
+  const router = useRouter();
+  const t = useT();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div>
+      <Button
+        size="sm"
+        disabled={pending}
+        aria-label={t("Start “{title}” now", { title })}
+        onClick={() =>
+          start(async () => {
+            const result = await startChallenge(id);
+            if (!result.ok) return setError(result.error);
+            router.push(`/challenges/${id}`);
+          })
+        }
+        data-draft-start
+      >
+        {pending ? t("Starting…") : t("Start now")}
+      </Button>
       {error ? (
         <p className="mt-1.5 text-xs text-danger" role="alert">
           {error}

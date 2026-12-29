@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getRhythm } from "@/lib/rhythm";
 import { ChallengeItem } from "@/components/challenge-item";
+import { StartDraft } from "./template-button";
 import { PageHeader } from "@/components/page-header";
 import { ProgrammeList } from "@/components/programme-list";
 import { PillarChip } from "@/components/pillar";
@@ -129,7 +130,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
         drafts.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {drafts.map((row) => (
-              <ChallengeItem key={row.id} row={row} detailed locked={locked.has(row.challenge.id)} />
+              <ChallengeItem key={row.id} row={row} detailed locked={locked.has(row.challenge.id)} action={locked.has(row.challenge.id) ? undefined : <StartDraft id={row.id} title={row.challenge.source === "template" ? t(row.challenge.title) : row.challenge.title} />} />
             ))}
           </div>
         ) : (

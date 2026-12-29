@@ -39,6 +39,14 @@ let fails = 0; const check = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAI
   check('suggestions without AI', await p.locator('text=come from the challenge library').isVisible(), (await p.locator('ol > li h3').allTextContents()).join(' | '));
   await p.click('button:has-text("as draft")'); await p.waitForURL(/challenges(\?tab=drafts|\/[0-9a-f-]{36})/);
   check('suggestions saved as drafts', Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='draft'`)) >= 1);
+  const draftsBefore = Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='draft'`)), activeBefore = Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='active'`));
+  await p.goto(B + '/challenges?tab=drafts'); await p.waitForSelector('[data-draft-start]'); await p.waitForLoadState('networkidle');
+  await p.locator('[data-draft-start]').first().click(); await p.waitForURL(/challenges\/[0-9a-f-]{36}$/);
+  check('a draft starts with one tap from the list', Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='draft'`)) === draftsBefore - 1 && Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='active' and start_date = current_date`)) >= 1);
+  await p.goto(B + '/challenges/suggest'); await p.click('button:has-text("Suggest challenges")'); await p.waitForSelector('ol > li', { timeout: 30000 });
+  const offered = await p.locator('ol > li').count();
+  await p.click('[data-suggest-start]'); await p.waitForURL(/challenges(\?tab=drafts|\/[0-9a-f-]{36})?$/);
+  check('“Start now” on suggestions starts them, with no draft left behind', Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='active'`)) === activeBefore + 1 + offered && Number(psql(`select count(*) from user_challenges where user_id='${U}' and status='draft'`)) === draftsBefore - 1, offered);
   await p.goto(B + '/challenges/suggest'); await p.fill('#goal', 'I want to run a half marathon by next autumn.'); await p.click('button:has-text("Build my mission")');
   await p.waitForSelector('ol > li', { timeout: 30000 });
   check('a goal becomes a mission without AI', (await p.locator('ol > li').count()) >= 2, (await p.locator('ol > li h3').allTextContents()).join(' | '));

@@ -1,9 +1,8 @@
 import { OfflineSync } from "@/components/offline/offline-sync";
-import { Globe, LibraryBig, Shield, Wallet } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { BottomTabs, SidebarNav } from "@/components/app-nav";
+import { BottomTabs, MobileMore, SidebarNav } from "@/components/app-nav";
 import { AutoSync } from "@/components/auto-sync";
 import { Avatar } from "@/components/avatar";
 import { Celebration } from "@/components/celebration";
@@ -68,20 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo />
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
-          {admin ? (
-            <Link href="/admin" aria-label={t("Admin")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
-              <Shield size={18} aria-hidden />
-            </Link>
-          ) : null}
-          <Link href="/money" aria-label={t("Money")} data-money-link="" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
-            <Wallet size={18} aria-hidden />
-          </Link>
-          <Link href="/library" aria-label={t("Library")} data-library-link="" className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
-            <LibraryBig size={18} aria-hidden />
-          </Link>
-          <Link href="/community" aria-label={t("Community")} className="flex size-9 items-center justify-center rounded-[10px] text-ink-muted hover:bg-surface-2 hover:text-ink">
-            <Globe size={18} aria-hidden />
-          </Link>
+          <MobileMore admin={admin} />
           <NotificationBell unread={unread} />
           <Link href="/profile" aria-label={t("Profile and settings")}>
             <Avatar url={profile.avatar_url} name={name} size={32} frame={profile.frame} />

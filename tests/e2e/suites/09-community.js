@@ -244,7 +244,8 @@ const go = async (pg, url) => { await pg.goto(url); await dismiss(pg); };
     await mp.goto(B + path); await mp.waitForLoadState('networkidle');
     const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check('mobile ' + path.replace(a.username, '…') + ' has no sideways scroll', over <= 0, over);
   }
-  check('mobile header has a Community link', (await mp.locator('header a[aria-label="Community"]').count()) === 1);
+  await mp.waitForLoadState('networkidle'); await mp.click('[data-mobile-more]');
+  check('on a phone, Community is under “More” in the top bar', (await mp.locator('#mobile-more a[href="/community"]').count()) === 1);
   await mp.goto(B + '/community'); await mp.waitForLoadState('networkidle'); await mp.screenshot({ path: OUT + '09-mobile.png' });
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');

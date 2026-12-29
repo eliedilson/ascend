@@ -21,6 +21,7 @@ export async function ChallengeItem({
   locked = false,
   muted = false,
   paused = false,
+  action,
 }: {
   row: ChallengeRow;
   detailed?: boolean;
@@ -29,6 +30,8 @@ export async function ChallengeItem({
   muted?: boolean;
   /** Paused by its owner: no countdown, no date pressure. */
   paused?: boolean;
+  /** A button for the card (start a draft). It sits above the card's own link. */
+  action?: React.ReactNode;
 }) {
   const t = await getT();
   const c = row.challenge;
@@ -99,6 +102,7 @@ export async function ChallengeItem({
         </p>
       ) : null}
       {overdue ? <p className="mt-2 text-xs text-danger">{t("Past its deadline: complete it, extend it once, or close it.")}</p> : null}
+      {action ? <div className="relative z-10 mt-3">{action}</div> : null}
     </article>
   );
 }
