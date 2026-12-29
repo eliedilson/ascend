@@ -10,6 +10,7 @@ import { LifeRadar } from "@/components/life-radar";
 import { MissionHero } from "@/components/mission-hero";
 import { ProgrammeCard } from "@/components/programme-card";
 import { PushPrompt } from "@/components/push-prompt";
+import { ReviewsWaiting } from "@/components/reviews-waiting";
 import { TodayPanel } from "@/components/today-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
@@ -113,6 +114,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
       </div>
 
+      <ReviewsWaiting />
       <TodayPanel today={today} scores={scores} state={state} focus={focus} focusCovered={focusCovered} hasActive={active.length > 0} />
 
       {firstSteps ? <FirstSteps steps={firstSteps} /> : null}

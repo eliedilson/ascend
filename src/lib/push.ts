@@ -27,6 +27,8 @@ export function allowedPushEndpoint(endpoint: string): boolean {
   return (url.port === "" || url.port === "443") && PUSH_HOSTS.some((h) => h.test(url.hostname));
 }
 
+const REVIEW_LINK = /^\/squad\/review\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
 type Row = { id: string; title: string; body: string; link: string | null; endpoint: string; p256dh: string; auth: string };
 
 /**
@@ -49,6 +51,23 @@ export async function dispatchPushes(limit = 50): Promise<{ sent: number; gone: 
     const subject = process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL || "https://ascend.app";
     const vapid = { subject: /^(mailto:|https:)/.test(subject) ? subject : "https://ascend.app", publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! };
     const locales = await recipientLocales(admin, [...new Set(rows.map((r) => r.id))]);
+    // A request to confirm whose proof is in words can be answered from the notification itself:
+    // the words go into the message, with a Confirm button. A photo, a voice note or a file has to be looked at first.
+    const asked = new Map<string, string>();
+    for (const r of rows) {
+      const m = REVIEW_LINK.exec(r.link ?? "");
+      if (m) asked.set(r.id, m[1]);
+    }
+    const readable = new Map<string, string>();
+    if (asked.size) {
+      const { data: proofs } = await admin.from("proofs").select("user_challenge_id, body, file_path").in("user_challenge_id", [...new Set(asked.values())]);
+      const by = new Map<string, { body: string | null; file_path: string | null }[]>();
+      for (const p of proofs ?? []) by.set(p.user_challenge_id, [...(by.get(p.user_challenge_id) ?? []), p]);
+      for (const [id, list] of by) {
+        const words = list.map((p) => p.body?.trim() ?? "").filter(Boolean).join(" ");
+        if (words && list.every((p) => !p.file_path)) readable.set(id, words.replace(/\s+/g, " ").slice(0, 180));
+      }
+    }
     const ok: string[] = [];
     const gone: string[] = [];
     let failed = 0;
@@ -56,10 +75,19 @@ export async function dispatchPushes(limit = 50): Promise<{ sent: number; gone: 
       rows.map(async (r) => {
         if (!allowedPushEndpoint(r.endpoint)) return void gone.push(r.endpoint);
         try {
-          const said = translateNotification(tFor(locales.get(r.id) ?? "en"), r.title, r.body);
+          const t = tFor(locales.get(r.id) ?? "en");
+          const said = translateNotification(t, r.title, r.body);
+          const review = asked.get(r.id);
+          const words = review ? readable.get(review) : undefined;
+          const extra = review
+            ? {
+                ...(words ? { review, done: t("Confirmed. Thank you."), failed: t("That request is no longer waiting.") } : {}),
+                actions: [...(words ? [{ action: "confirm", title: t("Confirm") }] : []), { action: "open", title: t("See the proof") }],
+              }
+            : {};
           await webpush.sendNotification(
             { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
-            JSON.stringify({ title: said.title, body: said.body ?? "", link: r.link ?? "/notifications", tag: r.id }),
+            JSON.stringify({ title: said.title, body: words ? `${said.body ? said.body + " " : ""}“${words}”` : (said.body ?? ""), link: r.link ?? "/notifications", tag: r.id, ...extra }),
             { vapidDetails: vapid, TTL: 60 * 60 * 12, urgency: "normal", timeout: 8000 },
           );
           ok.push(r.endpoint);

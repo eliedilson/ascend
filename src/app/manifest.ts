@@ -26,6 +26,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
+      { name: t("Done today"), short_name: t("Done today"), description: t("Log today’s share of your next challenge"), url: "/done", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: t("Challenges"), url: "/challenges", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: t("Squad"), url: "/squad", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: t("ASCEND AI"), url: "/coach", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

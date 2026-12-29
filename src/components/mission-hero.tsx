@@ -114,7 +114,7 @@ export async function MissionHero({
       {/* Three flat tiles: a small label, one number. The eight-week bars appear once there is something to draw. */}
       <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="week">
-          <dt className="truncate text-xs text-ink-muted">{t("XP this week")}</dt>
+          <dt className="min-h-8 text-xs leading-4 text-ink-muted sm:min-h-0">{t("XP this week")}</dt>
           <dd className="mt-2 flex items-end justify-between gap-2">
             <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]">{t.num(thisWeek)}</span>
             <span className={cn("h-7 items-end gap-[3px]", anyWeek ? "hidden sm:flex" : "hidden")} role="img" aria-label={t("XP earned, last 8 weeks")} data-hero-weeks>
@@ -129,7 +129,7 @@ export async function MissionHero({
           </dd>
         </div>
         <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="streak">
-          <dt className="truncate text-xs text-ink-muted">{t("Weeks in a row")}</dt>
+          <dt className="min-h-8 text-xs leading-4 text-ink-muted sm:min-h-0">{t("Weeks in a row")}</dt>
           <dd className="mt-2">
             <span className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]" data-streak data-streak-bonus={streakBonus}>
               {streak}
@@ -138,7 +138,7 @@ export async function MissionHero({
           </dd>
         </div>
         <div className="rounded-[12px] bg-surface-2/60 p-3 sm:p-4" data-hero-stat="verified">
-          <dt className="truncate text-xs text-ink-muted">{t("Verified challenges")}</dt>
+          <dt className="min-h-8 text-xs leading-4 text-ink-muted sm:min-h-0">{t("Verified challenges")}</dt>
           <dd className="mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[2rem]">{t.num(verified)}</dd>
         </div>
       </dl>
