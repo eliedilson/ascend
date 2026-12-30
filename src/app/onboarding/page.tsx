@@ -26,7 +26,9 @@ export default async function OnboardingPage() {
   const offer = profile.onboarding_completed_at ? { programmes: [], steps: [] } : await getProgrammes().then((o) => ({ ...o, programmes: onOffer(o.programmes) }));
 
   return (
-    <OnboardingFlow
+    <div data-glass>
+      <div className="glass-field" aria-hidden />
+      <OnboardingFlow
       initialAnswers={(row ?? {}) as StoredAnswers}
       initialPlan={plan.success ? plan.data : null}
       isRedo={Boolean(profile.onboarding_completed_at)}
@@ -34,6 +36,7 @@ export default async function OnboardingPage() {
       programmeSteps={offer.steps}
       name={profile.display_name ?? ""}
       locale={(await getLocale()) === "pt" ? "pt" : "en"}
-    />
+      />
+    </div>
   );
 }

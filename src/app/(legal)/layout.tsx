@@ -11,7 +11,8 @@ export default async function LegalLayout({
 }) {
   const t = await getT();
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh" data-glass>
+      <div className="glass-field" aria-hidden />
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5 sm:px-8">
           <Link href="/" aria-label={t("ASCEND home")}>

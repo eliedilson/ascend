@@ -105,7 +105,8 @@ function Section({
 export default async function LandingPage() {
   const t = await getT();
   return (
-    <div className="relative min-h-dvh overflow-hidden">
+    <div className="relative min-h-dvh overflow-hidden" data-glass>
+      <div className="glass-field" aria-hidden />
       <PwaSetup />
       <DeletedNotice />
       <div className="grid-backdrop pointer-events-none absolute inset-x-0 top-0 h-[900px]" aria-hidden />
