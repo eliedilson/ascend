@@ -181,5 +181,52 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
     await fc.close();
   }
 
+  // ───────────── feedback: a few lines from inside the app, read in Admin
+  {
+    const email = `an_fb_${stamp}@example.com`; await auth('signup', email);
+    const U = psql(`select id from auth.users where email='${email}'`);
+    psql(`update profiles set onboarding_completed_at = now(), display_name = 'Graça' where id='${U}'`);
+    const tokU = (await auth('token?grant_type=password', email)).access_token;
+    const call = async (tok, fn, body) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+    check('nobody signed out can send feedback', (await call(null, 'send_feedback', { p_message: 'hello there' })).status >= 400);
+    check('a member cannot read other people’s feedback', (await call(tokU, 'admin_feedback', { p_status: 'open' })).status >= 400);
+    const direct = await fetch(`${API}/rest/v1/feedback?select=*`, { headers: { apikey: ANON, Authorization: 'Bearer ' + tokU } });
+    check('the table itself is closed to members', direct.status >= 400, direct.status);
+    check('two characters are not feedback', (await call(tokU, 'send_feedback', { p_message: 'ab' })).status >= 400);
+
+    const uc = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-PT' }); const up = await uc.newPage();
+    await up.goto(B + '/login'); await up.fill('#email', email); await up.fill('#password', 'correct-horse-9'); await up.click('button[type=submit]');
+    await up.waitForURL('**/dashboard'); await up.waitForLoadState('networkidle');
+    await up.click('[data-nav-more]'); await up.click('#nav-more a:has-text("Enviar opinião")');
+    await up.waitForSelector('[data-feedback-form]');
+    check('“Send feedback” is under More and remembers the page it was opened from', /\/feedback\?from=%2Fdashboard$/.test(up.url()), up.url());
+    check('nothing can be sent while the box is empty', await up.isDisabled('[data-feedback-send]'));
+    check('the form says who will read it', /Vai para a equipa da ASCEND com o teu nome\. Mais ninguém a vê\./.test(await up.locator('[data-feedback-form]').innerText()));
+    await up.fill('#feedback-text', 'Gostava de ver os desafios da minha equipa no início.\nObrigada!');
+    await up.click('[data-feedback-send]'); await up.waitForSelector('[data-feedback-sent]');
+    check('sending thanks the person', /Enviado\. Obrigado\./.test(await up.locator('[data-feedback-sent]').innerText()));
+    check('it is stored with the page and the language', psql(`select message || '|' || page || '|' || locale || '|' || status from feedback where user_id='${U}'`) === 'Gostava de ver os desafios da minha equipa no início.\nObrigada!|/dashboard|pt|open');
+    check('each admin is told, the sender is not', psql(`select count(*) from notifications where title='New feedback from Graça' and link='/admin/feedback' and user_id='${A}'`) === '1' && psql(`select count(*) from notifications where title like 'New feedback%' and user_id='${U}'`) === '0');
+    psql(`insert into feedback (user_id, message) select '${U}', 'filler ' || g from generate_series(1, 4) g`);
+    await up.click('[data-feedback-sent] button'); await up.fill('#feedback-text', 'Uma sexta mensagem'); await up.click('[data-feedback-send]');
+    await up.waitForSelector('[data-feedback-form] [role=alert]');
+    check('a sixth message the same day waits for tomorrow, said in Portuguese', /Já enviaste cinco mensagens hoje; a próxima pode seguir amanhã\./.test(await up.locator('[data-feedback-form] [role=alert]').innerText()) && psql(`select count(*) from feedback where user_id='${U}'`) === '5');
+    await up.screenshot({ path: OUT + '20-feedback.png' });
+    await uc.close();
+    psql(`delete from feedback where message like 'filler %'`);
+
+    await page.goto(B + '/admin/feedback'); await page.waitForSelector('[data-feedback=list]');
+    const row = await page.locator('[data-feedback-row]').first().innerText();
+    check('Admin → Feedback shows the message, who wrote it and from where', /Graça/.test(row) && /from \/dashboard/.test(row) && /PT/.test(row) && /Gostava de ver os desafios da minha equipa no início\./.test(row), row.replace(/\s+/g, ' ').slice(0, 200));
+    check('Feedback is in the admin tabs', (await page.locator('nav[aria-label="Admin sections"] a[href="/admin/feedback"]').count()) === 1);
+    await page.screenshot({ path: OUT + '20-admin-feedback.png', fullPage: true });
+    await page.click('[data-feedback-row] button:has-text("Mark done")'); await page.waitForSelector('[data-feedback=empty]');
+    check('marking it done clears the list', psql(`select status || '|' || (done_at is not null) from feedback where user_id='${U}'`) === 'done|true');
+    await page.goto(B + '/admin/feedback?status=done'); await page.waitForSelector('[data-feedback-row]');
+    await page.click('[data-feedback-row] button:has-text("Reopen")'); await page.waitForSelector('[data-feedback=empty]');
+    check('and it can be reopened', psql(`select status from feedback where user_id='${U}'`) === 'open');
+    check('a member cannot mark feedback done', (await call(tokU, 'admin_resolve_feedback', { p_id: psql(`select id from feedback where user_id='${U}'`), p_done: true })).status >= 400);
+  }
+
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

@@ -216,6 +216,11 @@ export async function resolveError(id: string, resolved: boolean): Promise<Admin
   return done(await call("admin_resolve_error", { p_error: id, p_resolved: resolved }, "The error could not be updated. Try again."));
 }
 
+export async function resolveFeedback(id: string, isDone: boolean): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  return done(await call("admin_resolve_feedback", { p_id: id, p_done: isDone }, "The feedback could not be updated. Try again."));
+}
+
 // ───────────────────────────── Premium (manual payments) ─────────────────────────────
 const reason = z.string().trim().min(3, "Give a reason of at least 3 characters.").max(500, "Keep the reason under 500 characters.");
 

@@ -15,6 +15,7 @@ const TABS = [
   { href: "/admin/seasons", label: "Seasons" },
   { href: "/admin/programmes", label: "Programmes" },
   { href: "/admin/emails", label: "Emails" },
+  { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/errors", label: "Errors" },
   { href: "/admin/system", label: "System" },
   { href: "/admin/launch", label: "Launch check" },

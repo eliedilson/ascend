@@ -208,7 +208,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('the sidebar shows five places', shown.join() === '/dashboard,/challenges,/coach,/squad,/journey', shown.join());
   check('the rest is under “More”, closed', (await page.locator('[data-nav-more]').getAttribute('aria-expanded')) === 'false' && !(await page.locator('aside nav a[href="/money"]').isVisible()));
   await page.click('[data-nav-more]');
-  check('“More” opens Dream Builder, Money, Library and Community', (await page.locator('#nav-more a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')).join())) === '/dreams,/money,/library,/community');
+  check('“More” opens Dream Builder, Money, Library, Community and Send feedback', (await page.locator('#nav-more a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href').split('?')[0]).join())) === '/dreams,/money,/library,/community,/feedback');
   await page.click('[data-nav-more]');
   await page.goto(B + '/money'); await page.waitForLoadState('networkidle');
   check('a page from “More” keeps the list open and marks itself', (await page.locator('aside nav a[href="/money"]').getAttribute('aria-current')) === 'page' && await page.locator('aside nav a[href="/money"]').isVisible());

@@ -88,6 +88,15 @@ export async function getFirstWeek(): Promise<FirstWeek | null> {
   return data as FirstWeek;
 }
 
+export type FeedbackRow = { id: string; user_id: string; name: string; message: string; page: string | null; locale: string | null; status: "open" | "done"; created_at: string; open_count: number };
+/** Null before the feedback database file is run. */
+export async function getFeedback(status: "open" | "done"): Promise<FeedbackRow[] | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_feedback", { p_status: status });
+  if (error) return null;
+  return (data ?? []) as FeedbackRow[];
+}
+
 export const USER_FILTERS = ["all", "reported", "suspended", "admins", "not_onboarded"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 export type AdminUserRow = {

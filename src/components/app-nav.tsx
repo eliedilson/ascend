@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Compass, Globe, Menu, LayoutDashboard, LibraryBig, MessagesSquare, Mountain, Shield, Target, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronDown, Compass, Globe, Menu, LayoutDashboard, LibraryBig, MessageSquareText, MessagesSquare, Mountain, Shield, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -24,7 +24,11 @@ const MORE: Item[] = [
   { href: "/money", label: "Money", short: "Money", icon: Wallet, mobile: false },
   { href: "/library", label: "Library", short: "Library", icon: LibraryBig, mobile: false },
   { href: "/community", label: "Community", short: "Community", icon: Globe, mobile: false },
+  { href: "/feedback", label: "Send feedback", short: "Feedback", icon: MessageSquareText, mobile: false },
 ];
+
+/** The feedback page is told which page the person came from, so the team knows what the words are about. */
+const target = (href: string, pathname: string) => (href === "/feedback" && pathname !== "/feedback" ? `/feedback?from=${encodeURIComponent(pathname)}` : href);
 
 const ADMIN: Item = { href: "/admin", label: "Admin", short: "Admin", icon: Shield, mobile: false };
 const MORE_KEY = "ascend_nav_more";
@@ -59,7 +63,7 @@ export function SidebarNav({ admin = false }: { admin?: boolean }) {
     return (
       <Link
         key={href}
-        href={href}
+        href={target(href, pathname)}
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex h-10 items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors",
@@ -137,7 +141,7 @@ export function MobileMore({ admin = false }: { admin?: boolean }) {
             return (
               <Link
                 key={href}
-                href={href}
+                href={target(href, pathname)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setOpenAt(null)}
                 className={cn("flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium", active ? "bg-surface-2 text-ink" : "text-ink-muted hover:bg-surface-2/60 hover:text-ink")}
