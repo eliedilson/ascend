@@ -60,6 +60,14 @@ export async function runDailyJob(admin: SupabaseClient, origin: string, trigger
       },
       () => undefined,
     );
+    // The first week: one short note on days 2 to 7, only to someone who has not logged yet that day.
+    // Before its database file is run this function does not exist either.
+    await admin.rpc("first_week_notices").then(
+      ({ error: firstError }) => {
+        if (firstError && !["PGRST202", "42883"].includes(firstError.code ?? "")) console.error("[job/daily] first-week notes:", firstError.message);
+      },
+      () => undefined,
+    );
     // Voice notes given as proof are deleted 30 days after their challenge is closed, as people were told.
     // The file goes first; only then does the proof forget where it was.
     await removeOldVoiceNotes(admin).catch((e) => console.error("[job/daily] voice notes:", e instanceof Error ? e.message : e));

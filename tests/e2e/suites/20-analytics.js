@@ -116,5 +116,70 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
   await page.goto(B + '/admin/analytics'); await page.waitForSelector('[data-analytics=ready]');
   check('and comes back once it is there', true);
 
+  // ───────────── the first week: one note a day on days 2 to 7, and the numbers that say whether it works
+  {
+    const LD = `(now() at time zone 'Africa/Luanda')::date`;
+    const at = (daysAgo) => `((${LD} - ${daysAgo})::timestamp + interval '10 hours') at time zone 'Africa/Luanda'`;
+    const noon = (plus = 0) => `((${LD} + ${plus})::timestamp + interval '12 hours') at time zone 'Africa/Luanda'`;
+    const rpcA = async (fn) => (await rpc(tokA, fn));
+    check('nobody but the scheduled job can send first-week notes', (await rpcA('first_week_notices')).status >= 400 && (await rpc(null, 'first_week_notices')).status >= 400);
+    check('nobody signed out can read the first-week numbers', (await rpc(null, 'admin_first_week')).status >= 400);
+    const f0 = (await rpcA('admin_first_week')).body;
+    check('an admin can read them, counts only', f0 && typeof f0.started === 'number' && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(JSON.stringify(f0)), JSON.stringify(f0));
+    const F = {};
+    for (const k of ['open', 'logged', 'empty', 'old', 'paused']) { const e = `an_f_${k}_${stamp}@example.com`; await auth('signup', e); F[k] = psql(`select id from auth.users where email='${e}'`); }
+    psql(`update profiles set onboarding_completed_at = ${at(1)}, display_name = 'Fia' where id in ('${F.open}', '${F.logged}', '${F.paused}');
+          update profiles set onboarding_completed_at = ${at(3)} where id = '${F.empty}';
+          update profiles set onboarding_completed_at = ${at(8)} where id = '${F.old}';`);
+    const run = {};
+    for (const k of ['open', 'logged', 'old', 'paused']) {
+      const ch = psql(`insert into challenges (creator_id, title, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level) values ('${F[k]}', 'Caminhar 20 minutos', '{body}', 1, 'daily', 30, 'sessions', 30, 'reflection', 'self') returning id`).split('\n')[0];
+      run[k] = psql(`insert into user_challenges (user_id, challenge_id, status, start_date, deadline) values ('${F[k]}', '${ch}', 'active', ${LD} - 1, ${LD} + 29) returning id`).split('\n')[0];
+    }
+    psql(`set ascend.moving_dates = 'on'; update user_challenges set paused_at = now() where id = '${run.paused}'`);
+    psql(`insert into progress_logs (user_challenge_id, user_id, amount, logged_on) values ('${run.logged}', '${F.logged}', 1, ${LD})`);
+    const notes = (id) => psql(`select coalesce(string_agg(title || '|' || body || '|' || link || '|' || email_status, ' ;; ' order by created_at), '') from notifications where user_id='${id}' and type='first_week'`);
+    psql(`select public.first_week_notices(((${LD})::timestamp + interval '2 hours') at time zone 'Africa/Luanda')`);
+    check('no note is sent in the night', notes(F.open) === '');
+    psql(`select public.first_week_notices(${noon()})`);
+    check('on day 2 someone who has not logged gets one note naming their challenge', notes(F.open) === 'Day 2: Caminhar 20 minutos|Yesterday you started. One tap today keeps it going.|/dashboard|none', notes(F.open));
+    check('someone who already logged today gets none', notes(F.logged) === '');
+    check('someone who never started anything is invited to start, in one line', notes(F.empty) === 'Day 4: nothing is running yet|Say one thing you want to do, in a line, and it starts.|/challenges/new|none', notes(F.empty));
+    check('after day 7 the notes have stopped', notes(F.old) === '');
+    check('a paused challenge is left alone', notes(F.paused) === '');
+    psql(`select public.first_week_notices(${noon()})`);
+    check('a second run the same day sends nothing more', Number(psql(`select count(*) from notifications where type='first_week'`)) === 2);
+    psql(`select public.first_week_notices(${noon(2)})`);
+    check('the one who never started is asked on days 2, 4 and 7 only', notes(F.empty).split(' ;; ').length === 1 && /Day 4: Caminhar/.test(notes(F.open)), notes(F.empty));
+    psql(`insert into notification_prefs (user_id, type, in_app, email, push) values ('${F.open}', 'first_week', false, false, false)`);
+    psql(`select public.first_week_notices(${noon(3)})`);
+    check('with the switch off, nothing more arrives', notes(F.open).split(' ;; ').length === 2, notes(F.open));
+    psql(`delete from notifications where type='first_week' and not (user_id = '${F.open}' and dedupe_key = 'first-week:2') and not (user_id = '${F.empty}' and dedupe_key = 'first-week:4')`);
+
+    // the numbers
+    psql(`insert into progress_logs (user_challenge_id, user_id, amount, logged_on) values ('${run.open}', '${F.open}', 1, ${LD})`);
+    const f1 = (await rpcA('admin_first_week')).body;
+    check('the numbers count who started', f1.started === f0.started + 5 && f1.day2.of === f0.day2.of + 5, JSON.stringify(f1));
+    check('who came back on day 2', f1.day2.n === f0.day2.n + 2, JSON.stringify(f1.day2));
+    check('later steps count only people who have been here long enough', f1.three_days.of === f0.three_days.of + 1 && f1.week2.of === f0.week2.of, JSON.stringify(f1));
+    check('and how many notes were followed by a log the same day', f1.notes.sent === 2 && f1.notes.followed === 1, JSON.stringify(f1.notes));
+    await page.goto(B + '/admin/analytics'); await page.waitForSelector('[data-chart="first-week"]');
+    const card = await page.locator('[data-chart="first-week"]').innerText();
+    check('Analytics shows the first week', new RegExp(`${f1.day2.n} of ${f1.day2.of}`).test(await page.locator('[data-first-week=day2]').innerText()) && /2 first-week notes sent; 1 \(50%\) were followed by a log the same day/.test(card), card.replace(/\s+/g, ' ').slice(0, 300));
+    check('a step nobody is old enough for says so', f1.week2.of > 0 || /Nobody has been here long enough yet/.test(await page.locator('[data-first-week=week2]').innerText()));
+    await page.screenshot({ path: OUT + '20-first-week.png', fullPage: true });
+
+    // the person reads the note in their own language, and has a switch for it
+    const fc = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-PT' }); const fp = await fc.newPage();
+    await fp.goto(B + '/login'); await fp.fill('#email', `an_f_open_${stamp}@example.com`); await fp.fill('#password', 'correct-horse-9'); await fp.click('button[type=submit]');
+    await fp.waitForURL('**/dashboard');
+    await fp.goto(B + '/notifications'); await fp.waitForSelector('main li');
+    const seen = await fp.locator('main').innerText();
+    check('the note is shown in Portuguese, with the person’s own title kept', /Dia 2: Caminhar 20 minutos/.test(seen) && /Ontem começaste\. Um toque hoje mantém o ritmo\./.test(seen), seen.slice(0, 300));
+    await fp.goto(B + '/profile'); await fp.waitForSelector('main');
+    check('Profile has a switch for the first-week notes', /Notas da primeira semana/.test(await fp.locator('main').innerText()));
+    await fc.close();
+  }
+
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

@@ -45,10 +45,10 @@ export async function saveNotificationPrefs(input: unknown): Promise<Result> {
   if (!parsed.success) return { ok: false, error: t("Those settings were not valid.") };
   const { supabase, user } = await session();
   if (!user) return expired();
-  const { error } = await supabase.from("notification_prefs").upsert(
-    parsed.data.map((p) => ({ ...p, user_id: user.id })),
-    { onConflict: "user_id,type" },
-  );
+  const save = (rows: typeof parsed.data) => supabase.from("notification_prefs").upsert(rows.map((p) => ({ ...p, user_id: user.id })), { onConflict: "user_id,type" });
+  let { error } = await save(parsed.data);
+  // Before the first-week database file is run, that one kind cannot be stored: save the rest.
+  if (error?.code === "23514") ({ error } = await save(parsed.data.filter((p) => p.type !== "first_week")));
   if (error) return { ok: false, error: t("Your settings could not be saved. Try again.") };
   revalidatePath("/profile");
   return { ok: true };

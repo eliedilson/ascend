@@ -36,6 +36,7 @@ export const LATER_MIGRATIONS: { file: string; label: string }[] = [
   { file: "20270125000001_one_weekly_message.sql", label: "One weekly message" },
   { file: "20270126000001_quick_start.sql", label: "Start with one challenge" },
   { file: "20270127000001_follow_on_programmes.sql", label: "Second-month programmes" },
+  { file: "20270128000001_first_week.sql", label: "The first week" },
 ];
 
 export function withExpected(found: { file: string; label: string; ok: boolean }[]): { file: string; label: string; ok: boolean }[] {

@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   "report_ready",
   "achievement",
   "announcement",
+  "first_week",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 /** Notifications about payments and premium dates. They have no setting of their own: always shown in the app, not emailed by default. */
@@ -31,6 +32,7 @@ export const NOTIFICATION_META: Record<NotificationType, { label: string; hint: 
   report_ready: { label: "Reports ready", hint: "Your weekly and monthly reports.", emailDefault: true },
   achievement: { label: "Badges and level-ups", hint: "When you earn a badge or reach a new level.", emailDefault: false },
   announcement: { label: "ASCEND announcements", hint: "Occasional news from the ASCEND team.", emailDefault: false },
+  first_week: { label: "First-week notes", hint: "One short note a day in your first week, only on a day you have not logged yet. They stop after day 7.", emailDefault: false },
 };
 
 export type Notification = {

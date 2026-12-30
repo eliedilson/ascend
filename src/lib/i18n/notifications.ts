@@ -47,6 +47,10 @@ function title(t: T, text: string): string {
   if (m) return t("Week {n} of “{title}” is open", { n: m[1], title: t(m[2]) });
   m = /^(.+) started “(.+)”$/.exec(text);
   if (m) return t("{name} started “{title}”", { name: m[1], title: t(m[2]) });
+  m = /^Day (\d): nothing is running yet$/.exec(text);
+  if (m) return t("Day {n}: nothing is running yet", { n: m[1] });
+  m = /^Day (\d): (.+)$/.exec(text);
+  if (m) return t("Day {n}: {title}", { n: m[1], title: t(m[2]) });
   m = /^Your premium ends in (\d+) days$/.exec(text);
   if (m) return t("Your premium ends in {n} days", { n: m[1] });
   for (const tail of AFTER_NAME) if (text.endsWith(tail) && text.length > tail.length) return t(`{name}${tail}`, { name: text.slice(0, -tail.length) });

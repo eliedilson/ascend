@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/ui/card";
-import { getAnalytics, type Analytics } from "@/lib/admin-data";
+import { getAnalytics, getFirstWeek, type Analytics } from "@/lib/admin-data";
 
 export const metadata: Metadata = { title: "Analytics · Admin" };
 
@@ -65,7 +65,7 @@ function WeeklyBars({ id, eyebrow, title, weeks, pick, note }: { id: string; eye
 }
 
 export default async function AdminAnalyticsPage() {
-  const a = await getAnalytics();
+  const [a, first] = await Promise.all([getAnalytics(), getFirstWeek()]);
 
   if (!a) {
     return (
@@ -225,6 +225,40 @@ export default async function AdminAnalyticsPage() {
           <p className="mt-4 text-xs text-ink-faint">The two times are medians: half of people were faster, half slower.</p>
         </Card>
       </div>
+
+      {first ? (
+        <Card data-chart="first-week">
+          <CardHeader eyebrow={`People who started since ${first.since}`} title="The first week" />
+          {first.started ? (
+            <>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 text-sm lg:grid-cols-4">
+                {[
+                  { id: "day1", label: "Logged on their first day", n: first.day1, of: first.started },
+                  { id: "day2", label: "Came back on day 2", n: first.day2.n, of: first.day2.of },
+                  { id: "three_days", label: "Logged on 3+ days of week 1", n: first.three_days.n, of: first.three_days.of },
+                  { id: "week2", label: "Still logging in week 2", n: first.week2.n, of: first.week2.of },
+                ].map((step) => (
+                  <div key={step.id} data-first-week={step.id}>
+                    <dt className="text-ink-muted">{step.label}</dt>
+                    <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{step.of ? `${pct(step.n, step.of)}%` : "—"}</dd>
+                    <dd className="text-xs tabular-nums text-ink-faint">
+                      {step.of ? `${step.n} of ${step.of}` : "Nobody has been here long enough yet"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-5 text-xs text-ink-faint" data-first-week="notes">
+                {first.notes.sent
+                  ? `${first.notes.sent} first-week ${first.notes.sent === 1 ? "note" : "notes"} sent; ${first.notes.followed} (${pct(first.notes.followed, first.notes.sent)}%) were followed by a log the same day.`
+                  : "No first-week notes have gone out yet. They are sent by the morning job on days 2 to 7, only to people who have not logged that day."}{" "}
+                Each step counts only the people who have been here long enough for it.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-ink-muted">Nobody has started in the last eight weeks.</p>
+          )}
+        </Card>
+      ) : null}
 
       <p className="text-xs text-ink-faint">Counts only. Money amounts, proofs, chat and coach conversations are never shown to admins.</p>
     </div>

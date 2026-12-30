@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, BadgeCheck, Bell, Hourglass, Megaphone, Lightbulb, CalendarClock, FileText, Flame, Handshake, Receipt, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { Award, BadgeCheck, Bell, Hourglass, Megaphone, Lightbulb, CalendarClock, FileText, Flame, Handshake, Receipt, ShieldCheck, Sunrise, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ const ICONS: Record<AnyNotificationType, LucideIcon> = {
   report_ready: FileText,
   achievement: Award,
   announcement: Megaphone,
+  first_week: Sunrise,
   premium_receipt: Receipt,
   premium_approved: BadgeCheck,
   premium_rejected: Receipt,

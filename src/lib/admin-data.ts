@@ -77,6 +77,17 @@ export async function getAnalytics(): Promise<Analytics | null> {
   return data as Analytics;
 }
 
+type Share = { of: number; n: number };
+/** People who started in the last eight weeks; each step counted over those for whom it was already possible. */
+export type FirstWeek = { since: string; started: number; day1: number; day2: Share; three_days: Share; week2: Share; notes: { sent: number; followed: number } };
+/** Null before the first-week database file is run. */
+export async function getFirstWeek(): Promise<FirstWeek | null> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("admin_first_week");
+  if (error || !data) return null;
+  return data as FirstWeek;
+}
+
 export const USER_FILTERS = ["all", "reported", "suspended", "admins", "not_onboarded"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 export type AdminUserRow = {
