@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -15,6 +16,7 @@ export function FeedbackForm({ from }: { from: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
   if (sent) {
     return (
@@ -49,6 +51,7 @@ export function FeedbackForm({ from }: { from: string | null }) {
           const result = await sendFeedback(text, from);
           if (!result.ok) return setError(result.error);
           setSent(true);
+          router.refresh();
         });
       }}
       data-feedback-form

@@ -88,7 +88,7 @@ export async function getFirstWeek(): Promise<FirstWeek | null> {
   return data as FirstWeek;
 }
 
-export type FeedbackRow = { id: string; user_id: string; name: string; message: string; page: string | null; locale: string | null; status: "open" | "done"; created_at: string; open_count: number };
+export type FeedbackRow = { id: string; user_id: string; name: string; message: string; page: string | null; locale: string | null; status: "open" | "done"; created_at: string; open_count: number; /** Absent before the answering database file is run. */ reply?: string | null; replied_at?: string | null };
 /** Null before the feedback database file is run. */
 export async function getFeedback(status: "open" | "done"): Promise<FeedbackRow[] | null> {
   const { supabase } = await requireAdmin();

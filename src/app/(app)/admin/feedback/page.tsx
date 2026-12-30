@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { getFeedback, requireAdmin } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
+import { ReplyBox } from "./reply-box";
 import { FeedbackDone } from "./resolve-button";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Luanda" });
@@ -15,7 +16,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Feedback</h1>
-        <p className="mt-2 max-w-2xl text-ink-muted">What people wrote from “Send feedback” in the app, newest first. Times are Luanda time.</p>
+        <p className="mt-2 max-w-2xl text-ink-muted">What people wrote from “Send feedback” in the app, newest first. Answering one notifies the person and marks it done. Times are Luanda time.</p>
       </div>
 
       {rows === null ? (
@@ -52,6 +53,15 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
                       {f.locale ? ` · ${f.locale.toUpperCase()}` : ""}
                     </p>
                     <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{f.message}</p>
+                    {f.reply ? (
+                      <div className="mt-3 border-l-2 border-primary pl-3" data-feedback-answer>
+                        <p className="text-xs text-ink-faint">Answered{f.replied_at ? ` · ${when(f.replied_at)}` : ""}</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-muted">{f.reply}</p>
+                      </div>
+                    ) : null}
+                    <div className="mt-3 flex flex-wrap items-start gap-2">
+                      <ReplyBox id={f.id} name={f.name} current={f.reply ?? null} />
+                    </div>
                   </div>
                   <FeedbackDone id={f.id} done={f.status === "done"} />
                 </li>

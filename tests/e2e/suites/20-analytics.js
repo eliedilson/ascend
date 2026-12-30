@@ -224,6 +224,34 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
     check('marking it done clears the list', psql(`select status || '|' || (done_at is not null) from feedback where user_id='${U}'`) === 'done|true');
     await page.goto(B + '/admin/feedback?status=done'); await page.waitForSelector('[data-feedback-row]');
     await page.click('[data-feedback-row] button:has-text("Reopen")'); await page.waitForSelector('[data-feedback=empty]');
+
+    // answering: the person is told, in the admin's own words, and the feedback is done
+    const FID = psql(`select id from feedback where user_id='${U}'`);
+    check('a member cannot answer feedback', (await call(tokU, 'admin_reply_feedback', { p_id: FID, p_reply: 'hello' })).status >= 400 && psql(`select count(*) from feedback where reply is not null`) === '0');
+    await page.goto(B + '/admin/feedback'); await page.waitForSelector('[data-feedback-row]');
+    await page.click('[data-feedback-reply-open]'); await page.waitForSelector('[data-feedback-reply-form]');
+    check('an empty answer cannot be sent', await page.isDisabled('[data-feedback-reply-form] button[type=submit]'));
+    await page.fill('[data-feedback-reply-form] textarea', 'Boa ideia, Graça. Já está na lista para janeiro.');
+    await page.click('[data-feedback-reply-form] button[type=submit]'); await page.waitForSelector('[data-feedback=empty]');
+    check('answering stores the answer and marks the feedback done', psql(`select reply || '|' || status || '|' || (replied_at is not null) || '|' || (replied_by = '${A}') from feedback where id='${FID}'`) === 'Boa ideia, Graça. Já está na lista para janeiro.|done|true|true');
+    check('the person is notified with the answer itself', psql(`select title || '|' || body || '|' || link from notifications where user_id='${U}' and dedupe_key='feedback-reply:${FID}'`) === 'The ASCEND team answered your feedback|Boa ideia, Graça. Já está na lista para janeiro.|/feedback');
+    await page.goto(B + '/admin/feedback?status=done'); await page.waitForSelector('[data-feedback-answer]');
+    check('the Done list shows what was answered', /Answered/.test(await page.locator('[data-feedback-answer]').innerText()) && /Já está na lista para janeiro/.test(await page.locator('[data-feedback-answer]').innerText()));
+    await page.click('[data-feedback-reply-open]'); await page.fill('[data-feedback-reply-form] textarea', 'Boa ideia, Graça. Chega em janeiro.'); await page.click('[data-feedback-reply-form] button[type=submit]');
+    await page.waitForSelector('[data-feedback-answer]:has-text("Chega em janeiro")');
+    check('an answer can be corrected, and the person is not told twice', psql(`select count(*) from notifications where user_id='${U}' and title='The ASCEND team answered your feedback'`) === '1');
+    const rc = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-PT' }); const rp = await rc.newPage();
+    await rp.goto(B + '/login'); await rp.fill('#email', email); await rp.fill('#password', 'correct-horse-9'); await rp.click('button[type=submit]');
+    await rp.waitForURL('**/dashboard');
+    await rp.goto(B + '/notifications'); await rp.waitForSelector('main li');
+    check('the notification reads in Portuguese', /A equipa da ASCEND respondeu à tua opinião/.test(await rp.locator('main').innerText()));
+    await rp.goto(B + '/feedback'); await rp.waitForSelector('[data-my-answer]');
+    const mine = await rp.locator('[data-my-feedback]').innerText();
+    check('the feedback page keeps the message and its answer', /O que enviaste/.test(mine) && /Gostava de ver os desafios/.test(mine) && /A equipa da ASCEND respondeu/.test(mine) && /Chega em janeiro/.test(mine), mine.replace(/\s+/g, ' ').slice(0, 300));
+    await rp.screenshot({ path: OUT + '20-feedback-answer.png', fullPage: true });
+    await rc.close();
+    await page.goto(B + '/admin/feedback?status=done'); await page.waitForSelector('[data-feedback-row]');
+    await page.click('[data-feedback-row] button:has-text("Reopen")'); await page.waitForSelector('[data-feedback=empty]');
     check('and it can be reopened', psql(`select status from feedback where user_id='${U}'`) === 'open');
     check('a member cannot mark feedback done', (await call(tokU, 'admin_resolve_feedback', { p_id: psql(`select id from feedback where user_id='${U}'`), p_done: true })).status >= 400);
   }

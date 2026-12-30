@@ -216,6 +216,14 @@ export async function resolveError(id: string, resolved: boolean): Promise<Admin
   return done(await call("admin_resolve_error", { p_error: id, p_resolved: resolved }, "The error could not be updated. Try again."));
 }
 
+/** Answers a piece of feedback: the person is notified and the feedback is marked done. */
+export async function replyFeedback(id: string, reply: string): Promise<AdminResult> {
+  if (!uuid.safeParse(id).success) return NOT_FOUND;
+  const text = z.string().trim().min(2, "Write the answer first.").max(1000, "Keep the answer under 1000 characters.").safeParse(reply);
+  if (!text.success) return { ok: false, error: text.error.issues[0]?.message ?? "That was not valid." };
+  return done(await call("admin_reply_feedback", { p_id: id, p_reply: text.data }, "The answer could not be sent. If the answering database file has not been run yet, run it first."));
+}
+
 export async function resolveFeedback(id: string, isDone: boolean): Promise<AdminResult> {
   if (!uuid.safeParse(id).success) return NOT_FOUND;
   return done(await call("admin_resolve_feedback", { p_id: id, p_done: isDone }, "The feedback could not be updated. Try again."));
