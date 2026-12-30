@@ -10,6 +10,8 @@ import { LifeRadar } from "@/components/life-radar";
 import { PageHeader } from "@/components/page-header";
 import { PillarIcon } from "@/components/pillar";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Fold } from "@/components/ui/fold";
+import { FoldHash } from "@/components/ui/fold-hash";
 import { cn } from "@/lib/cn";
 import { getBadges, getJourneyAnalytics } from "@/lib/coach-data";
 import { getLevels, getPillarScores, getSession } from "@/lib/data";
@@ -45,6 +47,7 @@ export default async function JourneyPage() {
   const records = await getRecords();
   const t = await getT();
   const earned = badges.filter((b) => b.earned_at).length;
+  const lastBadge = badges.filter((b) => b.earned_at).sort((a, b) => (b.earned_at ?? "").localeCompare(a.earned_at ?? ""))[0];
   const maxXp = Math.max(1, ...analytics.weeks.map((w) => w.xp));
   const maxPillar = Math.max(1, ...PILLARS.map((p) => analytics.byPillar[p]));
   const state = levelState(levels, profile.level, profile.xp, scores);
@@ -98,8 +101,8 @@ export default async function JourneyPage() {
         </div>
       </div>
 
-      <Card className="mt-4">
-        <CardHeader title={t("Levels")} />
+      <FoldHash />
+      <Fold id="levels" className="mt-4" title={t("Levels")} summary={state.next ? t("Next: {title} at {xp} XP", { title: t(state.next.title), xp: t.num(state.next.xp_required) }) : t("You are at the top level.")}>
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {levels.map((l) => {
             const reached = l.level <= profile.level;
@@ -126,12 +129,18 @@ export default async function JourneyPage() {
             );
           })}
         </ol>
-      </Card>
+      </Fold>
 
+      <Fold
+        id="numbers"
+        className="mt-4"
+        title={t("Your numbers")}
+        summary={t.n(analytics.totals.activeDays30, "{verified} verified · {n} active day in the last 30", "{verified} verified · {n} active days in the last 30", { verified: String(analytics.totals.verified), n: String(analytics.totals.activeDays30) })}
+      >
       {records.length ? (
-        <Card className="mt-4" data-records>
-          <CardHeader title={t("Personal records")} />
-          <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
+        <section className="mb-6" data-records>
+          <h3 className="text-sm font-semibold text-ink">{t("Personal records")}</h3>
+          <p className="mb-3 mt-0.5 text-sm text-ink-muted">{t("Measured against nobody but you.")}</p>
           <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {records.map((r) => (
               <div key={r.key} className="min-w-0 rounded-[10px] bg-surface-2/60 px-3.5 py-3" data-record={r.key}>
@@ -150,35 +159,11 @@ export default async function JourneyPage() {
               </div>
             ))}
           </dl>
-        </Card>
+        </section>
       ) : null}
-
-      <Card className="mt-4 scroll-mt-24" id="achievements">
-        <CardHeader title={t("Badges · {earned} of {total}", { earned, total: badges.length })} />
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {badges.map((b) => {
-            return (
-              <li key={b.id} className={cn("flex items-start gap-3 rounded-[10px] border px-3.5 py-3", b.earned_at ? "border-line bg-surface-2/60" : "border-dashed border-line opacity-60")}>
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-ink-muted"
-                  data-badge-tile={b.earned_at ? "earned" : "locked"}
-                >
-                  {b.earned_at ? <BadgeIcon icon={b.icon} size={18} /> : <Lock size={15} className="text-ink-faint" aria-hidden />}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink">{t(b.name)}</p>
-                  <p className="text-sm text-ink-muted">{badgeDescription(b.description, t)}</p>
-                  <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? t("Earned {date}", { date: t.date(b.earned_at.slice(0, 10)) }) : t("Not earned yet")}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card className="min-w-0">
-          <CardHeader title={t("XP earned, last 8 weeks")} />
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+        <section className="min-w-0">
+          <h3 className="mb-3 text-sm font-semibold text-ink">{t("XP earned, last 8 weeks")}</h3>
           {analytics.weeks.some((w) => w.xp > 0) ? (
             <ol className="flex h-40 items-end gap-2" aria-label={t("XP earned per week")}>
               {analytics.weeks.map((w) => (
@@ -209,10 +194,9 @@ export default async function JourneyPage() {
               <dd className="mt-0.5 text-lg tabular-nums text-ink">{analytics.totals.activeDays30}</dd>
             </div>
           </dl>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardHeader title={t("Verified challenges by pillar")} />
+        </section>
+        <section className="min-w-0">
+          <h3 className="mb-3 text-sm font-semibold text-ink">{t("Verified challenges by pillar")}</h3>
           <ul className="space-y-3">
             {PILLARS.map((p) => (
               <li key={p} className="flex items-center gap-3 text-sm">
@@ -227,13 +211,40 @@ export default async function JourneyPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       </div>
+      </Fold>
+
+      <Fold
+        id="achievements"
+        className="mt-4"
+        title={t("Badges · {earned} of {total}", { earned, total: badges.length })}
+        summary={lastBadge ? t("Latest: {name}", { name: t(lastBadge.name) }) : t("None earned yet. The first comes with your first verified challenge.")}
+      >
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {badges.map((b) => {
+            return (
+              <li key={b.id} className={cn("flex items-start gap-3 rounded-[10px] border px-3.5 py-3", b.earned_at ? "border-line bg-surface-2/60" : "border-dashed border-line opacity-60")}>
+                <span
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-ink-muted"
+                  data-badge-tile={b.earned_at ? "earned" : "locked"}
+                >
+                  {b.earned_at ? <BadgeIcon icon={b.icon} size={18} /> : <Lock size={15} className="text-ink-faint" aria-hidden />}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">{t(b.name)}</p>
+                  <p className="text-sm text-ink-muted">{badgeDescription(b.description, t)}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint">{b.earned_at ? t("Earned {date}", { date: t.date(b.earned_at.slice(0, 10)) }) : t("Not earned yet")}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Fold>
 
       {pictures.length ? (
-        <Card className="mt-4">
-          <CardHeader title={t("What you did, in pictures")} />
-          <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("The photos you gave as proof for challenges you verified. Only you can see them.")}</p>
+        <Fold id="pictures" className="mt-4" title={t("What you did, in pictures")} summary={t.n(pictures.length, "{n} photo", "{n} photos", { n: String(pictures.length) })}>
+          <p className="mb-4 text-sm text-ink-muted">{t("The photos you gave as proof for challenges you verified. Only you can see them.")}</p>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-proof-pictures>
             {pictures.map((p) => {
               const title = p.source === "template" ? t(p.title) : p.title;
@@ -244,11 +255,10 @@ export default async function JourneyPage() {
               );
             })}
           </ul>
-        </Card>
+        </Fold>
       ) : null}
 
-      <Card className="mt-4">
-        <CardHeader title={t("How you got here")} />
+      <Fold id="history" className="mt-4" title={t("How you got here")} summary={analytics.timeline[0] ? timelineLabel(analytics.timeline[0].label, t) : undefined}>
         <ol className="space-y-3">
           {analytics.timeline.map((e, i) => (
             <li key={i} className="flex gap-3 text-sm">
@@ -260,7 +270,7 @@ export default async function JourneyPage() {
             </li>
           ))}
         </ol>
-      </Card>
+      </Fold>
     </div>
   );
 }

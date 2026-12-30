@@ -109,7 +109,9 @@ const fs = require('fs');
   r = await rpc(tok, 'my_records');
   const rec = Object.fromEntries(r.json.map(x => [x.key, x]));
   check('records come from real rows', rec.week_xp.value === Number(awarded) && rec.month_verified.value === 1 && rec.longest.value === 7 && rec.longest.title === 'One essay' && rec.streak.value === 1 && rec.week_sessions.value >= 1, JSON.stringify(r.json).slice(0, 260));
-  await page.goto(B + '/journey'); await page.waitForSelector('[data-records]');
+  await page.goto(B + '/journey'); await page.waitForSelector('#numbers'); await page.waitForLoadState('networkidle');
+  check('the numbers are folded away until asked for', !(await page.locator('[data-records]').isVisible()));
+  await page.click('#numbers summary'); await page.waitForSelector('[data-records]');
   check('My Journey lists them', (await page.locator('[data-record]').count()) === 6 && /Measured against nobody but you/.test(await text('[data-records]')) && new RegExp(Number(awarded).toLocaleString('en-US') + ' XP').test(await text('[data-record="week_xp"]')));
   check('no record is about money or other people', !/\$|€|£|rank|beat|ahead of/i.test(await text('[data-records]')));
   // last week also had a verification and a little XP: finishing another now makes a 2-week streak and a best week

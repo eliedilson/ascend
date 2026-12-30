@@ -232,7 +232,8 @@ const stamp = Date.now();
   check('report numbers match the ledger', xp[0] === xp[2] && xp[1] === xp[3], xp.join('|'));
 
   // ── journey
-  await page.goto(B + '/journey'); await page.waitForSelector('#achievements');
+  await page.goto(B + '/journey'); await page.waitForSelector('#achievements'); await page.waitForLoadState('networkidle');
+  for (const id of ['numbers', 'achievements', 'history']) await page.click(`#${id} summary`);
   const j = await page.locator('main').innerText();
   check('journey: badges, analytics, timeline', /Badges · 1 of 27/.test(j) && j.includes('XP earned, last 8 weeks') && j.includes('Earned the badge First Step') && j.includes('Verified “Run 3 times this week”'), (j.match(/Badges · \d+ of \d+/) || [''])[0]);
   await page.screenshot({ path: 'p5-journey.png', fullPage: true });

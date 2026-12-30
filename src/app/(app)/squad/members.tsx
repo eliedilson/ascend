@@ -6,13 +6,14 @@ import { Avatar } from "@/components/avatar";
 import { ShareInvite } from "@/components/share-invite";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Fold } from "@/components/ui/fold";
 import { Field, Input, Notice, Textarea } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
 import type { MemberProfile, Report, Squad, SquadMember } from "@/lib/squad-data";
 import { leaveSquad, removeMember, report, resolveReport, rotateInvite, setBlocked, setMemberRole, updateSquad } from "./actions";
 
 type SharedDream = { id: string; user_id: string; title: string; progress: number; status: string };
-type Props = { dreams: SharedDream[]; squad: Squad; members: SquadMember[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; blocked: string[]; reports: Report[]; origin: string };
+type Props = { /** The in-app invite panel, shown right under the list of members. */ invite?: React.ReactNode; dreams: SharedDream[]; squad: Squad; members: SquadMember[]; profiles: Record<string, MemberProfile>; me: string; isAdmin: boolean; blocked: string[]; reports: Report[]; origin: string };
 
 /** What was reported, without and with its author. */
 const REPORT_TARGET: Record<string, [string, string]> = {
@@ -22,7 +23,7 @@ const REPORT_TARGET: Record<string, [string, string]> = {
   template: ["A template", "A template by {name}"],
 };
 
-export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked, reports, origin }: Props) {
+export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked, reports, origin, invite }: Props) {
   const t = useT();
   const label = (p: MemberProfile | null | undefined) => (p ? p.display_name || p.username : t("Former member"));
   const [error, setError] = useState<string | null>(null);
@@ -50,21 +51,6 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
   return (
     <div className="space-y-4">
       {error ? <Notice>{error}</Notice> : null}
-
-      <Card>
-        <CardHeader title={t("Bring a friend in")} />
-        <p className="-mt-2 text-sm text-ink-muted">
-          {t("Anyone with this link can join until the squad is full ({n}/15), even before they have an account. Share it only with people you trust.", { n: members.length })}
-        </p>
-        <div className="mt-4">
-          <ShareInvite link={link} message={t("Join my squad “{name}” on ASCEND. We set real challenges and hold each other to them:", { name: squad.name })} />
-        </div>
-        {isAdmin ? (
-          <Button variant="ghost" size="sm" className="mt-3" disabled={pending} onClick={() => run(rotateInvite)}>
-            {t("Replace link (the old one stops working)")}
-          </Button>
-        ) : null}
-      </Card>
 
       <Card>
         <CardHeader title={t("{n} of 15", { n: members.length })} />
@@ -168,9 +154,25 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
         <p className="mt-4 text-xs text-ink-faint">{t("Blocking hides someone’s posts, comments and messages from you. They aren’t told.")}</p>
       </Card>
 
+      {invite}
+
+      <Card>
+        <CardHeader title={t("Bring a friend in")} />
+        <p className="-mt-2 text-sm text-ink-muted">
+          {t("Anyone with this link can join until the squad is full ({n}/15), even before they have an account. Share it only with people you trust.", { n: members.length })}
+        </p>
+        <div className="mt-4">
+          <ShareInvite link={link} message={t("Join my squad “{name}” on ASCEND. We set real challenges and hold each other to them:", { name: squad.name })} />
+        </div>
+        {isAdmin ? (
+          <Button variant="ghost" size="sm" className="mt-3" disabled={pending} onClick={() => run(rotateInvite)}>
+            {t("Replace link (the old one stops working)")}
+          </Button>
+        ) : null}
+      </Card>
+
       {isAdmin ? (
-        <Card>
-          <CardHeader title={t("Reports")} />
+        <Fold id="reports" title={t("Reports")} open={reports.length > 0} summary={t("No open reports.")}>
           {reports.length ? (
             <ul className="divide-y divide-line">
               {reports.map((r) => (
@@ -208,12 +210,11 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
           ) : (
             <p className="text-sm text-ink-muted">{t("No open reports. Members can report posts, comments, chat messages, templates and each other; reports land here.")}</p>
           )}
-        </Card>
+        </Fold>
       ) : null}
 
       {isAdmin ? (
-        <Card>
-          <CardHeader title={t("Squad details")} />
+        <Fold id="details" title={t("Squad details")} summary={t("Name and description")}>
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -236,12 +237,11 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
               {t("Save")}
             </Button>
           </form>
-        </Card>
+        </Fold>
       ) : null}
 
-      <Card>
-        <CardHeader title={t("Leave this squad")} />
-        <p className="-mt-2 text-sm text-ink-muted">
+      <Fold id="leave" title={t("Leave this squad")}>
+        <p className="text-sm text-ink-muted">
           {t("Your challenges, XP and level stay with you.")} {isAdmin && admins === 1 && members.length > 1 ? t("The longest-standing member becomes admin.") : ""}
           {members.length === 1 ? t("You are the last member, so the squad and its feed will be deleted.") : ""}
         </p>
@@ -259,7 +259,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
             {t("Leave squad")}
           </Button>
         )}
-      </Card>
+      </Fold>
     </div>
   );
 }

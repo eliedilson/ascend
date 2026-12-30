@@ -78,7 +78,7 @@ const stamp = String(Date.now()).slice(-7);
     check('a photo alone completes a proof challenge, for full points', await until(() => status(uc) === 'completed|false') && psql(`select xp_awarded from verifications where user_challenge_id='${uc}'`) === '200', status(uc));
     await p.goto(B + `/challenges/${uc}`); await p.waitForSelector('[data-proof-photo]');
     check('the photo stays on the finished challenge', (await p.locator('[data-quick-proof]').count()) === 0);
-    await p.goto(B + '/journey'); await p.waitForSelector('[data-proof-pictures]');
+    await p.goto(B + '/journey'); await p.waitForSelector('#pictures'); await p.waitForLoadState('networkidle'); await p.click('#pictures summary'); await p.waitForSelector('[data-proof-pictures]');
     check('and My Journey keeps it as a picture of what was done', (await p.locator('[data-proof-pictures] img').count()) === 1 && (await p.locator('[data-proof-pictures] a').getAttribute('href')) === `/challenges/${uc}`);
     await p.screenshot({ path: OUT + '34-journey-pictures.png', fullPage: true });
 

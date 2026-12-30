@@ -74,7 +74,7 @@ const stamp = String(Date.now()).slice(-7);
     psql(`insert into progress_logs (user_challenge_id, user_id, amount) values ('${uc}', '${ana.id}', 3)`);
     const done = await rpc(ana.tok, 'complete_challenge', { p_user_challenge_id: uc }); if (done.status >= 300) throw new Error(done.text);
     got.length = 0;
-    await p.goto(B + '/journey'); await p.waitForSelector('[data-proof-pictures]'); await p.waitForLoadState('networkidle');
+    await p.goto(B + '/journey'); await p.waitForSelector('#pictures'); await p.waitForLoadState('networkidle'); await p.click('#pictures summary'); await p.waitForSelector('[data-proof-pictures]'); await p.waitForLoadState('networkidle');
     check('the pictures on My Journey wait too', (await p.locator('[data-proof-pictures] [data-load-image]').count()) === 1 && (await p.locator('[data-proof-pictures] img').count()) === 0 && got.length === 0);
     await p.goto(B + '/recap'); await p.waitForSelector('[data-recap-photo]');
     check('and the photo on the week’s recap', (await p.locator('[data-recap-photo] [data-load-image]').count()) === 1 && (await p.locator('[data-recap-photo] img').count()) === 0);

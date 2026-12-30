@@ -40,6 +40,15 @@ const TABS = [
   { id: "members", label: "Members" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+/** What two or more people do together sits under one heading, so the row of sections stays short. */
+const TOGETHER: Tab[] = ["missions", "duels", "partner"];
+const MAIN = [
+  { id: "feed", label: "Feed" },
+  { id: "chat", label: "Chat" },
+  { id: "together", label: "Together" },
+  { id: "leaderboard", label: "Leaderboard" },
+  { id: "members", label: "Members" },
+] as const;
 
 export default async function SquadPage({ searchParams }: { searchParams: Promise<{ tab?: string; period?: string }> }) {
   const [{ user }, ctx, params, t, invites] = await Promise.all([getSession(), getSquad(), searchParams, getT(), getInviteOverview()]);
@@ -60,6 +69,7 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
 
   const tab: Tab = TABS.some((x) => x.id === params.tab) ? (params.tab as Tab) : "feed";
   const isAdmin = ctx.role === "admin";
+  const together = TOGETHER.includes(tab);
   const welcome = tab === "feed" ? await getSquadWelcome() : null;
 
   return (
@@ -84,20 +94,38 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
       ) : null}
 
       <nav aria-label={t("Squad sections")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((item) => (
-          <Link
-            key={item.id}
-            href={item.id === "feed" ? "/squad" : `/squad?tab=${item.id}`}
-            aria-current={tab === item.id ? "page" : undefined}
-            className={cn(
-              "-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
-              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
-            )}
-          >
-            {t(item.label)}
-          </Link>
-        ))}
+        {MAIN.map((item) => {
+          const current = item.id === "together" ? together : tab === item.id;
+          return (
+            <Link
+              key={item.id}
+              href={item.id === "feed" ? "/squad" : `/squad?tab=${item.id === "together" ? "missions" : item.id}`}
+              aria-current={current ? "page" : undefined}
+              className={cn(
+                "-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+                current ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              )}
+            >
+              {t(item.label)}
+            </Link>
+          );
+        })}
       </nav>
+
+      {together ? (
+        <nav aria-label={t("Together")} className="mb-5 flex flex-wrap gap-1.5" data-together>
+          {TOGETHER.map((id) => (
+            <Link
+              key={id}
+              href={`/squad?tab=${id}`}
+              aria-current={tab === id ? "page" : undefined}
+              className={cn("flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors", tab === id ? "bg-surface-3 text-ink" : "text-ink-muted hover:text-ink")}
+            >
+              {t(TABS.find((x) => x.id === id)!.label)}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {welcome ? (
         <div className="mb-4">
@@ -113,13 +141,9 @@ export default async function SquadPage({ searchParams }: { searchParams: Promis
       ) : null}
       {tab === "leaderboard" ? <Leaderboard ctx={ctx} me={user.id} period={params.period === "month" || params.period === "all" ? params.period : "week"} /> : null}
       {tab === "partner" ? <PartnerTab ctx={ctx} me={user.id} /> : null}
-      {tab === "members" && invites?.squad ? (
-        <div className="mb-4">
-          <InvitePanel key={invites.squad.policy} squad={invites.squad} sent={invites.sent} team={invites.team} />
-        </div>
-      ) : null}
       {tab === "members" ? (
         <Members
+          invite={invites?.squad ? <InvitePanel key={invites.squad.policy} squad={invites.squad} sent={invites.sent} team={invites.team} /> : null}
           dreams={await getSquadDreams()}
           squad={ctx.squad}
           members={ctx.members}
