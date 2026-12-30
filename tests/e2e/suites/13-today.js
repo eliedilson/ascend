@@ -148,6 +148,23 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
     await v.goto(B + '/challenges'); await v.waitForSelector('nav[aria-label="Challenge lists"]');
     const bar = await v.evaluate(() => { const n = document.querySelector('nav[aria-label="Challenge lists"]'); const c = getComputedStyle(n); return c.overflowY + '|' + c.scrollbarWidth + '|' + (n.offsetHeight - n.clientHeight); });
     check('tab bars show no scrollbar', bar === 'hidden|none|1' || bar === 'hidden|none|0', bar);
+    // moving between pages: a line while the next one loads, and the page fades in when it is there
+    check('each page of the app arrives inside the fading wrapper', (await v.locator('main > .page-in, main .page-in').count()) >= 1 && (await v.evaluate(() => getComputedStyle(document.querySelector('.page-in')).animationName)) === 'page-in');
+    const slow = (pg) => pg.route(/\/challenges\?tab=drafts/, async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.continue().catch(() => {}); });
+    await v.waitForLoadState('networkidle'); await slow(v);
+    await v.click('nav[aria-label="Challenge lists"] a[href="/challenges?tab=drafts"]');
+    await v.waitForSelector('[data-nav-progress]:visible');
+    const line = await v.evaluate(() => { const e = [...document.querySelectorAll('[data-nav-progress]')].find((x) => x.offsetParent !== null || getComputedStyle(x).display !== 'none'); const r = e.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width), vw: innerWidth, anim: getComputedStyle(e.firstElementChild).animationName }; });
+    check('while the next page loads a thin moving line shows', line.h === 2 && line.w === line.vw && line.anim === 'nav-progress', JSON.stringify(line));
+    await v.waitForURL('**/challenges?tab=drafts'); await v.waitForSelector('[data-nav-progress]', { state: 'detached' });
+    check('and it is gone once the page is there', true);
+    const ph = await (await browser.newContext({ viewport: { width: 390, height: 800 }, storageState: await v.context().storageState() })).newPage();
+    await ph.goto(B + '/challenges'); await ph.waitForSelector('nav[aria-label="Challenge lists"]'); await ph.waitForLoadState('networkidle'); await slow(ph);
+    await ph.click('nav[aria-label="Challenge lists"] a[href="/challenges?tab=drafts"]');
+    await ph.waitForSelector('[data-nav-progress="under"]:visible');
+    const under = await ph.evaluate(() => { const r = document.querySelector('[data-nav-progress="under"]').getBoundingClientRect(); const h = document.querySelector('header[data-app-chrome]').getBoundingClientRect(); return { line: Math.round(r.bottom), header: Math.round(h.bottom), w: Math.round(r.width), vw: innerWidth }; });
+    check('on a phone the line runs underneath the top bar', Math.abs(under.line - under.header) <= 2 && under.w === under.vw, JSON.stringify(under));
+    await ph.close();
     await v.goto(B + '/journey'); await v.waitForSelector('h1');
     await v.screenshot({ path: OUT + '13-journey.png', fullPage: true }); await v.close(); });
   await open();

@@ -66,6 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard" aria-label={t("ASCEND · Mission Control")}>
           <Logo />
         </Link>
+        <NavProgress under />
         <div className="flex items-center gap-1 sm:gap-2">
           <MobileMore admin={admin} />
           <NotificationBell unread={unread} />
