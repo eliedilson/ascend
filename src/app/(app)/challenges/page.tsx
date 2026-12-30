@@ -1,8 +1,15 @@
-import { Lock, Plus } from "lucide-react";
+import { ArrowRight, Check, Lock, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getRhythm } from "@/lib/rhythm";
 import { ChallengeItem } from "@/components/challenge-item";
+import { QuickDone, TodayComplete } from "@/components/today-log";
+import { CADENCE_LABELS } from "@/lib/challenge-schema";
+import { challengeText } from "@/lib/challenge-text";
+import { countdownLabel, daysUntil } from "@/lib/dates";
+import { getToday, type TodayItem } from "@/lib/today";
+import { QuickCreate } from "./new/quick-create";
+import type { ChallengeRow } from "@/lib/data";
 import { StartDraft } from "./template-button";
 import { PageHeader } from "@/components/page-header";
 import { ProgrammeList } from "@/components/programme-list";
@@ -11,7 +18,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { getLevels, getSession, getTemplates, getUserChallenges, lockedChallengeIds, type Template } from "@/lib/data";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { getSquad, memberName } from "@/lib/squad-data";
 import { DIFFICULTY_LABELS, daysLabel, tx } from "@/lib/plan";
 import { TemplateButton, TemplateModeration } from "./template-button";
@@ -22,21 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const TABS = [
-  { id: "active", label: "Active" },
+  { id: "active", label: "Running" },
   { id: "drafts", label: "Drafts" },
   { id: "history", label: "History" },
   { id: "library", label: "Library" },
   { id: "programmes", label: "Programmes" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
-
-/** Running challenges grouped by the rhythm they are done at. */
-const HORIZONS = [
-  { id: "daily", title: "Daily", note: "a little every day", cadences: ["daily"] },
-  { id: "weekly", title: "This week", note: "a few times a week", cadences: ["weekly"] },
-  { id: "monthly", title: "This month", note: "measured over the month", cadences: ["monthly"] },
-  { id: "long", title: "Long-term", note: "a quarter, a year, a life", cadences: ["quarterly", "annual", "life"] },
-];
 
 export default async function ChallengesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: tabParam } = await searchParams;
@@ -51,6 +50,30 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
     .filter((c) => ["completed", "failed", "abandoned"].includes(c.status))
     .sort((a, b) => (b.completed_at ?? b.failed_at ?? b.created_at).localeCompare(a.completed_at ?? a.failed_at ?? a.created_at));
   const counts: Record<Tab, number | null> = { active: active.length, drafts: drafts.length, history: history.length, library: null, programmes: null };
+
+  // The lists other than what is running. On the first view they sit under it; elsewhere they lead the page.
+  const lists = (
+      <nav aria-label={t("Challenge lists")} className={cn("tabs-scroll flex gap-1 overflow-x-auto border-b border-line", tab === "active" ? "mt-8" : "mb-5")}>
+        {TABS.map((item) => (
+          <Link
+            key={item.id}
+            href={item.id === "active" ? "/challenges" : `/challenges?tab=${item.id}`}
+            aria-current={tab === item.id ? "page" : undefined}
+            className={cn(
+              "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors",
+              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+            )}
+          >
+            {tx(t, item.label, "challenges")}
+            {counts[item.id] ? <span className="tabular-nums text-xs text-ink-faint">{counts[item.id]}</span> : null}
+          </Link>
+        ))}
+      </nav>
+  );
+  // What is running, in the order today asks for it: what is open first, then the rest.
+  const today = active.length ? await getToday(challenges, rhythm) : null;
+  const byId = new Map((today?.items ?? []).map((item, i) => [item.row.id, { item, i }]));
+  const running = [...active].sort((a, b) => (byId.get(a.id)?.i ?? 999) - (byId.get(b.id)?.i ?? 999));
 
   return (
     <div>
@@ -70,59 +93,37 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
         }
       />
 
-      <nav aria-label={t("Challenge lists")} className="mb-5 tabs-scroll flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((item) => (
-          <Link
-            key={item.id}
-            href={item.id === "active" ? "/challenges" : `/challenges?tab=${item.id}`}
-            aria-current={tab === item.id ? "page" : undefined}
-            className={cn(
-              "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors",
-              tab === item.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
-            )}
-          >
-            {tx(t, item.label, "challenges")}
-            {counts[item.id] ? <span className="tabular-nums text-xs text-ink-faint">{counts[item.id]}</span> : null}
-          </Link>
-        ))}
-      </nav>
+      {tab === "active" ? null : lists}
 
       {tab === "active" ? (
         active.length ? (
-          <div className="space-y-7">
-            {HORIZONS.map((h) => {
-              const rows = active.filter((row) => h.cadences.includes(row.challenge.cadence));
-              if (!rows.length) return null;
-              return (
-                <section key={h.id} aria-labelledby={`horizon-${h.id}`} data-horizon={h.id}>
-                  <div className="mb-3 flex items-baseline gap-2">
-                    <h2 id={`horizon-${h.id}`} className="text-sm font-semibold text-ink">
-                      {t(h.title)}
-                    </h2>
-                    <span className="tabular-nums text-xs text-ink-faint">{rows.length}</span>
-                    <span className="hidden text-xs text-ink-faint sm:inline">· {t(h.note)}</span>
-                  </div>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {rows.map((row) => (
-                      <ChallengeItem key={row.id} row={row} detailed paused={Boolean(rhythm.paused[row.id])} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
+          <ul className="space-y-2" data-running-list>
+            {running.map((row) => (
+              <li key={row.id}>
+                <RunningRow row={row} item={byId.get(row.id)?.item ?? null} date={today!.date} paused={Boolean(rhythm.paused[row.id])} />
+              </li>
+            ))}
+          </ul>
         ) : (
-          <EmptyState
-            title={t("No active challenges")}
-            body={drafts.length ? t("You have drafts waiting. Start one, or create something new.") : t("Create a challenge, pick one from the library, or ask ASCEND AI for suggestions.")}
-            action={
-              <Link href={drafts.length ? "/challenges?tab=drafts" : "/challenges/new"} className={buttonClass("primary", "sm")}>
-                {drafts.length ? t("See your drafts") : t("Create a challenge")}
-              </Link>
-            }
-          />
+          <div data-running-empty>
+            <QuickCreate locale={(await getLocale()) === "pt" ? "pt" : "en"} />
+            <p className="mt-3 text-sm text-ink-muted">
+              {drafts.length ? (
+                <>
+                  {t("You have drafts waiting. Start one, or create something new.")}{" "}
+                  <Link href="/challenges?tab=drafts" className="font-medium text-primary hover:underline">
+                    {t("See your drafts")}
+                  </Link>
+                </>
+              ) : (
+                t("Or pick one from the library, or ask ASCEND AI for suggestions.")
+              )}
+            </p>
+          </div>
         )
       ) : null}
+
+      {tab === "active" ? lists : null}
 
       {tab === "programmes" ? <ProgrammeList /> : null}
 
@@ -152,6 +153,59 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 
       {tab === "library" ? <Library /> : null}
     </div>
+  );
+}
+
+/**
+ * One running challenge on one line: what it is, how far along, and the one thing to do
+ * about it today. Tapping the name opens the whole challenge.
+ */
+async function RunningRow({ row, item, date, paused }: { row: ChallengeRow; item: TodayItem | null; date: string; paused: boolean }) {
+  const t = await getT();
+  const c = row.challenge;
+  const title = challengeText(c, c.title, t);
+  const unit = challengeText(c, c.unit, t);
+  const target = Number(c.target_value);
+  const progress = Number(row.progress);
+  const pct = target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0;
+  const days = row.deadline && !paused ? daysUntil(row.deadline) : null;
+  const overdue = days !== null && days < 0;
+
+  return (
+    <article className="relative flex items-center gap-4 rounded-[12px] bg-surface-2/60 px-4 py-3.5" data-running={item?.kind ?? (paused ? "paused" : "idle")}>
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-medium text-ink">
+          <Link href={`/challenges/${row.id}`} className="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary">
+            {title}
+          </Link>
+        </h2>
+        <p className={cn("mt-0.5 truncate text-xs tabular-nums", overdue ? "text-danger" : "text-ink-muted")}>
+          {t.num(progress)} / {t.num(target)} {unit} · {t(CADENCE_LABELS[c.cadence as keyof typeof CADENCE_LABELS])}
+          {" · "}
+          {paused ? <span data-paused>{t("Paused")}</span> : row.deadline ? countdownLabel(row.deadline, t) : null}
+        </p>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label={t("Progress on {title}", { title })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <div className="relative z-10 shrink-0">
+        {!item || paused ? null : item.kind === "complete" && c.verification_level === "self" ? (
+          <TodayComplete id={row.id} title={title} />
+        ) : item.kind === "complete" ? (
+          <Link href={`/challenges/${row.id}`} className={buttonClass("primary", "sm")}>
+            {t("Add proof")} <ArrowRight size={14} aria-hidden />
+          </Link>
+        ) : item.kind === "done_today" ? (
+          <span className="inline-flex items-center gap-1 text-xs text-ink-muted" data-row-done>
+            <Check size={14} aria-hidden /> {t("Done today")}
+          </span>
+        ) : item.kind === "waiting" ? (
+          <span className="text-xs text-ink-muted">{t("With your squad")}</span>
+        ) : item.suggested > 0 ? (
+          <QuickDone id={row.id} unit={unit} suggested={item.suggested} date={date} title={title} />
+        ) : null}
+      </div>
+    </article>
   );
 }
 

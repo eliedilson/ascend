@@ -47,11 +47,18 @@ const fs = require('fs');
   await challenge('Review the month', { cadence: 'monthly', target: 2, unit: 'reviews', pillars: ['wealth'] });
   await challenge('Learn the language', { cadence: 'life', target: 100, unit: 'lessons' });
   await challenge('Run a spring race', { cadence: 'quarterly', target: 20, unit: 'runs', pillars: ['body'] });
-  await page.goto(B + '/challenges'); await page.waitForSelector('[data-horizon]');
-  const groups = await page.locator('[data-horizon]').evaluateAll(els => els.map(e => e.getAttribute('data-horizon') + ':' + e.querySelectorAll('article').length));
-  check('running challenges are grouped Daily, This week, This month, Long-term', groups.join() === 'daily:1,weekly:1,monthly:1,long:2', groups.join());
-  const names = await page.locator('[data-horizon] h2').allInnerTexts();
-  check('each group is named', names.join() === 'Daily,This week,This month,Long-term', names.join());
+  await page.goto(B + '/challenges'); await page.waitForSelector('[data-running-list]');
+  const rows = await page.locator('[data-running-list] article').evaluateAll(els => els.map(e => e.getAttribute('data-running') + '|' + e.querySelector('h2').innerText + '|' + (e.querySelector('[data-quick-done], [data-complete-now]') ? 'tap' : 'none')));
+  check('running challenges are one list, each on one line with its name and progress', rows.length === 5 && (await page.locator('[data-running-list] [role=progressbar]').count()) === 5 && (await page.locator('[data-horizon]').count()) === 0, rows.join(' ; '));
+  check('what is open today comes first, each with its one tap', rows[0].endsWith('|tap') && !rows.slice(rows.findIndex(r => r.endsWith('|none')) < 0 ? rows.length : rows.findIndex(r => r.endsWith('|none'))).some(r => r.endsWith('|tap')), rows.join(' ; '));
+  const lists = await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Challenge lists"]'); const l = document.querySelector('[data-running-list]'); return (l.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) ? 'below' : 'above'; });
+  check('the other lists sit under what is running', lists === 'below' && /Running/.test(await page.locator('nav[aria-label="Challenge lists"] [aria-current=page]').innerText()));
+  await page.waitForLoadState('networkidle');
+  const before = psql(`select count(*) from progress_logs where user_id='${U}'`);
+  await page.locator('[data-running-list] article:has-text("Learn the language") [data-quick-done]').click();
+  await page.waitForSelector('[data-running-list] [data-row-done]');
+  check('one tap on a row logs today’s share without leaving the page', Number(psql(`select count(*) from progress_logs where user_id='${U}'`)) === Number(before) + 1 && /\/challenges$/.test(page.url()));
+  check('nothing is pushed sideways', (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   await page.screenshot({ path: OUT + '16-challenges.png', fullPage: true });
 
   // ───────────── moments on the way
