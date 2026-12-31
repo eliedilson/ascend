@@ -1,4 +1,4 @@
-// Themes: dark by default, light on request, or whatever the device is set to. The choice is a cookie, so no page flashes the wrong one.
+// Themes: the device's own look by default, light on request, or whatever the device is set to. The choice is a cookie, so no page flashes the wrong one.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const B = 'http://127.0.0.1:3000';
@@ -37,21 +37,21 @@ const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidt
   const browser = await chromium.launch();
   const handler = async (pg) => { await pg.addLocatorHandler(pg.locator('dialog[open] button:has-text("Keep climbing")'), async (b) => { await b.click(); }); return pg; };
 
-  // ───────────── nothing chosen: dark, as before
-  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  // ───────────── nothing chosen: the device decides; this one is dark
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
   const p = await handler(await ctx.newPage());
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(B + '/', { waitUntil: 'networkidle' });
   let v = await look(p);
-  check('with no choice made the app is dark', v.theme === 'dark' && v.bg === DARK_BG && !(await cookie(ctx)), JSON.stringify(v));
-  check('dark: native controls are dark too', /dark/.test(v.scheme) && !/light/.test(v.scheme), v.scheme);
+  check('with no choice made, a dark device gets the dark app', v.theme === 'system' && v.bg === DARK_BG && !(await cookie(ctx)), JSON.stringify(v));
+  check('with no choice made, native controls follow the device too', /light/.test(v.scheme) && /dark/.test(v.scheme), v.scheme);
 
   // the switches
   const top = p.locator('header [data-theme-switch-compact] button');
   check('the page header has a compact theme switch with three named options',
     (await top.evaluateAll((els) => els.map((e) => e.getAttribute('data-theme-option')).join('|'))) === 'light|dark|system'
       && (await top.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|'))) === 'Light|Dark|System'
-      && (await top.nth(1).getAttribute('aria-pressed')) === 'true' && (await p.locator('header [data-theme-switch-compact]').getAttribute('role')) === 'group');
+      && (await top.nth(2).getAttribute('aria-pressed')) === 'true' && (await p.locator('header [data-theme-switch-compact]').getAttribute('role')) === 'group');
   const full = p.locator('footer [data-theme-switch] button');
   check('the footer has the labelled switch', (await full.allInnerTexts()).map((s) => s.trim()).join('|') === 'Light|Dark|System');
   const smallest = await full.evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
@@ -144,7 +144,11 @@ const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidt
     const sctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 }, colorScheme: scheme, reducedMotion: 'reduce' });
     const s = await sctx.newPage();
     await s.goto(B + '/', { waitUntil: 'networkidle' });
-    check(`a ${scheme} device still starts dark until System is chosen`, (await look(s)).bg === DARK_BG);
+    v = await look(s);
+    check(`with no choice made, a ${scheme} device starts ${scheme}`, v.theme === 'system' && v.bg === (scheme === 'light' ? WHITE : DARK_BG) && !(await cookie(sctx)), JSON.stringify(v));
+    // System is already in use, so choosing it goes by way of another theme
+    await s.locator('header [data-theme-switch-compact] [data-theme-option=' + (scheme === 'light' ? 'dark' : 'light') + ']').click();
+    await s.waitForFunction(() => /ascend_theme=(light|dark)/.test(document.cookie));
     await s.locator('header [data-theme-switch-compact] [data-theme-option=system]').click();
     await s.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'system');
     await s.waitForFunction(() => document.cookie.includes('ascend_theme=system'));

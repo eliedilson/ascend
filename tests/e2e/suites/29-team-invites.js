@@ -738,7 +738,7 @@ const stamp = String(Date.now()).slice(-7);
     check('the starters are Portuguese', starter.length > 0 && !/\b(the|you|your|with|and|our)\b/i.test(starter), starter);
     await page.fill('#invite-reason', 'Corres todas as manhãs. Vem subir connosco este mês!');
     await page.screenshot({ path: OUT + '29-send-pt-dark.png', fullPage: true });
-    check('the form is drawn in the dark theme by default', await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme.includes('dark')));
+    check('with no theme chosen the form follows the device, which is light here', await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme.includes('light')));
     await page.locator('button[data-send-invite]').click(); await shown(page, '[data-invite-sent]', 20000);
     text = await page.locator('[data-invite-sent]').innerText();
     check('the confirmation is Portuguese', !ENGLISH.test(text) && text.trim().length > 5, text);
