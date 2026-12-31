@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { DreamProgress } from "@/components/dream-card";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Fold } from "@/components/ui/fold";
+import { FoldHash } from "@/components/ui/fold-hash";
 import { getLevels, getSession } from "@/lib/data";
 import { getDreams } from "@/lib/dream-data";
 import { DREAM_CATEGORY_LABELS } from "@/lib/dreams";
@@ -44,10 +46,47 @@ export default async function ProfilePage() {
       <PageHeader eyebrow={t("Profile & Settings")} title={profile.display_name || `@${profile.username}`} description={user.email ?? undefined} />
 
       <ProfileForm profile={profile} />
+      <FoldHash />
 
-      <Card className="mt-4 scroll-mt-24" id="frame">
-        <CardHeader title={t("How your photo appears")} />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Each level you reach unlocks a frame. Your squad sees the one you wear.")}</p>
+      {premium.enabled ? (
+        <Card className="mt-4 scroll-mt-24" id="premium" data-premium-card={premium.member ? "active" : premium.pending ? "waiting" : "none"}>
+          <CardHeader title={t("Premium")} />
+          <p className="-mt-2 text-sm text-ink-muted">
+            {premium.member && premium.until
+              ? t("Premium is active until {date}.", { date: t.date(premium.until) })
+              : premium.pending
+                ? t("A receipt is waiting for review.")
+                : t("Premium is not active.")}{" "}
+            {t("Only you can see this.")}
+          </p>
+          <Link href="/premium" className={buttonClass("secondary", "sm", "mt-4")}>
+            {premium.member ? t("Manage premium") : t("See premium")}
+          </Link>
+        </Card>
+      ) : null}
+
+      <Card className="mt-4 scroll-mt-24" id="language">
+        <CardHeader title={t("Language")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
+        <LanguageSwitch />
+        <div className="mt-5 rounded-[10px] bg-surface-2/60 p-4" data-translate-entry>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {t("Your own challenges, dreams and mission stay in the language they were written in. ASCEND AI can translate them, and you see every change before anything is saved.")}
+          </p>
+          <Link href="/profile/translate" className={buttonClass("secondary", "sm", "mt-3 h-auto min-h-9 whitespace-normal py-1.5 text-left")}>
+            {t.locale === "pt" ? t("Translate my saved text to Portuguese") : t("Translate my saved text to English")}
+          </Link>
+        </div>
+      </Card>
+
+      <Card className="mt-4 scroll-mt-24" id="appearance">
+        <CardHeader title={t("Appearance")} />
+        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Light, dark, or the same as your device. Remembered on this device.")}</p>
+        <ThemeSwitch />
+      </Card>
+
+      <Fold id="frame" className="mt-4" title={t("How your photo appears")} summary={t("Each level you reach unlocks a frame. Your squad sees the one you wear.")}>
+        <p className="mb-4 text-sm text-ink-muted">{t("Each level you reach unlocks a frame. Your squad sees the one you wear.")}</p>
         <FramePicker
           key={profile.frame}
           level={profile.level}
@@ -56,17 +95,9 @@ export default async function ProfilePage() {
           avatarUrl={profile.avatar_url}
           titles={Object.fromEntries(levels.map((l) => [l.level, l.title]))}
         />
-      </Card>
+      </Fold>
 
-      <Card className="mt-4">
-        <CardHeader
-          title={t("What you’re building toward")}
-          action={
-            <Link href="/dreams" className="text-sm text-ink-muted hover:text-ink">
-              {t("Dream Builder")}
-            </Link>
-          }
-        />
+      <Fold id="dreams" className="mt-4" title={t("What you’re building toward")} summary={dreams.length ? dreams.map((d) => d.title).join(" · ") : t("No dreams yet")}>
         {dreams.length ? (
           <ul className="space-y-4">
             {dreams.map((d) => (
@@ -95,11 +126,13 @@ export default async function ProfilePage() {
             }
           />
         )}
-      </Card>
+        <Link href="/dreams" className="mt-4 inline-block text-sm text-ink-muted hover:text-ink">
+          {t("Dream Builder")}
+        </Link>
+      </Fold>
 
-      <Card className="mt-4">
-        <CardHeader title={t("Strava, Fitbit and Open Library")} />
-        <p className="-mt-2 text-sm text-ink-muted">
+      <Fold id="apps" className="mt-4" title={t("Strava, Fitbit and Open Library")} summary={connections.length ? connections.map((c) => APPS[c.provider].name).join(", ") : t("Connect an app")}>
+        <p className="text-sm text-ink-muted">
           {connections.length
             ? t("Connected: {apps}. Your workouts, sleep and finished books are logged on matching challenges.", { apps: connections.map((c) => APPS[c.provider].name).join(", ") })
             : t("Connect an app and your workouts, sleep or finished books are logged on your matching challenges for you.")}
@@ -107,67 +140,27 @@ export default async function ProfilePage() {
         <Link href="/profile/integrations" className={buttonClass("secondary", "sm", "mt-4")}>
           {connections.length ? t("Manage connected apps") : t("Connect an app")}
         </Link>
-      </Card>
+      </Fold>
 
-      {premium.enabled ? (
-        <Card className="mt-4 scroll-mt-24" id="premium" data-premium-card={premium.member ? "active" : premium.pending ? "waiting" : "none"}>
-          <CardHeader title={t("Premium")} />
-          <p className="-mt-2 text-sm text-ink-muted">
-            {premium.member && premium.until
-              ? t("Premium is active until {date}.", { date: t.date(premium.until) })
-              : premium.pending
-                ? t("A receipt is waiting for review.")
-                : t("Premium is not active.")}{" "}
-            {t("Only you can see this.")}
-          </p>
-          <Link href="/premium" className={buttonClass("secondary", "sm", "mt-4")}>
-            {premium.member ? t("Manage premium") : t("See premium")}
-          </Link>
-        </Card>
-      ) : null}
-
-      <Card className="mt-4 scroll-mt-24" id="app">
-        <CardHeader title={t("ASCEND on your phone")} />
-        <div className="-mt-1 space-y-5">
+      <Fold id="app" className="mt-4" title={t("ASCEND on your phone")} summary={t("Install, notifications, data and offline")}>
+        <div className="space-y-5">
           <InstallSection />
           <PushSection configured={pushConfigured()} vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
           <DataSaverSwitch />
           <OfflineSection />
         </div>
-      </Card>
+      </Fold>
 
-      <Card className="mt-4 scroll-mt-24" id="notifications">
-        <CardHeader title={t("What ASCEND tells you about")} />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}</p>
+      <Fold id="notifications" className="mt-4" title={t("What ASCEND tells you about")} summary={t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}>
+        <p className="mb-4 text-sm text-ink-muted">{t("Choose each kind separately. Emails go to {email}.", { email: user.email ?? t("your sign-in address") })}</p>
         <NotificationSettings initial={prefs} />
-      </Card>
+      </Fold>
 
       {inviteSettings?.from ? <InviteSettingsCard settings={inviteSettings} /> : null}
 
-      <Card className="mt-4 scroll-mt-24" id="language">
-        <CardHeader title={t("Language")} />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("This also sets the language of your emails and notifications.")}</p>
-        <LanguageSwitch />
-        <div className="mt-5 rounded-[10px] bg-surface-2/60 p-4" data-translate-entry>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            {t("Your own challenges, dreams and mission stay in the language they were written in. ASCEND AI can translate them, and you see every change before anything is saved.")}
-          </p>
-          <Link href="/profile/translate" className={buttonClass("secondary", "sm", "mt-3 h-auto min-h-9 whitespace-normal py-1.5 text-left")}>
-            {t.locale === "pt" ? t("Translate my saved text to Portuguese") : t("Translate my saved text to English")}
-          </Link>
-        </div>
-      </Card>
-
-      <Card className="mt-4 scroll-mt-24" id="appearance">
-        <CardHeader title={t("Appearance")} />
-        <p className="-mt-2 mb-4 text-sm text-ink-muted">{t("Light, dark, or the same as your device. Remembered on this device.")}</p>
-        <ThemeSwitch />
-      </Card>
-
       {rhythm.ready ? (
-        <Card className="mt-4 scroll-mt-24" id="rhythm">
-          <CardHeader title={t("Breaks and quiet hours")} />
-          <div className="-mt-1 space-y-6">
+        <Fold id="rhythm" className="mt-4" title={t("Breaks and quiet hours")} summary={rhythm.onBreak ? t("On a break until {date}", { date: t.date(rhythm.onBreak.untilOn) }) : undefined} open={Boolean(rhythm.onBreak)}>
+          <div className="space-y-6">
             <div data-break-state={rhythm.onBreak ? "on" : "off"}>
               <h3 className="text-sm font-medium text-ink">{t("Take a break")}</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -185,18 +178,17 @@ export default async function ProfilePage() {
               <QuietHours start={rhythm.quiet.start} end={rhythm.quiet.end} timezone={rhythm.quiet.timezone} />
             </div>
           </div>
-        </Card>
+        </Fold>
       ) : null}
 
-      <Card className="mt-4">
-        <CardHeader title={t("Your answers")} />
+      <Fold id="answers" className="mt-4" title={t("Your answers")} summary={t("Revisit onboarding")}>
         <p className="text-sm text-ink-muted">
           {t("Life changes. Revisit your onboarding answers any time. ASCEND AI will draft an updated mission and a fresh set of challenges for you to review. Your earned scores and XP are never reset.")}
         </p>
         <Link href="/onboarding" className={buttonClass("secondary", "sm", "mt-4")}>
           {t("Revisit onboarding")}
         </Link>
-      </Card>
+      </Fold>
 
       <Card className="mt-4">
         <CardHeader title={t("Session")} />
@@ -221,10 +213,9 @@ export default async function ProfilePage() {
         </p>
       </Card>
 
-      <Card className="mt-4 scroll-mt-24" id="delete">
-        <CardHeader title={t("Delete account")} />
+      <Fold id="delete" className="mt-4" title={t("Delete account")}>
         <DeleteAccount />
-      </Card>
+      </Fold>
     </div>
   );
 }

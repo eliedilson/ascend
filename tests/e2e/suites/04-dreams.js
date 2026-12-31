@@ -167,7 +167,7 @@ const AI = process.env.EXPECT_AI === '1';
   await page.goto(B + '/dreams'); await page.waitForSelector('h3:has-text("Buy a reliable family car")');
   await page.screenshot({ path: 'p4-list.png', fullPage: true });
   await page.goto(B + '/dashboard'); await page.waitForSelector('a:has-text("Buy a reliable family car")', { state: 'attached' }); check('dashboard shows dream', true);
-  await page.goto(B + '/profile'); await page.waitForSelector('a:has-text("Buy a reliable family car")');
+  await page.goto(B + '/profile'); await page.locator('#dreams').evaluate((d) => (d.open = true)); await page.waitForSelector('a:has-text("Buy a reliable family car")');
   check('profile shows dream with %', (await page.locator('a:has-text("Buy a reliable family car")').innerText()).includes('25%'));
   await page.screenshot({ path: 'p4-profile.png', fullPage: true });
 

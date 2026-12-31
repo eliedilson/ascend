@@ -217,7 +217,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('activity log covers the session', ['Changed the AI provider', 'Sent an announcement', 'Removed a member', 'Restored a template', 'Retired a template', 'Edited a template', 'Created a template', 'Dismissed a report', 'Removed reported content', 'Suspended an account'].every(t => log.includes(t)), log.replace(/\n+/g, ' / ').slice(0, 200));
   await page.screenshot({ path: OUT + '07-system.png', fullPage: true });
   await c.page.goto(B + '/notifications'); await c.page.waitForSelector('text=New: cook-at-home mission'); check('member sees the announcement', true);
-  await c.page.goto(B + '/profile'); await c.page.waitForSelector('text=ASCEND announcements'); check('announcements can be turned off in settings', true);
+  await c.page.goto(B + '/profile'); await c.page.locator('#notifications').evaluate((d) => (d.open = true)); await c.page.waitForSelector('text=ASCEND announcements'); check('announcements can be turned off in settings', true);
   // limit of three a day
   psql(`insert into admin_actions (admin_id, action, target_type) values ('${a.id}','announcement','announcement'),('${a.id}','announcement','announcement')`);
   r = await rest(await token(a.email), 'POST', 'rpc/admin_announce', { p_title: 'Fourth today', p_body: 'This one should be refused.' }); check('fourth announcement in a day refused', r.text.includes('three announcements'), r.text.slice(0, 90));

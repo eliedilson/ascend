@@ -8,6 +8,8 @@ const messages: Messages = {
   "Everything else": "Tudo o resto",
   "Challenges, Life Radar, dreams, squad": "Desafios, Radar da Vida, sonhos, equipa",
   "More": "Mais",
+  "On a break until {date}": "Em pausa até {date}",
+  "Install, notifications, data and offline": "Instalar, notificações, dados e offline",
   "What you sent": "O que enviaste",
   "The ASCEND team answered": "A equipa da ASCEND respondeu",
   "The ASCEND team answered your feedback": "A equipa da ASCEND respondeu à tua opinião",

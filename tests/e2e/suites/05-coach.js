@@ -203,7 +203,7 @@ const stamp = Date.now();
   // squad activity + settings
   await page.goto(B + '/squad'); await page.fill('#post-body', 'Morning run done. Who is in tomorrow?'); await page.click('button:has-text("Post")'); await page.waitForSelector('li:has-text("Morning run done")');
   check('squad post notifies mate', psql(`select count(*) from notifications where user_id='${b.id}' and type='squad_activity' and title='Alex posted in your squad'`) === '1');
-  await b.page.goto(B + '/profile'); await b.page.waitForSelector('text=What ASCEND tells you about');
+  await b.page.goto(B + '/profile'); await b.page.locator('#notifications').evaluate((d) => (d.open = true)); await b.page.waitForSelector('text=What ASCEND tells you about');
   check('email defaults', (await b.page.isChecked('input[aria-label="Deadline reminders: email"]')) && !(await b.page.isChecked('input[aria-label="Squad activity: email"]')));
   await b.page.uncheck('input[aria-label="Squad activity: in app"]'); await b.page.click('button:has-text("Save notification settings")'); await b.page.waitForSelector('p[role=status]:has-text("Saved.")');
   await b.page.screenshot({ path: 'p5-settings.png', fullPage: true });

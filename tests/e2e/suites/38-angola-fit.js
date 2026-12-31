@@ -55,7 +55,7 @@ const stamp = String(Date.now()).slice(-7);
 
     await p.goto(B + `/challenges/${uc}`); await p.waitForSelector('img[data-proof-photo]');
     check('by default a proof photo is simply shown', (await p.locator('[data-load-image]').count()) === 0 && (await cookie(ana)) === '');
-    await p.goto(B + '/profile'); await p.waitForSelector('[data-data-saver]'); await p.waitForLoadState('networkidle');
+    await p.goto(B + '/profile'); await p.locator('#app').evaluate((d) => (d.open = true)); await p.waitForSelector('[data-data-saver]'); await p.waitForLoadState('networkidle');
     check('the switch is off, and avatars are pictures', (await p.locator('[data-data-saver]').getAttribute('data-data-saver')) === 'off' && (await p.locator('[data-frame] img').count()) > 0 && (await p.locator('[data-data-saver-switch]').getAttribute('aria-checked')) === 'false');
     check('it says what it does', /Photos, book covers and profile pictures wait until you tap them\./.test(await text(p)) && /remembered on this device/.test(await text(p)));
     await p.locator('[data-data-saver-switch]').click();
@@ -85,19 +85,19 @@ const stamp = String(Date.now()).slice(-7);
     // A phone whose own data saver is on, before anyone chose.
     const sav = await fresh('sav', { mobile: true, locale: 'pt-PT', headers: { 'Save-Data': 'on' } });
     sav.email = ana.email; await signIn(sav);
-    await sav.page.goto(B + '/profile'); await sav.page.waitForSelector('[data-data-saver]');
+    await sav.page.goto(B + '/profile'); await sav.page.locator('#app').evaluate((d) => (d.open = true)); await sav.page.waitForSelector('[data-data-saver]');
     let s = await text(sav.page);
     check('a phone that asks to save data gets it without being asked', (await sav.page.locator('[data-data-saver]').getAttribute('data-data-saver')) === 'on' && (await sav.page.locator('[data-data-saver-auto]').count()) === 1 && (await cookie(sav)) === '' && (await sav.page.locator('[data-frame] img').count()) === 0);
     check('in Portuguese', /Usar menos dados/.test(s) && /Está ligado porque a poupança de dados deste telemóvel está ligada\./.test(s) && !/Use less data/.test(s), s.slice(-600));
     await sav.page.goto(B + `/challenges/${uc}`); await sav.page.waitForSelector('[data-load-image]');
     check('the photo button is in Portuguese and fits the phone', /Toca para carregar a foto/.test(await text(sav.page, '[data-load-image]')) && await sav.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await sav.page.waitForTimeout(1500); await sav.page.screenshot({ path: OUT + '38-photo-waits-pt-phone.png', fullPage: true });
-    await sav.page.goto(B + '/profile'); await sav.page.waitForSelector('[data-data-saver-switch]'); await sav.page.waitForLoadState('networkidle');
+    await sav.page.goto(B + '/profile'); await sav.page.locator('#app').evaluate((d) => (d.open = true)); await sav.page.waitForSelector('[data-data-saver-switch]'); await sav.page.waitForLoadState('networkidle');
     await sav.page.locator('[data-data-saver-switch]').click();
     check('the person’s own choice wins over the phone’s', await until(async () => (await cookie(sav)) === 'full') && await until(async () => (await sav.page.locator('[data-frame] img').count()) > 0) && (await sav.page.locator('[data-data-saver-auto]').count()) === 0);
     await sav.ctx.close();
 
-    await p.goto(B + '/profile'); await p.waitForSelector('[data-data-saver-switch]'); await p.waitForLoadState('networkidle');
+    await p.goto(B + '/profile'); await p.locator('#app').evaluate((d) => (d.open = true)); await p.waitForSelector('[data-data-saver-switch]'); await p.waitForLoadState('networkidle');
     await p.locator('[data-data-saver-switch]').click();
     check('switching it off brings the pictures back', await until(async () => (await cookie(ana)) === 'full') && await until(async () => (await p.locator('[data-frame] img').count()) > 0));
     const out = await fresh('out', { headers: { 'Save-Data': 'on' } });

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { allowInvitesFrom, setInvitesFrom } from "@/app/(app)/squad/invites/actions";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Fold } from "@/components/ui/fold";
 import { Select } from "@/components/ui/field";
 import { useT } from "@/lib/i18n/client";
 import type { InviteSettings } from "@/lib/invite-data";
@@ -48,8 +48,7 @@ export function InviteSettingsCard({ settings }: { settings: InviteSettings }) {
   };
 
   return (
-    <Card className="mt-4 scroll-mt-24" id="invites">
-      <CardHeader title={t("Squad invites")} />
+    <Fold id="invites" className="mt-4" title={t("Squad invites")}>
       <label htmlFor="invites-from" className="mb-1.5 block text-sm font-medium text-ink">
         {t("Who can invite me to a squad")}
       </label>
@@ -101,6 +100,6 @@ export function InviteSettingsCard({ settings }: { settings: InviteSettings }) {
           </ul>
         </div>
       ) : null}
-    </Card>
+    </Fold>
   );
 }

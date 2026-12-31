@@ -83,7 +83,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await page.reload(); await page.waitForSelector('h1'); await page.waitForTimeout(600);
   check('“Not now” keeps the banner away', (await page.locator('[aria-label="Install ASCEND"]').count()) === 0);
 
-  await page.goto(B + '/profile'); await page.waitForSelector('[data-install-mode="manual"]');
+  await page.goto(B + '/profile'); await page.locator('#app').evaluate((d) => (d.open = true)); await page.waitForSelector('[data-install-mode="manual"]');
   check('profile explains how to install when the browser has not offered it', /browser’s menu/.test(await page.locator('#app').innerText()));
   await page.waitForSelector('[data-push-status="off"]');
 
@@ -99,7 +99,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   check('“Try again” loads the page once back online', true);
 
   // ── turn push on from the phone
-  await page.goto(B + '/profile'); await page.waitForSelector('[data-push-status="off"]');
+  await page.goto(B + '/profile'); await page.locator('#app').evaluate((d) => (d.open = true)); await page.waitForSelector('[data-push-status="off"]');
   await page.click('button:has-text("Turn on push for this device")'); await page.waitForSelector('[data-push-status="on"]');
   const so = await page.evaluate(() => window.__subscribeOptions);
   check('the browser is asked for a visible-only subscription with the server’s 65-byte public key', so && so.visible === true && so.keyLength === 65, JSON.stringify(so));
@@ -153,7 +153,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   check('the notification is marked sent once', psql(`select push_status from notifications where user_id='${a.id}' and title='Ben follows you'`) === 'sent');
 
   // ── settings: switch one kind off
-  await page.goto(B + '/profile'); await page.waitForSelector('input[aria-label="Squad activity: push"]');
+  await page.goto(B + '/profile'); await page.locator('#notifications').evaluate((d) => (d.open = true)); await page.waitForSelector('input[aria-label="Squad activity: push"]');
   check('every kind has a Push switch, on by default', (await page.locator('input[aria-label$=": push"]').count()) === 11 && await page.isChecked('input[aria-label="Squad activity: push"]'));
   await page.uncheck('input[aria-label="Squad activity: push"]'); await page.click('button:has-text("Save notification settings")'); await page.waitForSelector('text="Saved."');
   await fetch(PUSH + '/reset');
@@ -204,7 +204,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   psql(`update profiles set suspended_at = null, suspended_reason = null where id='${b.id}'`);
   await rpc(b.tok, 'save_push_subscription', { p_endpoint: a.dev.endpoint, p_p256dh: a.dev.keys.p256dh, p_auth: a.dev.keys.auth, p_label: 'shared phone' });
   check('a device belongs to whoever enabled it last', psql(`select user_id from push_subscriptions where endpoint='${a.dev.endpoint}'`) === b.id && psql(`select count(*) from push_subscriptions where user_id='${a.id}'`) === '0');
-  await page.goto(B + '/profile'); await page.waitForSelector('[data-push-status="off"]');
+  await page.goto(B + '/profile'); await page.locator('#app').evaluate((d) => (d.open = true)); await page.waitForSelector('[data-push-status="off"]');
   check('Ada’s phone now shows push as off for her', true);
   await page.click('button:has-text("Turn on push for this device")'); await page.waitForSelector('[data-push-status="on"]');
 
@@ -216,7 +216,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   check('signing out removes this device, so the next person does not get Ada’s pushes', psql(`select count(*) from push_subscriptions where user_id='${a.id}'`) === '0');
 
   // ── desktop is unchanged
-  await b.page.goto(B + '/profile'); await b.page.waitForSelector('#app'); await b.page.locator('#app').scrollIntoViewIfNeeded();
+  await b.page.goto(B + '/profile'); await b.page.locator('#app').evaluate((d) => (d.open = true)); await b.page.waitForSelector('#app'); await b.page.locator('#app').scrollIntoViewIfNeeded();
   check('no install banner on desktop', (await b.page.locator('[aria-label="Install ASCEND"]:visible').count()) === 0);
   await b.page.locator('#app').screenshot({ path: OUT + '05-desktop-card.png' });
   // ── on by default
@@ -225,7 +225,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   const c = await person('c', 'Cleo', { auto: true });
   await c.page.goto(B + '/dashboard'); await c.page.waitForSelector('[data-mission-hero]');
   check('on a device that already allows notifications, push turns on by itself', await until(() => subs(c.id) === '1') && (await c.page.locator('[data-push-prompt]').count()) === 0, subs(c.id));
-  await c.page.goto(B + '/profile'); await c.page.waitForSelector('[data-push-status="on"]');
+  await c.page.goto(B + '/profile'); await c.page.locator('#app').evaluate((d) => (d.open = true)); await c.page.waitForSelector('[data-push-status="on"]');
   await c.page.click('button:has-text("Turn off for this device")'); await c.page.waitForSelector('[data-push-status="off"]');
   await c.page.goto(B + '/dashboard'); await c.page.waitForSelector('[data-mission-hero]'); await c.page.waitForTimeout(1500);
   check('once a person turns push off, it stays off', subs(c.id) === '0' && (await c.page.locator('[data-push-prompt]').count()) === 0, subs(c.id));
@@ -244,7 +244,7 @@ const dismiss = async (pg) => { const k = pg.locator('dialog[open] button:has-te
   await e.page.click('[data-push-later]');
   await e.page.reload(); await e.page.waitForSelector('[data-mission-hero]'); await e.page.waitForTimeout(800);
   check('“Not now” is remembered: nothing is asked again and nothing is turned on', (await e.page.locator('[data-push-prompt]').count()) === 0 && subs(e.id) === '0');
-  await e.page.goto(B + '/profile'); await e.page.waitForSelector('[data-push-status="off"]');
+  await e.page.goto(B + '/profile'); await e.page.locator('#app').evaluate((d) => (d.open = true)); await e.page.waitForSelector('[data-push-status="off"]');
   check('Profile still offers it after “Not now”', (await e.page.locator('button:has-text("Turn on push for this device")').count()) === 1);
 
   // ───────────── confirming a squad mate from the notification, and from Mission Control

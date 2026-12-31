@@ -41,7 +41,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   const logs = (uc) => psql(`select coalesce(string_agg(amount||':'||source, ',' order by amount, source),'') from progress_logs where user_challenge_id='${uc}'`);
 
   // ── page before anything is connected
-  await page.goto(B + '/profile'); await page.waitForSelector('text=Connect an app');
+  await page.goto(B + '/profile'); await page.locator('#apps').evaluate((d) => (d.open = true)); await page.waitForSelector('a:has-text("Connect an app")');
   await page.click('a:has-text("Connect an app")'); await page.waitForSelector('h1:has-text("Let your apps log progress")');
   check('three apps offered', (await page.locator('[data-app]').count()) === 3 && (await page.locator('a:has-text("Connect Strava")').count()) === 1 && (await page.locator('a:has-text("Connect Fitbit")').count()) === 1 && (await page.locator('#ol-username').count()) === 1);
   const auto0 = await page.locator('main').last().innerText();

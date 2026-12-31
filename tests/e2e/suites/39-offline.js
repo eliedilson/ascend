@@ -61,7 +61,7 @@ const stamp = String(Date.now()).slice(-7);
     const today = await until(() => stored(p, 'ascend_offline_today'));
     check('Mission Control leaves the running challenges on the phone', today && today.user === ana.id && today.challenges.length === 2 && today.challenges.some((c) => c.id === walk && c.title === 'Walk every day' && c.target === 30 && c.unit === 'walks'), JSON.stringify(today));
     check('nothing else about the person is kept: no email, no money, no proof', today && Object.keys(today).sort().join() === 'at,challenges,name,user,v' && Object.keys(today.challenges[0]).sort().join() === 'deadline,id,progress,target,title,unit');
-    await p.goto(B + '/profile'); await p.waitForSelector('[data-offline-section]');
+    await p.goto(B + '/profile'); await p.locator('#app').evaluate((d) => (d.open = true)); await p.waitForSelector('[data-offline-section]');
     check('Profile says what is on the device', /2 running challenges, 0 books, 0 entries waiting/.test(await until(async () => { const s = await text(p, '[data-offline-kept]'); return /running/.test(s) && s; })), await text(p, '[data-offline-kept]'));
     check('and that it goes at sign-out', /removed when you sign out/.test(await text(p, '[data-offline-section]')));
   });
@@ -160,7 +160,7 @@ const stamp = String(Date.now()).slice(-7);
   });
 
   await part('leaving', async () => {
-    await p.goto(B + '/profile'); await p.waitForSelector('[data-offline-section]'); await p.waitForLoadState('networkidle');
+    await p.goto(B + '/profile'); await p.locator('#app').evaluate((d) => (d.open = true)); await p.waitForSelector('[data-offline-section]'); await p.waitForLoadState('networkidle');
     check('Profile counts the kept book', /1 books/.test(await until(async () => { const s = await text(p, '[data-offline-kept]'); return /running/.test(s) && s; })), await text(p, '[data-offline-kept]'));
     await p.locator('[data-offline-clear]').click();
     check('"Remove from this device" empties the phone', await until(async () => (await stored(p, 'ascend_offline_today')) === null && (await books(p)).length === 0));
@@ -169,7 +169,7 @@ const stamp = String(Date.now()).slice(-7);
     await p.evaluate((u) => localStorage.setItem('ascend_offline_queue', JSON.stringify([{ client_id: '44444444-4444-4444-8444-444444444444', user: 'someone-else', user_challenge_id: u, title: 'x', unit: 'x', amount: 1, logged_on: '2026-01-01', at: '' }])), walk);
     await p.reload(); await p.waitForSelector('[data-mission-hero]'); await p.waitForLoadState('networkidle');
     check('entries left by another account are dropped, never sent as this one', await until(async () => ((await stored(p, 'ascend_offline_queue')) || []).length === 0) && logs(walk) === '2:3.5');
-    await p.goto(B + '/profile'); await p.waitForLoadState('networkidle');
+    await p.goto(B + '/profile'); await p.locator('#app').evaluate((d) => (d.open = true)); await p.waitForLoadState('networkidle');
     await p.locator('#signout-form button').first().click();
     await p.waitForURL((u) => /\/(login)?$/.test(new URL(u).pathname), { timeout: 20000 });
     check('signing out removes what was kept', await until(async () => (await stored(p, 'ascend_offline_today')) === null));

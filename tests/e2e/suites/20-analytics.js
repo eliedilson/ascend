@@ -176,7 +176,7 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
     await fp.goto(B + '/notifications'); await fp.waitForSelector('main li');
     const seen = await fp.locator('main').innerText();
     check('the note is shown in Portuguese, with the person’s own title kept', /Dia 2: Caminhar 20 minutos/.test(seen) && /Ontem começaste\. Um toque hoje mantém o ritmo\./.test(seen), seen.slice(0, 300));
-    await fp.goto(B + '/profile');
+    await fp.goto(B + '/profile'); await fp.locator('#notifications').evaluate((d) => (d.open = true));
     check('Profile has a switch for the first-week notes', await fp.waitForSelector('main :text("Notas da primeira semana")', { timeout: 15000 }).then(() => true, () => false));
     await fc.close();
   }

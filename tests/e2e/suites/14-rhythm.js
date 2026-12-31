@@ -90,7 +90,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   }
 
   // ───────────── a break
-  await page.goto(B + '/profile'); await page.waitForSelector('#rhythm');
+  await page.goto(B + '/profile'); await page.locator('#rhythm').evaluate((d) => (d.open = true)); await page.waitForSelector('#rhythm');
   t = await text('#rhythm');
   check('Settings explains a break plainly', /nothing is due, no reminders go out and your streak is held/.test(t) && (await page.locator('[data-break-state="off"]').count()) === 1, t.slice(0, 200));
   await page.selectOption('#break-days', '14'); await page.click('[data-break="start"]');
@@ -187,7 +187,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('keeping the dates closes the gap without moving anything', deadline(read) === day(9) && psql(`select count(*) from breaks where user_id='${U}' and kind='return' and days_moved = 0`) === '1');
 
   // ───────────── quiet hours
-  await page.goto(B + '/profile'); await page.waitForSelector('[data-quiet]');
+  await page.goto(B + '/profile'); await page.locator('#rhythm').evaluate((d) => (d.open = true)); await page.waitForSelector('[data-quiet]');
   await page.check('#quiet-on');
   check('the device time zone is picked up', (await text('[data-quiet-zone]')) === 'Europe/Lisbon');
   const hour = new Date().getUTCHours(); // Lisbon is on UTC in December
@@ -199,7 +199,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
     insert into notifications (user_id, type, title, dedupe_key, push_status, email_status) values ('${U}', 'squad_activity', 'Held while quiet', 'quiet-${stamp}', 'pending', 'pending');`);
   check('a push waits during quiet hours', psql(`select count(*) from claim_pending_pushes(50) where endpoint like '%quiet-${stamp}'`) === '0' && psql(`select push_status from notifications where dedupe_key='quiet-${stamp}'`) === 'pending');
   check('an email waits during quiet hours', psql(`select count(*) from pending_notification_emails(50) where title = 'Held while quiet'`) === '0');
-  await page.reload(); await page.waitForSelector('[data-quiet]');
+  await page.reload(); await page.locator('#rhythm').evaluate((d) => (d.open = true)); await page.waitForSelector('[data-quiet]');
   check('the saved hours are shown again', (await page.isChecked('#quiet-on')) && (await page.inputValue('#quiet-from')) === String(hour));
   await page.screenshot({ path: OUT + '14-settings.png', fullPage: true });
   await page.uncheck('#quiet-on'); await page.click('[data-quiet-save]'); await page.waitForSelector('[data-quiet] [role=status]:has-text("off")');
@@ -219,7 +219,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   await mp.goto(B + '/dashboard'); await mp.waitForSelector('[data-today-paused]');
   check('the paused list fits a phone', (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   await mp.locator('[data-today]').screenshot({ path: OUT + '14-today-phone.png' });
-  await mp.goto(B + '/profile'); await mp.waitForSelector('#rhythm');
+  await mp.goto(B + '/profile'); await mp.locator('#rhythm').evaluate((d) => (d.open = true)); await mp.waitForSelector('#rhythm');
   check('the rhythm settings fit a phone', (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
 
   check('no page errors', errors.length === 0, errors.join(' | '));

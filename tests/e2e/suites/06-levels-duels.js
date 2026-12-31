@@ -35,7 +35,7 @@ const stamp = Date.now();
   check('standard library still has 17', (await page.locator('section[aria-labelledby=library-ascend] li').count()) === 17);
 
   // ── frames locked at level 1
-  await page.goto(B + '/profile'); await page.waitForSelector('[role=radiogroup][aria-label="Profile frame"]');
+  await page.goto(B + '/profile'); await page.locator('#frame').evaluate((d) => (d.open = true)); await page.waitForSelector('[role=radiogroup][aria-label="Profile frame"]');
   check('only the plain frame is available at level 1', (await page.locator('[role=radio]:not([disabled])').count()) === 1 && (await page.locator('[role=radio][aria-checked=true]').getAttribute('aria-label')) === 'Plain frame');
 
   // ── tags: automatic and explicit
@@ -121,7 +121,7 @@ const stamp = Date.now();
   await page.click('section[aria-labelledby=library-special] button:has-text("Save as a draft")'); await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
   check('special mission added as a draft', (await page.locator('h1').innerText()).includes('Apprentice mission'));
 
-  await page.goto(B + '/profile'); await page.waitForSelector('[role=radiogroup]');
+  await page.goto(B + '/profile'); await page.locator('#frame').evaluate((d) => (d.open = true)); await page.waitForSelector('[role=radiogroup]');
   check('two frames available at level 2', (await page.locator('[role=radio]:not([disabled])').count()) === 2);
   await page.click('[role=radio][aria-label="Slate frame"]'); await page.waitForSelector('aside [data-frame="2"]');
   check('frame saved and worn in the sidebar', psql(`select frame from profiles where id='${a.id}'`) === '2');
