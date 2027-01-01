@@ -127,6 +127,11 @@ const rpc = (tok, fn, args = {}) => rest(tok, 'POST', 'rpc/' + fn, args);
   const mctx = await browser.newContext({ ...devices['Pixel 7'] }); await mctx.addCookies(await a.ctx.cookies()); const mp = await mctx.newPage();
   await mp.goto(B + '/admin/launch'); await mp.waitForSelector('[data-verdict]');
   const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check('no sideways scroll on a phone', over <= 0, over);
+  const wide = await mp.evaluate(() => [...document.querySelectorAll('main *')].filter((el) => { if (el.closest('nav')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > 412 + 1 || r.left < -1); }).map((el) => el.tagName.toLowerCase() + '#' + el.id + '.' + String(el.className).slice(0, 40)).slice(0, 5));
+  await mp.setViewportSize({ width: 360, height: 740 }); await mp.waitForTimeout(300);
+  const wide2 = await mp.evaluate(() => [...document.querySelectorAll('main *')].filter((el) => { if (el.closest('nav')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > 360 + 1 || r.left < -1); }).map((el) => el.tagName.toLowerCase() + '#' + el.id + '.' + String(el.className).slice(0, 40) + ':' + Math.round(el.getBoundingClientRect().right)).slice(0, 5));
+  await mp.screenshot({ path: OUT + '11-launch-phone.png', fullPage: true });
+  check('on a phone nothing runs past the edge of the screen', wide.length === 0 && wide2.length === 0, wide.concat(wide2).join(' ¦ '));
   await mp.screenshot({ path: OUT + '03-mobile.png' });
 
   // ───────────── reminding people to finish onboarding

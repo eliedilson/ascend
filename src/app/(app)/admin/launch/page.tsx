@@ -271,7 +271,7 @@ export default async function AdminLaunchPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card id="database">
           <CardHeader eyebrow="Supabase" title="Database" />
           <Checklist items={database} />
@@ -375,7 +375,7 @@ export default async function AdminLaunchPage() {
       <Card id="apps">
         <CardHeader eyebrow="Connected apps" title="Strava and Fitbit" />
         <Checklist items={apps} />
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
             <h3 className="font-medium text-ink">Strava</h3>
             <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
