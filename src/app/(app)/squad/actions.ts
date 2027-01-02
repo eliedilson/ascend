@@ -170,6 +170,14 @@ export async function toggleRespect(postId: string, on: boolean): Promise<SquadR
   return { ok: true };
 }
 
+/** A cheer for a mate who logged today, or a nudge for one who has not. One tap, no text. */
+export async function sendSignal(userId: string, kind: "cheer" | "nudge"): Promise<SquadResult> {
+  const t = await getT();
+  if (!uuid.safeParse(userId).success || (kind !== "cheer" && kind !== "nudge")) return notFound(t);
+  const result = await call(t, "send_squad_signal", { p_user: userId, p_kind: kind }, t("That could not be sent. Try again."));
+  return result.ok ? { ok: true } : result;
+}
+
 // ───────────────────────────── Chat ─────────────────────────────
 
 export async function sendMessage(body: string): Promise<SquadResult<{ message: { id: string; author_id: string; body: string; created_at: string } }>> {

@@ -42,6 +42,22 @@ export const getSquad = cache(async (): Promise<SquadContext | null> => {
   };
 });
 
+export type SquadToday = {
+  /** Whether the viewer has logged today. */
+  logged: boolean;
+  /** Names of the mates who cheered the viewer today. */
+  cheered_by: string[];
+  mates: { user_id: string; logged: boolean; on_break: boolean; cheered: boolean; nudged_by: string | null }[];
+};
+
+/** Today in the viewer's squad. Null before the cheers-and-nudges database file is run. */
+export async function getSquadToday(): Promise<SquadToday | null> {
+  const { supabase } = await getSession();
+  const { data, error } = await supabase.rpc("squad_today");
+  if (error || !data || typeof data !== "object") return null;
+  return data as SquadToday;
+}
+
 export type FeedComment = { id: string; post_id: string; author_id: string | null; body: string; created_at: string };
 export type FeedPost = {
   id: string;

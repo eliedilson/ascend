@@ -15,10 +15,11 @@ import { SquadWelcomeCard } from "./invites/welcome";
 import { InvitePanel } from "./invite/invite-panel";
 import { SquadAchievements } from "@/components/squad-achievements";
 import { getSquadAchievements } from "@/lib/season-data";
-import { getDuels, getFeed, getPendingReviews, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, memberName, type SquadContext } from "@/lib/squad-data";
+import { getDuels, getFeed, getPendingReviews, getLeaderboard, getMessages, getMissions, getOpenReports, getPartnerState, getSquad, getSquadToday, memberName, type SquadContext } from "@/lib/squad-data";
 import { Chat } from "./chat";
 import { Duels } from "./duels";
 import { Feed } from "./feed";
+import { SquadToday } from "./today";
 import { getSquadDreams } from "@/lib/dream-data";
 import { Members } from "./members";
 import { Missions } from "./missions";
@@ -238,6 +239,15 @@ async function Leaderboard({ ctx, me, period }: { ctx: SquadContext; me: string;
 }
 
 async function FeedTab({ ctx, me, isAdmin }: { ctx: SquadContext; me: string; isAdmin: boolean }) {
-  const [posts, pending] = await Promise.all([getFeed(ctx), getPendingReviews()]);
+  const [posts, pending, today] = await Promise.all([getFeed(ctx), getPendingReviews(), getSquadToday()]);
+  return (
+    <div className="space-y-4">
+      {today ? <SquadToday today={today} profiles={ctx.profiles} /> : null}
+      <FeedList posts={posts} ctx={ctx} me={me} isAdmin={isAdmin} pending={pending} />
+    </div>
+  );
+}
+
+function FeedList({ posts, ctx, me, isAdmin, pending }: { posts: Awaited<ReturnType<typeof getFeed>>; ctx: SquadContext; me: string; isAdmin: boolean; pending: Awaited<ReturnType<typeof getPendingReviews>> }) {
   return <Feed posts={posts} profiles={ctx.profiles} me={me} isAdmin={isAdmin} reviews={Object.fromEntries(pending.reviews.map((r) => [r.id, r]))} media={pending.media} />;
 }

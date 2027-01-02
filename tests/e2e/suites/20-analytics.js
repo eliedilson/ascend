@@ -256,5 +256,71 @@ const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - do
     check('a member cannot mark feedback done', (await call(tokU, 'admin_resolve_feedback', { p_id: psql(`select id from feedback where user_id='${U}'`), p_done: true })).status >= 400);
   }
 
+  // ───────────── cheers and nudges: one tap between squad mates, about today
+  {
+    const mk = async (tag, name) => { const email = `an_${tag}_${stamp}@example.com`; await auth('signup', email); const id = psql(`select id from auth.users where email='${email}'`); psql(`update profiles set onboarding_completed_at = now(), display_name = '${name}' where id='${id}'`); return { id, email, tok: (await auth('token?grant_type=password', email)).access_token }; };
+    const me = await mk('sg_me', 'Marta'), done = await mk('sg_done', 'Rui'), late = await mk('sg_late', 'Sara'), third = await mk('sg_third', 'Tito'), out = await mk('sg_out', 'Fora');
+    const call = async (tok, fn, body) => { const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + (tok || ANON), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+    const SQ = psql(`insert into squads (name, created_by) values ('Sinais ${String(stamp).slice(-6)}', '${me.id}') returning id`).split('\n')[0];
+    for (const [u, role] of [[me, 'admin'], [done, 'member'], [late, 'member'], [third, 'member']]) psql(`delete from squad_members where user_id='${u.id}'; insert into squad_members (squad_id, user_id, role) values ('${SQ}', '${u.id}', '${role}')`);
+    const ch = psql(`insert into challenges (creator_id, title, pillars, difficulty, cadence, target_value, unit, duration_days, proof_type, verification_level) values ('${done.id}', 'Sinal', '{body}', 1, 'daily', 10, 'sessions', 30, 'reflection', 'self') returning id`).split('\n')[0];
+    const ucDone = psql(`insert into user_challenges (user_id, challenge_id, status, start_date, deadline) values ('${done.id}', '${ch}', 'active', current_date, current_date + 30) returning id`).split('\n')[0];
+    const TODAY = `(now() at time zone 'Africa/Luanda')::date`;
+    psql(`insert into progress_logs (user_challenge_id, user_id, amount, logged_on) values ('${ucDone}', '${done.id}', 1, ${TODAY})`);
+    const NOON = `((${TODAY} + time '12:00') at time zone 'Africa/Luanda')`, NIGHT = `((${TODAY} + time '23:00') at time zone 'Africa/Luanda')`;
+    const at = (from, to, kind, when) => { try { psql(`select public.squad_signal_at('${from}', '${to}', '${kind}', ${when})`); return 'ok'; } catch (e) { return String(e.stderr || e.message); } };
+    const signals = (to, kind) => psql(`select count(*) from squad_signals where to_id='${to}' and kind='${kind}'`);
+    const notes = (to, like) => psql(`select count(*) from notifications where user_id='${to}' and title like '${like}'`);
+
+    check('nobody signed out can read or send', (await call(null, 'squad_today', {})).status >= 400 && (await call(null, 'send_squad_signal', { p_user: done.id, p_kind: 'cheer' })).status >= 400);
+    const direct = await fetch(`${API}/rest/v1/squad_signals?select=*`, { headers: { apikey: ANON, Authorization: 'Bearer ' + me.tok } });
+    check('the table cannot be read or written directly', direct.status >= 400 || (await direct.json()).length === 0);
+    check('the inner rules cannot be called by a member', (await call(me.tok, 'squad_signal_at', { p_from: late.id, p_user: done.id, p_kind: 'cheer', p_now: new Date().toISOString() })).status >= 400);
+    let td = (await call(me.tok, 'squad_today', {})).body;
+    check('today lists each mate, never me, with only “logged or not”', td.mates.length === 3 && !td.mates.some((m) => m.user_id === me.id) && td.mates.find((m) => m.user_id === done.id).logged === true && td.mates.find((m) => m.user_id === late.id).logged === false && Object.keys(td.mates[0]).sort().join() === 'cheered,logged,nudged_by,on_break,user_id', JSON.stringify(td));
+    check('someone outside the squad can be neither cheered nor nudged', (await call(out.tok, 'send_squad_signal', { p_user: done.id, p_kind: 'cheer' })).status >= 400 && (await call(me.tok, 'send_squad_signal', { p_user: out.id, p_kind: 'nudge' })).status >= 400 && signals(done.id, 'cheer') === '0');
+    check('nobody cheers or nudges themselves', (await call(me.tok, 'send_squad_signal', { p_user: me.id, p_kind: 'cheer' })).status >= 400);
+    let r = await call(me.tok, 'send_squad_signal', { p_user: late.id, p_kind: 'cheer' });
+    check('a cheer is only for someone who has logged today', r.status >= 400 && /has logged today/.test(r.body.message), JSON.stringify(r.body));
+    check('a nudge is not for someone who has logged', /already logged today/.test(at(me.id, done.id, 'nudge', NOON)));
+    check('no nudge goes out at night', /between 07:00 and 21:00/.test(at(me.id, late.id, 'nudge', NIGHT)) && signals(late.id, 'nudge') === '0');
+    check('a nudge reaches a mate who has not logged', at(me.id, late.id, 'nudge', NOON) === 'ok' && signals(late.id, 'nudge') === '1');
+    check('the nudge is kind and leads to today', psql(`select type || '|' || title || '|' || body || '|' || link from notifications where user_id='${late.id}' and title like '% is thinking of you'`) === 'squad_activity|Marta is thinking of you|One tap today keeps your rhythm going.|/dashboard');
+    check('a second mate cannot nudge the same person that day', /already been nudged today/.test(at(third.id, late.id, 'nudge', NOON)) && signals(late.id, 'nudge') === '1' && notes(late.id, '% is thinking of you') === '1');
+    td = (await call(third.tok, 'squad_today', {})).body;
+    check('the others see who already nudged', td.mates.find((m) => m.user_id === late.id).nudged_by === 'Marta', JSON.stringify(td.mates));
+    psql(`insert into blocks (blocker_id, blocked_id) values ('${done.id}', '${third.id}')`);
+    check('a blocked mate can send nothing and is not listed', (await call(third.tok, 'send_squad_signal', { p_user: done.id, p_kind: 'cheer' })).status >= 400 && !(await call(third.tok, 'squad_today', {})).body.mates.some((m) => m.user_id === done.id) && !(await call(done.tok, 'squad_today', {})).body.mates.some((m) => m.user_id === third.id));
+
+    // the screen: one tap
+    const sc = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-PT' }); const sp = await sc.newPage();
+    await sp.goto(B + '/login'); await sp.fill('#email', me.email); await sp.fill('#password', 'correct-horse-9'); await sp.click('button[type=submit]'); await sp.waitForURL('**/dashboard');
+    await sp.goto(B + '/squad'); await sp.waitForSelector('[data-squad-today]');
+    const card = sp.locator('[data-squad-today]');
+    check('the squad page opens with today, in Portuguese', /Hoje na tua equipa/.test(await card.innerText()) && (await card.locator('[data-mate]').count()) === 3, await card.innerText());
+    check('a mate who logged gets a cheer button, one already nudged gets none', (await card.locator(`[data-mate="${done.id}"] [data-signal=cheer]`).count()) === 1 && (await card.locator(`[data-mate="${late.id}"] button`).count()) === 0 && /Já lhe deste um toque hoje/.test(await card.locator(`[data-mate="${late.id}"]`).innerText()));
+    await card.locator(`[data-mate="${done.id}"] [data-signal=cheer]`).click(); await card.locator(`[data-mate="${done.id}"] [data-signal-done=cheer]`).waitFor();
+    check('one tap sends the cheer', signals(done.id, 'cheer') === '1' && psql(`select title || '|' || link from notifications where user_id='${done.id}' and title like '% cheered you on'`) === 'Marta cheered you on|/squad');
+    check('a second cheer the same day changes nothing', (await call(me.tok, 'send_squad_signal', { p_user: done.id, p_kind: 'cheer' })).status < 300 && signals(done.id, 'cheer') === '1' && notes(done.id, '% cheered you on') === '1');
+    await sp.reload(); await sp.waitForSelector('[data-squad-today]');
+    check('after a reload the cheer still shows as given', (await sp.locator(`[data-mate="${done.id}"] [data-signal-done=cheer]`).count()) === 1);
+    check('nothing in the card runs past the edge of the phone', await sp.evaluate(() => [...document.querySelectorAll('[data-squad-today] *')].every((e) => e.getBoundingClientRect().right <= 391)));
+    await sp.screenshot({ path: OUT + '20-squad-today.png' });
+    await sc.close();
+
+    const dc = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-PT' }); const dp = await dc.newPage();
+    await dp.goto(B + '/login'); await dp.fill('#email', done.email); await dp.fill('#password', 'correct-horse-9'); await dp.click('button[type=submit]'); await dp.waitForURL('**/dashboard');
+    await dp.goto(B + '/squad'); await dp.waitForSelector('[data-cheered-by]');
+    check('the person cheered sees who did it', /Marta deu-te força hoje\./.test(await dp.locator('[data-cheered-by]').innerText()));
+    await dp.goto(B + '/notifications'); await dp.waitForSelector('main li');
+    check('the cheer notification reads in Portuguese', /Marta deu-te força/.test(await dp.locator('main').innerText()) && /Viu que registaste hoje\./.test(await dp.locator('main').innerText()));
+    await dc.close();
+
+    psql(`delete from squad_signals where to_id='${late.id}'`);
+    const brk = (await call(late.tok, 'start_break', { p_days: 7 })).status < 300 && psql(`select public.on_break('${late.id}')`) === 't';
+    check('the break started', brk);
+    check('nobody on a break is nudged', /on a break/.test(at(third.id, late.id, 'nudge', NOON)) && signals(late.id, 'nudge') === '0');
+  }
+
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });

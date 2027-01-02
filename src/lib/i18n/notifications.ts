@@ -24,6 +24,8 @@ const AFTER_NAME = [
   " follows you",
   " invited you to their squad",
   " joined your squad",
+  " cheered you on",
+  " is thinking of you",
   " is doing a challenge with you",
   " verified their first challenge",
 ];
