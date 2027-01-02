@@ -164,6 +164,8 @@ const settle = async (pg, ms = 350) => { await pg.waitForLoadState('networkidle'
 async function visit(pg, route, name = route) {
   const resp = await pg.goto(B + route, { waitUntil: 'domcontentloaded' });
   await settle(pg);
+  // Folded panels hide their wording from a reader of the screen, so they are opened first.
+  if (await pg.evaluate(() => { const shut = [...document.querySelectorAll('main details:not([open])')]; shut.forEach((d) => { d.open = true; }); return shut.length; }).catch(() => 0)) await sleep(250);
   const hits = await scan(pg, name);
   return { resp, hits };
 }

@@ -226,10 +226,17 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   // ── mobile
   const m = await browser.newContext({ ...devices['iPhone 13'], storageState: await a.ctx.storageState() });
   const mp = await m.newPage(); mp.on('pageerror', e => errors.push('mobile PAGEERROR ' + e.message));
-  for (const path of ['/admin', '/admin/users', '/admin/users/' + b.id, '/admin/reports?status=resolved', '/admin/library', '/admin/squads', '/admin/system']) {
-    await mp.goto(B + path); await mp.waitForSelector('nav[aria-label="Admin sections"]');
-    const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check('mobile no overflow ' + path.replace(b.id, ':id'), over <= 0, String(over));
+  // Every admin page on a small phone. A page that is too wide gets zoomed out by the phone, so the measure is the
+  // phone's own width, not the page's; strips that are meant to scroll sideways are left out.
+  await mp.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/admin', '/admin/analytics', '/admin/users', '/admin/users/' + b.id, '/admin/reports', '/admin/reports?status=resolved', '/admin/payments', '/admin/library', '/admin/squads', '/admin/seasons', '/admin/programmes', '/admin/emails', '/admin/feedback', '/admin/errors', '/admin/system', '/admin/launch']) {
+    await mp.goto(B + path); await mp.waitForSelector('nav[aria-label="Admin sections"]'); await mp.waitForLoadState('networkidle').catch(() => undefined);
+    const wide = await mp.evaluate(() => {
+      const scrolls = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true; } return false; };
+      return [...document.querySelectorAll('main *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > 361 && !scrolls(el); })
+        .map((el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '.' + String(el.className.baseVal ?? el.className).slice(0, 50) + ':' + Math.round(el.getBoundingClientRect().right)).slice(0, 4);
+    });
+    check('on a small phone nothing runs past the edge: ' + path.replace(b.id, ':id'), wide.length === 0, wide.join(' ¦ '));
   }
   await mp.waitForLoadState('networkidle'); await mp.click('[data-mobile-more]');
   check('on a phone, Admin is under “More” in the top bar', (await mp.locator('#mobile-more a[href="/admin"]').count()) === 1);
