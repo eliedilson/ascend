@@ -165,7 +165,7 @@ export function Members({ dreams, squad, members, profiles, me, isAdmin, blocked
           <ShareInvite link={link} message={t("Join my squad “{name}” on ASCEND. We set real challenges and hold each other to them:", { name: squad.name })} />
         </div>
         {isAdmin ? (
-          <Button variant="ghost" size="sm" className="mt-3" disabled={pending} onClick={() => run(rotateInvite)}>
+          <Button variant="ghost" size="sm" className="mt-3 h-auto min-h-9 whitespace-normal! py-1.5 text-left" disabled={pending} onClick={() => run(rotateInvite)}>
             {t("Replace link (the old one stops working)")}
           </Button>
         ) : null}

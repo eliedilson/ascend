@@ -73,7 +73,7 @@ export default async function ProfilePage() {
           <p className="text-sm leading-relaxed text-ink-muted">
             {t("Your own challenges, dreams and mission stay in the language they were written in. ASCEND AI can translate them, and you see every change before anything is saved.")}
           </p>
-          <Link href="/profile/translate" className={buttonClass("secondary", "sm", "mt-3 h-auto min-h-9 whitespace-normal py-1.5 text-left")}>
+          <Link href="/profile/translate" className={buttonClass("secondary", "sm", "mt-3 h-auto min-h-9 whitespace-normal! py-1.5 text-left")}>
             {t.locale === "pt" ? t("Translate my saved text to Portuguese") : t("Translate my saved text to English")}
           </Link>
         </div>

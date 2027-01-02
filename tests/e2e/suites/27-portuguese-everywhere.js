@@ -722,17 +722,19 @@ async function judgeTexts(browser, texts) {
   await part('the phone', async () => {
     const phoneContext = await browser.newContext({ ...devices['iPhone 13'], locale: 'pt-PT', storageState: await tiago.context.storageState() });
     const ph = await phoneContext.newPage();
+    await ph.setViewportSize({ width: 360, height: 740 });
     await ph.addLocatorHandler(ph.locator('dialog[open] button:has-text("Continuar a subir")'), async (b) => { await b.click(); });
-    for (const route of ['/dashboard', '/challenges', '/challenges?tab=library', `/challenges/${C.steps}`, '/challenges/new', '/dreams', `/dreams/${C.dream}`, '/coach', '/squad', '/squad?tab=duels', '/community', '/journey', '/journey/body', '/library', '/money', '/notifications', '/premium', '/profile', '/profile/integrations']) {
+    for (const route of ['/dashboard', '/challenges', '/challenges?tab=library', `/challenges/${C.steps}`, '/challenges/new', '/dreams', `/dreams/${C.dream}`, '/coach', '/squad', '/squad?tab=duels', '/community', '/journey', '/journey/body', '/library', '/money', '/notifications', '/premium', '/profile', '/profile/integrations', '/profile/translate', '/squad?tab=chat', '/squad?tab=together', '/squad?tab=leaderboard', '/squad?tab=members', '/community?tab=leaderboard', '/challenges?tab=programmes', '/challenges?tab=history', '/recap', '/feedback', '/dreams/new', `/money/report/${new Date().toISOString().slice(0, 7)}`]) {
       await visit(ph, route, `phone ${route}`);
-      const over = await ph.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      // Names what sticks out, so a failure says which words are too wide.
-      const wide = over <= 0 ? [] : await ph.evaluate(() => {
-        const edge = document.documentElement.clientWidth;
-        const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > edge + 1 && e.getBoundingClientRect().width > 0);
-        return out.filter((e) => !out.some((o) => o !== e && e.contains(o))).slice(0, 4).map((e) => `<${e.tagName.toLowerCase()}> ${(e.textContent || '').trim().slice(0, 60)}`);
-      });
-      check(`phone ${route}: Portuguese text does not push the page sideways`, over <= 0, `${over}px: ${wide.join(' ¦ ')}`);
+      // A page that is too wide gets zoomed out by the phone, so the measure is the phone's own width, not the page's.
+      // Strips that are meant to scroll sideways are left out. The deepest thing that sticks out is named.
+      const wide = await ph.evaluate((edge) => {
+        const scrolls = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true; } return false; };
+        const out = [...document.querySelectorAll('main *, header[data-app-chrome] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > edge + 1 && !scrolls(e); });
+        return out.filter((e) => !out.some((o) => o !== e && e.contains(o))).slice(0, 4).map((e) => `<${e.tagName.toLowerCase()}> ${(e.textContent || '').trim().slice(0, 60)} :${Math.round(e.getBoundingClientRect().right)}`);
+      }, 360);
+      if (['/journey/body', '/profile', '/squad?tab=members'].includes(route)) await ph.screenshot({ path: OUT + '27-small-' + route.replace(/\W+/g, '-') + '.png', fullPage: true });
+      check(`phone ${route}: nothing runs past the edge of a small phone`, wide.length === 0, wide.join(' ¦ '));
     }
     await pressEverything(ph, '/dashboard', 'phone /dashboard (menus and tab bar)', { scope: 'body', limit: 30 });
     await ph.goto(B + '/dashboard'); await settle(ph);

@@ -64,7 +64,7 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
         )}
       </p>
 
-      <div className="stagger mt-5 grid gap-5 md:grid-cols-3" role="group" aria-label={t("Skill tree")}>
+      <div className="stagger mt-5 grid grid-cols-1 gap-5 md:grid-cols-3" role="group" aria-label={t("Skill tree")}>
         {branches.map((branch) => (
           <div key={branch[0].branch} data-branch={branch[0].branch}>
             <h4 className="text-sm font-medium text-ink-muted">{t(branch[0].branch_name)}</h4>
@@ -107,9 +107,10 @@ export function SkillTree({ tree, color }: { tree: Tree; color: string }) {
                     >
                       <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] sm:gap-1.5 sm:text-xs sm:tracking-[0.1em]" style={on || state === "available" ? { color } : undefined}>
                         {on ? <Check size={12} aria-hidden /> : state === "locked" ? <Lock size={11} aria-hidden /> : null}
-                        {on ? t("Unlocked") : state === "locked" ? t("Locked") : t.n(skill.cost, "{n} pt", "{n} pts")}
+                        {/* On a narrow phone the tick or padlock says it; the word would run out of the box. */}
+                        {on ? <span className="sr-only sm:not-sr-only">{t("Unlocked")}</span> : state === "locked" ? <span className="sr-only sm:not-sr-only">{t("Locked")}</span> : t.n(skill.cost, "{n} pt", "{n} pts")}
                       </span>
-                      <span className="line-clamp-2 block w-full break-words text-[13px] font-medium leading-tight sm:text-sm">{t(skill.name)}</span>
+                      <span className="line-clamp-3 block w-full hyphens-auto break-words text-[13px] font-medium leading-tight sm:line-clamp-2 sm:text-sm">{t(skill.name)}</span>
                     </button>
                   </li>
                 );

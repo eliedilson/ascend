@@ -133,7 +133,7 @@ const rest = async (tok, method, path, body) => { const r = await fetch(`${API}/
   check('the pillar page fits a phone', (await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   check('on a phone every skill is a comfortable tap target', (await mp.evaluate(() => [...document.querySelectorAll('[data-skill]')].every(b => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.width >= 60; }))));
   check('on a phone every skill stays inside its card', (await mp.evaluate(() => { const card = document.querySelector('[data-pillar-skills]').getBoundingClientRect(); return [...document.querySelectorAll('[data-skill]')].every(b => { const r = b.getBoundingClientRect(); return r.left >= card.left && r.right <= card.right - 8; }); })));
-  check('on a phone no skill name is cut off', (await mp.evaluate(() => [...document.querySelectorAll('[data-skill] span:last-child')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1))));
+  check('on a phone no skill name is cut off', (await mp.evaluate(() => [...document.querySelectorAll('[data-skill] > span:last-child')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1))));
   await mp.tap('[data-skill="body_fuel_2"]');
   check('tapping a skill on a phone shows its detail', /Kitchen Regular/.test(await mp.locator('[data-skill-detail]').innerText()));
   await mp.locator('[data-pillar-skills]').screenshot({ path: OUT + '15-skills-phone.png' });
